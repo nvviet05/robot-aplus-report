@@ -1,0 +1,135 @@
+\section{Introduction and System Overview}
+\label{khang:architecture}
+\label{khang:integration}
+\label{khang:configuration}
+
+\input{Contributors/Khang/navigation/introduction_requirements}
+
+\subsection{The Layers of a Navigation System}
+Navigation connects several decisions: estimating the current pose, representing traversable space, finding a route, and repeatedly choosing motion commands. A global planner reasons about the route through the map, whereas the local controller responds to the current pose and nearby obstacles. Navigation2 implements these functions as interacting servers coordinated by a behavior tree. The later chapters develop their theory before explaining the corresponding Robot Aplus configuration.\cite{khang_nav2,khang_autonomy}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+ font=\small,>={Latex[length=2mm]},line width=0.6pt,
+ block/.style={draw=black!70,fill=white,align=center,text width=3.1cm,minimum height=0.95cm,inner sep=4pt},
+ arrow/.style={->},every node/.style={outer sep=2pt}]
+\node[block] (map) at (0,0) {Environment map};
+\node[block] (localization) at (4.8,0) {State estimation};
+\node[block] (sensor) at (9.6,0) {LiDAR and odometry};
+\node[block] (global) at (0,-2.1) {Global costmap\\Global planner};
+\node[block] (controller) at (4.8,-2.1) {Local controller};
+\node[block] (local) at (9.6,-2.1) {Local costmap};
+\node[block] (task) at (0,-4.2) {Goal and\\behavior tree};
+\node[block,text width=3.55cm] (command) at (4.8,-4.2) {Velocity smoother\\Collision monitor};
+\node[block] (drive) at (9.6,-4.2) {Drive system};
+\draw[arrow] (map)--(global);
+\draw[arrow] (map)--(localization);
+\draw[arrow] (sensor)--(localization);
+\draw[arrow] (sensor)--(local);
+\draw[arrow] (localization)--node[right]{pose}(controller);
+\draw[arrow] (localization.south west)--(global.north east);
+\draw[arrow] (task)--(global);
+\draw[arrow] (task.north east)--(controller.south west);
+\draw[arrow,NavBlue] (global)--node[above]{path}(controller);
+\draw[arrow] (local)--(controller);
+\draw[arrow,NavBlue] (controller)--node[right]{$(v,\omega)$}(command);
+\draw[arrow] (command)--(drive);
+\draw[arrow,dashed] (drive.east)--(11.9,-4.2)
+ --node[right,align=left,font=\footnotesize]{physical\\motion}(11.9,0)--(sensor.east);
+\end{tikzpicture}
+\caption{Functional flow and feedback in map-based Aplus navigation.}
+\label{khang:fig:architecture}
+\end{figure}
+
+Figure~\ref{khang:fig:architecture} separates the planned path from the executed motion. The controller receives a spatial reference and recomputes commands using the estimated state. Physical motion changes subsequent LiDAR and odometry observations, closing the feedback loop. Simulator ground truth is reserved for experiment evaluation; it is not shown as controller feedback. The diagram shows the map-based operating mode. During SLAM, state estimation also updates the map, as explained below.
+
+A newly observed obstacle updates the local costmap and can change which motion the controller accepts. If the route itself becomes unsuitable, the behavior tree can request a new global path or attempt recovery after a failure. Local avoidance, replanning and recovery consequently address different parts of the navigation task.
+
+\subsubsection{ROS 2 Realization in Robot Aplus}
+The \code{NavigateToPose} action coordinates \code{ComputePathToPose} and \code{FollowPath}. In the inspected navigation launch, the controller publishes \code{cmd_vel_nav}, Velocity Smoother produces \code{cmd_vel_smoothed}, and Collision Monitor publishes \code{cmd_vel}. The bridge forwards that final command to Gazebo.\sourcecite{khang_upstream_01,khang_project_10}{\upstreamfile{nav2_bringup/launch/navigation_launch.py}{123}{227}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{282}{340}}
+
+\subsection{Two Operating Modes: AMCL and SLAM}
+\label{khang:localization-modes}
+Localization asks where the robot is within a map that is already available. AMCL addresses this problem by maintaining a distribution of candidate poses and updating their support as the robot moves and receives laser scans. For example, a scan near an isolated doorway may strongly support one pose, whereas similar-looking corridors may support several alternatives~\cite{khang_amcl}.
+
+SLAM is needed when the robot must build or refine the map while estimating its own motion. New scans extend the spatial representation; revisiting a known place can reveal accumulated inconsistency and support a correction. A map and a pose estimate therefore constrain each other. The detailed particle-filter and pose-graph explanations appear in Sections~\ref{khang:amcl-theory} and~\ref{khang:slam-theory}, with their respective configuration mappings~\cite{khang_slam,khang_autonomy}.
+
+\subsubsection{ROS 2 Mode Selection}
+With \code{slam=false} and \code{use_localization=true}, the launch starts the map server and AMCL on an existing map. With \code{slam=true}, it starts SLAM Toolbox and disables AMCL bringup so that only one component owns the global pose correction. Disabling both requires an external map and the appropriate TF information. This is a choice of operating task: AMCL localizes against a supplied map, while SLAM estimates the map as well as the trajectory.\sourcecite{khang_project_13}{\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{103}{114}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{162}{187}}
+
+\subsection{Behavior Trees, Replanning and Recovery}
+\label{khang:behavior-tree}
+A behavior tree describes how a task proceeds and what should happen when a component is still working or reports failure. The coordinator periodically \emph{ticks} the tree. An action or condition reports one of three statuses: \emph{running}, \emph{success} or \emph{failure}. Running means that the action has not finished; it is not a failure merely because the robot has not reached the goal during one tick~\cite{khang_bt}.
+
+Control nodes combine these statuses. A sequence represents work that must succeed in order. A fallback selects an alternative when an earlier option fails. Specialized navigation nodes can coordinate ongoing path following with repeated planning, or execute a recovery before retrying a failed operation. The exact tick and memory behavior belongs to the chosen node type, so the configuration must be checked before interpreting a particular tree.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+ font=\small,>={Latex[length=1.8mm]},
+ nodebox/.style={draw=black!65,align=center,inner sep=5pt,minimum height=0.8cm,text width=3.3cm},
+ edge/.style={->,line width=0.6pt}]
+ \node[nodebox] (root) at (0,0) {Navigation task};
+ \node[nodebox] (pipeline) at (-3,-1.55) {Planning and tracking};
+ \node[nodebox] (recovery) at (3.0,-1.55) {Recovery policy};
+ \node[nodebox,text width=2.5cm] (plan) at (-4.6,-3.15) {Compute path};
+ \node[nodebox,text width=2.5cm] (follow) at (-1.3,-3.15) {Follow path};
+ \node[nodebox,text width=3.0cm] (actions) at (3.0,-3.15) {Clear, rotate,\\wait or back up};
+ \draw[edge] (root)--(pipeline);
+ \draw[edge] (root)--node[right]{on failure}(recovery);
+ \draw[edge] (pipeline)--(plan);
+ \draw[edge] (pipeline)--(follow);
+ \draw[edge] (recovery)--(actions);
+ \draw[edge,dashed,NavBlue] (recovery.west)--node[above]{retry}(pipeline.east);
+\end{tikzpicture}
+\caption{Planning, tracking and recovery within a simplified navigation task.}
+\label{khang:fig:behavior-tree}
+\end{figure}
+
+Figure~\ref{khang:fig:behavior-tree} illustrates the coordination principle; it is not a complete transcription of the Nav2 XML. The planner computes a route, while the controller follows the currently accepted route. A recovery policy can intervene after a reported failure and then permit another attempt.
+
+\emph{Replanning} means computing a new reference path. It can respond to a changed map or a route that is no longer useful. \emph{Local control} means choosing the next feasible motion relative to the current reference and observations. \emph{Recovery} means attempting a task-level action intended to restore progress after failure. For example, waiting may allow a temporary blockage to clear, whereas backing up may provide space for another maneuver. Clearing a costmap removes stored observations; it does not remove a physical obstacle.
+
+\subsubsection{ROS 2 Realization of Task Coordination}
+The project YAML does not select a custom \code{NavigateToPose} XML file. The referenced Jazzy default tree uses \code{PipelineSequence} to coordinate planning and following, with a \code{RateController} at $1$~Hz around repeated planning. Contextual \code{RecoveryNode} branches permit retries and costmap clearing; a broader recovery branch includes spinning, waiting and backing up.\sourcecite{khang_project_10,khang_upstream_02}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{49}{74}\upstreamfile{nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml}{7}{48}}
+
+The planning-rate limit, controller cycle and BT tick interval serve different functions. Table~\ref{khang:tab:timing} collects their declared values. In particular, \code{expected_planner_frequency} sets a planner-duration warning threshold; it does not schedule replanning.\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{197}}
+
+The controller-comparison protocol deliberately invokes \code{FollowPath} on a stored A* path with replanning and recovery disabled. This isolates path execution. A failure on a fixed path consequently answers a different experimental question from a complete navigation attempt that may change its route.\sourcecite{khang_project_19}{\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{18}{20}}
+
+\input{Contributors/Khang/navigation/mapping_foundations_costmaps}
+
+\subsection{Update Rates, Clocks and Feedback Latency}
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.32\textwidth}p{0.18\textwidth}X@{}}
+\toprule
+Component & Declared value & Interpretation\\
+\midrule
+Simulated LiDAR & $10$~Hz & Nominal scan generation rate.\\
+DiffDrive odometry & $50$~Hz & Nominal odometry publication rate.\\
+Local costmap & $10$~Hz & Internal grid update rate.\\
+Controller Server & $20$~Hz & Nominal $50$~ms command computation period.\\
+Velocity Smoother & $20$~Hz & Smoothed command generation rate.\\
+Global costmap & $1$~Hz & Global grid update rate.\\
+Referenced default BT & $1$~Hz & XML rate limit on replanning requests.\\
+BT loop & $10$~ms & Behavior-tree tick interval, distinct from the controller period.\\
+\bottomrule
+\end{tabularx}
+\caption{Nominal processing rates in the Aplus navigation profile.}
+\label{khang:tab:timing}
+\end{table}
+Table~\ref{khang:tab:timing} is grounded in the Nav2 YAML, sensor and DiffDrive plugins, and the referenced behavior-tree XML.\sourcecite{khang_project_10,khang_project_23}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{49}{128}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{184}\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{10}{72}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{285}{299}}
+
+Under ideal timing, a $20$~Hz controller computes twice between successive $10$~Hz scans. A new control update may therefore reuse obstacle observations while incorporating newer odometry. Actual observation-to-command latency also includes transport, transform availability, costmap updates and computation; the nominal rates do not establish achieved deadlines. Controller timing and resource claims require measured command intervals, missed-cycle logs and host-load information.
+
+For the standard simulation launch, \code{use_sim_time=true} makes ROS time follow \code{/clock}; the bridge and robot state publisher use the same clock convention. Scan timestamps and TF must be compatible for the frame transformations in Section~\ref{khang:frames}.\sourcecite{khang_project_13,khang_project_22}{\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{91}{101}\srcfile{src/robot_aplus_simulation/launch/simulation.launch.py}{32}{49}}~\cite{khang_ros_time}
+The global-planner benchmark uses a separately documented stationary setup with wall-time scan stamps, as described in the evaluation chapter.
+
+Simulation duration and host computation time remain separate measurements:
+\begin{equation}
+\mathrm{RTF}=\frac{\Delta t_{\mathrm{sim}}}{\Delta t_{\mathrm{wall}}}.
+\end{equation}
+A task can consume few simulated seconds but substantial wall time when the real-time factor is low. A fair timing comparison must state the clock and workload used; the same distinction applies when interpreting a watchdog timeout.

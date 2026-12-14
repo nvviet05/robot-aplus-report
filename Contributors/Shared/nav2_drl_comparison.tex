@@ -1,5 +1,18 @@
-The Nav2 global-planner study examines route construction on fixed maps through the \texttt{ComputePathToPose} action. In the primary cohort of 28 worlds and 280 start--goal pairs, A* and Dijkstra each returned 8,400 valid paths in 8,400 measured requests. Among paired requests with matching costmaps, the median route-level planning time was 31.68\% lower for A*. These outcomes measure planner behavior. Route identities, the planner summary and the exposure audit are identified in the evidence index.
+\subsubsection{System-Level Interpretation}
+The numerical PPO/SAC findings characterize decisions from compact local
+observations. The planner experiment characterizes route construction; the controller
+protocol defines the matched reference-path execution comparison that remains
+to be completed. Together, these studies contribute to the same system design
+while addressing different experimental questions.
+The shared Open validation run demonstrates one closed-loop point-goal
+completion for RPP/NavFn alongside PPO and SAC. It does not supply a
+comparative success rate across the held-out cohort.
 
-The independent controller protocol supplies a stored A* route to DWB, MPPI or RPP through \texttt{FollowPath}, with a route-dependent horizon and terminal position, yaw and settling criteria. The inspected revision (\texttt{ddce1b0}) supplies the controller runner and planned cohorts of 27 pilot and 4,200 main trials. These counts represent the design. The paired PPO/SAC task supplies a point goal, uses a fixed 120~simulation-second horizon and scores the independently observed stopped-goal criterion.
-
-The shared open validation run establishes one closed-loop point-goal completion with RPP/NavFn alongside PPO and SAC. The earlier common benchmark design included Nav2, and the prospective 598-entry review covers PPO and SAC only. Aggregate comparative Gazebo outcomes remain unavailable.
+A common Nav2--DRL comparison must use the agreed point-goal task, robot,
+start--goal roster, motion constraints and independent outcome rules while
+disclosing the methods' different information access. Adapting the controller
+study's $0.25$~m/s profile to the supervised policy runtime's $0.07$~m/s cap
+changes its operating conditions and requires qualification. The existing
+$598$-entry PPO/SAC review remains prospective and is not automatically a
+three-method benchmark. Section~\ref{sec:nav-baseline-qualification} defines
+the remaining steps toward that shared evaluation.

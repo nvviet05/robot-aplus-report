@@ -1,0 +1,51 @@
+% Exact unicycle arcs and successive disc-robot poses; no critic ranking.
+\begin{tikzpicture}[>=Latex,font=\small,line cap=round,line join=round]
+\begin{scope}[shift={(1.1,3.25)},x=4.5cm,y=4.5cm]
+ \draw[->] (-0.18,0)--(1.05,0) node[right] {$x$};
+ \draw[->] (0,-0.67)--(0,0.68) node[above] {$y$};
+ \fill[gray!12] (0.65,0) circle[radius=0.27];
+ \draw[gray!55,densely dashed] (0.65,0) circle[radius=0.27];
+ \filldraw[fill=gray!45,draw=black!75] (0.65,0) circle[radius=0.15];
+ \node at (0.65,0) {$O$};
+ \draw[black!75,fill=white] (0,0) circle[radius=0.12];
+ \draw[->] (0,0)--(0.17,0);
+ \foreach \w in {-0.6,0.6}{
+  \draw[NavBlue,thick] plot[domain=0:3,samples=80]
+   ({0.25/(\w)*sin(\w*\x*180/pi)},{0.25/(\w)*(1-cos(\w*\x*180/pi))});
+ }
+ \foreach \w in {-0.3,0.3}{
+  \draw[gray!75,dashed] plot[domain=0:3,samples=80]
+   ({0.25/(\w)*sin(\w*\x*180/pi)},{0.25/(\w)*(1-cos(\w*\x*180/pi))});
+ }
+ \draw[gray!75,dashed] (0,0)--(0.75,0);
+ \node[above right] at (0.406,0.511) {$+0.6$};
+ \node[below right] at (0.406,-0.511) {$-0.6$};
+ \node[right] at (0.653,0.315) {$+0.3$};
+ \node[right] at (0.653,-0.315) {$-0.3$};
+ \node[above right] at (0.87,0.02) {$0$};
+ \fill (0,0) circle (1.1pt);
+\end{scope}
+\begin{scope}[shift={(9.0,1.0)},x=4.5cm,y=4.5cm]
+ \draw[->] (-0.18,0)--(1.03,0) node[right] {$x$};
+ \draw[->] (0,-0.18)--(0,0.75) node[above] {$y$};
+ \draw[NavBlue,thick,->] plot[domain=0:3,samples=80]
+  ({0.25/0.6*sin(0.6*\x*180/pi)},{0.25/0.6*(1-cos(0.6*\x*180/pi))});
+ \filldraw[fill=gray!45,draw=black!75] (0.65,0) circle[radius=0.15];
+ \node at (0.65,0) {$O$};
+ \foreach \t in {0,1.5,3}{
+  \pgfmathsetmacro{\ang}{0.6*\t*180/pi}
+  \pgfmathsetmacro{\px}{0.25/0.6*sin(\ang)}
+  \pgfmathsetmacro{\py}{0.25/0.6*(1-cos(\ang))}
+  \begin{scope}[shift={(\px,\py)},rotate=\ang]
+   \draw[fill=white] (0,0) circle[radius=0.12];
+   \draw[->,thick,NavBlue] (0,0)--(0.17,0);
+   \fill (0,0) circle (1pt);
+  \end{scope}
+ }
+ \node[left] at (-0.18,-0.10) {$q_0$};
+ \node[right] at (0.47,0.17) {$q_1$};
+ \node[right] at (0.55,0.53) {$q_2$};
+\end{scope}
+\node at (3.3,0) {(a) Alternative commands};
+\node at (10.8,0) {(b) One candidate over time};
+\end{tikzpicture}

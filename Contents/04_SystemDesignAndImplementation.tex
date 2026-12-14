@@ -6,7 +6,7 @@ The system connects a numerical learning task to a differential-drive robot simu
 \label{sec:overall}
 The numerical environment provides inexpensive, reproducible interactions for learning. It represents the robot as a disk, senses analytically intersected rays and advances planar pose at a fixed interval. Training produces policy archives rather than a ROS node. Deployment loads an identified archive and constructs its expected input from asynchronous Gazebo measurements. An independent supervisor decides whether a requested command may reach the controller. Evaluation observes the robot and classifies episodes independently of the actor's reward estimate.
 
-Figure~\ref{fig:overall} shows the boundaries. PPO and SAC share the numerical input/output contract; Nav2 uses its own localization, map, planning and control pipeline. Only one method supplies candidates for a given experiment. The safety system and evaluator compare what a method requests with what the robot actually receives. Simulator ground truth is an evaluation measurement, not an additional neural-network feature.
+Figure~\ref{fig:overall} shows the supervised point-goal integration profile. Its supervisor owns the final \texttt{/cmd\_vel}; the controller-development profile in Section~\ref{khang:joint-command-execution} instead uses Collision Monitor at that interface. These command chains require separate execution qualification. PPO and SAC share the numerical input/output contract; Nav2 uses its own localization, map, planning and control pipeline. Only one method supplies candidates for a given experiment. The safety system and evaluator compare what a method requests with what the robot actually receives. Simulator ground truth is an evaluation measurement, not an additional neural-network feature.
 
 \begin{figure}[htbp]\centering
 \setstretch{1.0}\begin{tikzpicture}[
@@ -53,7 +53,7 @@ Figure~\ref{fig:overall} shows the boundaries. PPO and SAC share the numerical i
 \end{figure}
 
 \begin{table}[htbp]\centering\small
-\caption{Subsystem responsibilities and inspection sources. Source IDs refer to project paths listed in Appendix~\ref{sec:sourceindex}.}
+\caption{Subsystem responsibilities and inspection sources. Source IDs identify the artifact families in Appendix~\ref{sec:sourceindex}.}
 \begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
 Subsystem & Input and output & Responsibility / source\\\midrule
 Numerical environment & Normalized action $\to$ observation, reward, flags & Task dynamics and sensing [N1--N6]\\
@@ -65,7 +65,9 @@ Evaluator & Scenario and measurements $\to$ outcome/metrics & Attempt validity, 
 \end{tabularx}
 \end{table}
 
-The numerical source and current ROS source are different evidence groups. Model dimensions below are checked from retained archives; runtime behavior below is derived from current source. Neither source inspection nor a diagram requalifies an earlier motion experiment.
+\begin{samepage}
+The numerical source and current ROS source are different evidence groups. Model dimensions below are checked from retained archives; runtime behavior below is derived from current source. Neither source inspection nor a diagram requalifies an earlier motion experiment.\par
+\end{samepage}
 
 
 \subsection{Robot Description}
@@ -121,6 +123,22 @@ A direct inference-to-drive bridge has fewer interfaces but couples command cont
 
 
 
+\subsubsection{Nav2 Planning and Control Choices}
+\label{sec:navigation-design-decisions}
+The Nav2 stack supplies map-based planning and local feedback control on the robot platform. Its design choices complement the learned-policy interfaces described above. Chapter~2 develops the governing principles and their ROS~2 configuration; this section explains how those choices support component evaluation and the eventual comparison of complete navigation methods.
+
+\paragraph{Mapping, localization and obstacle representation.}
+The known-map controller trials use AMCL feedback, while planner-only requests use a fixed localization transform to isolate path computation. SLAM supports the alternative task of constructing or refining a map. Section~\ref{sec:nav-localization} explains these operating modes. The footprint, padding and inflation settings in Section~\ref{sec:nav-costmaps} connect the robot's finite geometry to path feasibility and obstacle costs. Their selected values define a reproducible configuration; a geometry and parameter sensitivity study would be needed to establish their optimality~\cite{khang_source}.
+
+\paragraph{Global planner.}
+The NavFn comparison supports A* for efficient route construction on the tested maps, with Dijkstra retained as the reference. Section~\ref{sec:nav-global-planning} gives the search principles and configuration, and Section~\ref{sec:nav-results} presents the timing, search-effort and geometric trade-offs. The controller protocol requests \texttt{AStar} to generate one reference path for all local controllers. The general navigation launch retains \texttt{GridBased}, which selects Dijkstra. These invocation choices are recorded explicitly so that the planner used in each experiment is clear~\cite{khang_source}.
+
+\paragraph{Local controller and command processing.}
+RPP, DWB and MPPI provide the controller alternatives developed in Section~\ref{khang:joint-local-control}. Their different tracking and optimization mechanisms motivate comparisons of completion, endpoint error, tracking, oscillation, smoothness and computation. DWB is the launch default; the revised controller profiles still require the benchmark in Section~\ref{sec:nav-controller-selection} before a final choice can be supported~\cite{khang_source}.
+
+The command-processing chain in Section~\ref{khang:joint-command-execution} remains part of the evaluated configuration. Smoothing and collision monitoring affect the applied command downstream of local control. The experiments therefore retain requested commands, applied commands and measured robot motion; a command bound alone cannot establish physical speed or stopping performance~\cite{khang_source}.
+
+\input{Contributors/Khang/navigation_implementation_depth}
 \subsection{Numerical Environment Architecture and Episode State}
 \label{sec:environment}
 \texttt{Navigation2DEnv} implements the Gymnasium interface [N1]. Initialization loads the configuration, builds the observation and action spaces, caches the eight ray offsets, and normalizes category sampling weights. Observation bounds are zero to one for ranges and normalized goal distance, and minus one to one for sine/cosine bearing. The action is a two-element finite vector in $[-1,1]^2$.
@@ -136,30 +154,33 @@ Reset sets pose to the scene start, clears return/path/counters, stores the init
 Scenario generation owns geometry and placement; \texttt{geometry.py} owns motion and contact; \texttt{sensors.py} owns range intersections; \texttt{rewards.py} owns scalar reward composition. The environment coordinates them. This decomposition allows observation compatibility to be tested without training and allows the evaluator to reuse geometric reference calculations without invoking the policy.
 
 \begin{figure}[htbp]\centering
-\setstretch{1.0}\begin{tikzpicture}[
-  >=stealth,font=\fontsize{8.8}{10.4}\selectfont,
-  box/.style={draw,rounded corners=2pt,align=center,text width=5.4cm,minimum height=.82cm,inner sep=4pt},
-  resetbox/.style={box,fill=blue!7},
-  stepbox/.style={box,fill=green!8}
+\setstretch{1.0}
+\begin{tikzpicture}[
+  >=Stealth,font=\small,
+  box/.style={draw,rounded corners=2pt,align=center,text width=5.55cm,
+     minimum height=1.05cm,inner sep=4pt},
+  resetbox/.style={box,fill=blue!5},
+  stepbox/.style={box,fill=green!5}
 ]
-\node[font=\bfseries,blue!55!black] at (-3.4,.75) {RESET METHOD};
-\node[font=\bfseries,green!45!black] at (4.2,.75) {STEP METHOD};
-\node[resetbox] (reset) at (-3.4,0) {Seed the random stream and select the requested or next scenario};
-\node[resetbox] (init) at (-3.4,-1.25) {Initialize pose, counters, return, path and pose trajectory};
-\node[resetbox] (start) at (-3.4,-2.5) {Construct and return the initial observation $o_0$ and $info$};
-\node[stepbox] (action) at (4.2,0) {Receive caller action $a_t$; validate shape and finite values; clip normalized components};
-\node[stepbox] (motion) at (4.2,-1.25) {Decode $(v,\,\omega)$; integrate one Euler proposal; check first swept contact};
-\node[stepbox] (reward) at (4.2,-2.5) {Update pose and diagnostics; compute reward; apply collision, goal and timeout priority};
-\node[stepbox] (obs) at (4.2,-3.75) {Construct and return $(o_{t+1},r,terminated,truncated,info)$};
+\node[font=\small\bfseries,blue!55!black] (resetTitle) at (-3.5,0) {RESET METHOD};
+\node[font=\small\bfseries,green!45!black] (stepTitle) at (3.5,0) {STEP METHOD};
+\node[resetbox,anchor=north] (reset) at (-3.5,-.52) {Seed the random stream and select the requested or next scenario};
+\node[resetbox,below=6mm of reset] (init) {Initialize pose, counters, return, path and pose trajectory};
+\node[resetbox,below=6mm of init] (start) {Construct and return the initial observation $o_0$ and \texttt{info}};
+\node[stepbox,anchor=north] (action) at (3.5,-.52) {Receive action $a_t$; validate shape and finite values; clip normalized components};
+\node[stepbox,below=6mm of action] (motion) {Decode $(v,\omega)$; integrate one Euler proposal; check first swept contact};
+\node[stepbox,below=6mm of motion] (reward) {Update pose and diagnostics; compute reward; apply collision, goal and timeout priority};
+\node[stepbox,below=6mm of reward] (obs) {Construct and return\\$(o_{t+1},r,\textit{terminated},$\\$\textit{truncated},\textit{info})$};
 \draw[->,thick,blue!65!black] (reset)--(init);
 \draw[->,thick,blue!65!black] (init)--(start);
 \draw[->,thick,green!50!black] (action)--(motion);
 \draw[->,thick,green!50!black] (motion)--(reward);
 \draw[->,thick,green!50!black] (reward)--(obs);
 \end{tikzpicture}
-\caption[Internal reset and step execution order]{Source-derived internal order of the two Gymnasium methods. The columns are separate API calls: the caller receives $o_0$, selects $a_t$, and later calls \texttt{step}; no direct reset-to-action transition is implied. A terminated or truncated episode must be reset before another step.}
+\caption{Internal reset and step execution order.}
 \label{fig:step}
 \end{figure}
+The columns in Figure~\ref{fig:step} represent separate API calls: the caller receives $o_0$, selects $a_t$, and later calls \texttt{step}. A terminated or truncated episode must be reset before another step.
 
 \subsection{Scenario Generation and Feasibility Screening}
 \label{sec:scenarios}
@@ -218,15 +239,83 @@ Ray $k$ uses direction $d_k=(\cos(\theta+2\pi k/8),\sin(\theta+2\pi k/8))$. For 
 \[
 t=-b-\sqrt{b^2-c_0}.
 \]
-Nonnegative intersections compete with the room boundary. The nearest distance is clipped at 3.5 m. An origin inside an obstacle yields zero ranges [N5]. Sensing uses the obstacle's actual radius, whereas collision uses the robot-inflated radius. A range measurement is therefore not directly the robot's clearance.
+Nonnegative intersections compete with the room boundary. Let $s_k$ be the nearest nonnegative distance returned for ray $k$. An origin inside an obstacle yields zero ranges [N5]. Sensing uses the actual obstacle radius; collision checking uses the robot-inflated radius. A range measurement is therefore not directly the robot's body clearance.
 
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{Images/Chapter4/observation_geometry.pdf}
-\caption[Geometry of the 11D observation]{Offline reconstruction from saved open-2000000 geometry using the frozen ray-casting function. Heading, footprint, clipped endpoints, goal distance and bearing explain the input values. This initial-state calculation is not a new rollout.}
+\paragraph{Observation normalization.}
+The numerical environment clips range values using a fixed observation limit $s_{\max}=3.5$~m. The normalized ray features are
+\begin{equation}
+ \bar{s}_k=\frac{\min(s_k,s_{\max})}{s_{\max}},
+ \qquad k=0,\ldots,7.
+\end{equation}
+A value of one means a ray has reached or exceeded the clipping distance. It does not identify the exact obstacle distance beyond that limit, and $s_{\max}$ is not the full Gazebo LiDAR range. The saved numerical experiment uses eight equally spaced rays, so adjacent directions differ by $360^\circ/8=45^\circ$.
+
+The numerical room measures $6\times6$~m. Its corner-to-corner diagonal gives an upper bound on the Euclidean distance between any two positions in the room:
+\begin{align}
+ D_{\max} &= \sqrt{6^2+6^2}=6\sqrt{2}~\mathrm{m},\\
+ \bar d_g &= \min\left(\frac{d_g}{D_{\max}},1\right).
+\end{align}
+The factor $6$ is the side length in metres and $\sqrt{2}$ arises from the Pythagorean theorem for a square. It is a geometric normalization constant, not a tuned reward coefficient. The goal-relative bearing $\beta$ is represented by $\sin\beta$ and $\cos\beta$, avoiding a discontinuity at angle wrapping.
+
+\begin{table}[H]\centering\small
+\setstretch{1.04}
+\caption{Numerical observation constants and their meanings.}
+\label{tab:observation-constants}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}p{.28\linewidth}p{.20\linewidth}X@{}}
+\toprule
+Quantity & Value & Meaning\\
+\midrule
+Number of rays & $8$ & Sparse range features in heading-relative directions\\
+Ray spacing & $45^\circ$ & $360^\circ/8$\\
+Range clipping & $3.5$ m & Saturation and normalization of numerical ranges\\
+Room side length & $6$ m & Width and height of the square numerical room\\
+Goal-distance scale & $6\sqrt2$ m & Maximum corner-to-corner distance\\
+Numerical robot radius & $0.18$ m & Disk footprint of the numerical environment\\
+Goal tolerance & $0.25$ m & Goal acceptance radius in the numerical environment\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The eleven features consist of the eight normalized ranges, normalized goal distance and two bearing features. Sparse angular sampling and clipping discard information. No available ablation establishes eight rays or a $3.5$~m clip as optimal.
+
+\begin{figure}[H]\centering
+\begin{minipage}[t]{.53\linewidth}
+\vspace{0pt}
+\centering
+% Keep the original source-derived vector geometry; omit only its old annotation panel.
+\includegraphics[width=\linewidth,trim=0bp 0bp 241.1bp 0bp,clip]{Images/Chapter4/observation_geometry.pdf}
+\end{minipage}\hfill
+\begin{minipage}[t]{.42\linewidth}
+\vspace{0pt}
+\small
+\setstretch{1.02}
+\textbf{The 11D policy input}\par\smallskip
+Ray $k$ follows $\theta+45^\circ k$ counterclockwise.\par\smallskip
+\centering
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}
+\toprule
+Ray & Range & Ray & Range\\
+\midrule
+$0$ & $1.000$ & $4$ & $0.689$\\
+$1$ & $1.000$ & $5$ & $0.615$\\
+$2$ & $0.319$ & $6$ & $0.930$\\
+$3$ & $0.942$ & $7$ & $0.830$\\
+\bottomrule
+\end{tabular}\par\smallskip
+\raggedright
+\textbf{Goal features}\par
+\begin{tabular}{@{}lr@{}}
+$\bar d_g$ & $0.246$\\
+$\sin\beta$ & $0.492$\\
+$\cos\beta$ & $0.870$\\
+\end{tabular}\par\smallskip
+$d_g=2.090$~m, $\beta=0.515$~rad.
+\end{minipage}
+\caption{Geometry and 11D observation of the saved numerical scenario.}
 \label{fig:observation}
 \end{figure}
-
-The returned vector contains eight ranges divided by 3.5, goal distance divided by $6\sqrt2$ and clipped to one, and $\sin\beta,\cos\beta$ with bearing relative to heading. Sine/cosine remove the angular wrap discontinuity; sparse rays and clipping discard information. No ray-count ablation establishes eight as optimal.
+Figure~\ref{fig:observation} retains the geometry of the original offline reconstruction from saved \texttt{open-2000000}. The blue disk and rays illustrate the numerical robot and clipped range endpoints; the green marker and ring show the goal and its tolerance. The displayed observation values are rounded to three decimals from the saved vector. This initial-state reconstruction is not a new rollout.
 
 \paragraph{Reward, termination and recorded information.}
 After contact and pose update, success is tested only if there was no collision. Reward [N6] combines $10(d_t-d_{t+1})$, $+20$ on goal, $-20$ on collision and $-0.05$ per step. Success/collision terminate; otherwise step 250 truncates. Collision has priority over goal and timeout. The implementation computes diagnostics before constructing the returned observation (Figure~\ref{fig:step}).

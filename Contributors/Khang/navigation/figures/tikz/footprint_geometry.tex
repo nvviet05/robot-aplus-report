@@ -1,0 +1,82 @@
+% Native TikZ input; requires tikz/arrows.meta and the document's NavBlue.
+% Actual Aplus vertices at ddce1b0; coordinate-sign padding is 0.01 m.
+% Same metric scale in both panels. Radii use exact computed coordinates.
+\begin{tikzpicture}[
+  font=\small, >={Latex[length=1.7mm,width=1.2mm]},
+  axis/.style={->,draw=black!50,line width=0.45pt},
+  innercircle/.style={draw=black!55,dashed,line width=0.55pt},
+  outercircle/.style={draw=black!55,dash pattern=on 3pt off 1.5pt on 0.6pt off 1.5pt,line width=0.55pt},
+  dimension/.style={<->,draw=black!65,line width=0.45pt},
+  extension/.style={draw=black!35,line width=0.35pt},
+  vertexmark/.style={circle,fill=black,inner sep=1.05pt}
+]
+  \begin{scope}[shift={(3.55,0)},x=11cm,y=11cm]
+    \node at (0,0.295) {(a) Raw footprint};
+    \path[fill=black!3] (0.170,0.120) -- (0.065,0.155) --
+      (-0.065,0.155) -- (-0.170,0.120) -- (-0.170,-0.120) --
+      (-0.065,-0.155) -- (0.065,-0.155) -- (0.170,-0.120) -- cycle;
+    \draw[innercircle] (0,0) circle[radius=0.155];
+    \draw[outercircle] (0,0) circle[radius=0.2080865204668481];
+    \draw[axis] (-0.235,0) -- (0.248,0) node[right] {$x_B$};
+    \draw[axis] (0,-0.223) -- (0,0.248) node[above] {$y_B$};
+    \draw[line width=0.8pt,draw=black!85]
+      (0.170,0.120) -- (0.065,0.155) -- (-0.065,0.155) --
+      (-0.170,0.120) -- (-0.170,-0.120) -- (-0.065,-0.155) --
+      (0.065,-0.155) -- (0.170,-0.120) -- cycle;
+    \fill (0,0) circle[radius=0.0026];
+    \node[below left,inner sep=2pt] at (0,0) {$O$};
+    \node[vertexmark] at (0.170,0.120) {};
+    \node[above right,inner sep=2pt] at (0.170,0.120) {$P_1$};
+    \node[vertexmark] at (0.065,0.155) {};
+    \node[above,inner sep=3pt] at (0.065,0.155) {$P_2$};
+    \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.147139,0.147139);
+    \node[fill=white,inner sep=1pt] at (-0.108,0.108) {$r_{\rm out}$};
+    \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.109602,-0.109602);
+    \node[fill=white,inner sep=1pt] at (-0.084,-0.066) {$r_{\rm in}$};
+    \draw[extension] (0,-0.223) -- (0,-0.264);
+    \draw[extension] (0.170,-0.120) -- (0.170,-0.264);
+    \draw[dimension] (0,-0.25) -- node[fill=white,inner sep=1.2pt,below=2pt] {$0.170\,\mathrm m$} (0.170,-0.25);
+    \draw[extension] (-0.170,0) -- (-0.266,0);
+    \draw[extension] (-0.065,0.155) -- (-0.266,0.155);
+    \draw[dimension] (-0.253,0) -- node[fill=white,inner sep=1.2pt,sloped,above=2pt] {$0.155\,\mathrm m$} (-0.253,0.155);
+    \node[font=\footnotesize] at (0,-0.323)
+      {$r_{\rm in}=0.155\,\mathrm m,\quad r_{\rm out}\simeq0.208087\,\mathrm m$};
+    \node[font=\footnotesize] at (0,-0.365)
+      {$P_1=(0.170,0.120),\quad P_2=(0.065,0.155)\,\mathrm m$};
+  \end{scope}
+
+  \begin{scope}[shift={(11.15,0)},x=11cm,y=11cm]
+    \node at (0,0.295) {(b) Padded footprint};
+    \path[fill=NavBlue!5] (0.180,0.130) -- (0.075,0.165) --
+      (-0.075,0.165) -- (-0.180,0.130) -- (-0.180,-0.130) --
+      (-0.075,-0.165) -- (0.075,-0.165) -- (0.180,-0.130) -- cycle;
+    \draw[innercircle] (0,0) circle[radius=0.165];
+    \draw[outercircle] (0,0) circle[radius=0.2220360331117452];
+    \draw[axis] (-0.235,0) -- (0.248,0) node[right] {$x_B$};
+    \draw[axis] (0,-0.233) -- (0,0.248) node[above] {$y_B$};
+    \draw[line width=0.9pt,draw=NavBlue]
+      (0.180,0.130) -- (0.075,0.165) -- (-0.075,0.165) --
+      (-0.180,0.130) -- (-0.180,-0.130) -- (-0.075,-0.165) --
+      (0.075,-0.165) -- (0.180,-0.130) -- cycle;
+    \fill (0,0) circle[radius=0.0026];
+    \node[below left,inner sep=2pt] at (0,0) {$O$};
+    \node[vertexmark,fill=NavBlue] at (0.180,0.130) {};
+    \node[above right,inner sep=2pt] at (0.180,0.130) {$P'_1$};
+    \node[vertexmark,fill=NavBlue] at (0.075,0.165) {};
+    \node[above,inner sep=3pt] at (0.075,0.165) {$P'_2$};
+    \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.157003,0.157003);
+    \node[fill=white,inner sep=1pt] at (-0.112,0.112) {$r_{\rm out}$};
+    \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.116673,-0.116673);
+    \node[fill=white,inner sep=1pt] at (-0.087,-0.068) {$r_{\rm in}$};
+    \draw[extension] (0,-0.233) -- (0,-0.274);
+    \draw[extension] (0.180,-0.130) -- (0.180,-0.274);
+    \draw[dimension] (0,-0.26) -- node[fill=white,inner sep=1.2pt,below=2pt] {$0.180\,\mathrm m$} (0.180,-0.26);
+    \draw[extension] (-0.180,0) -- (-0.277,0);
+    \draw[extension] (-0.075,0.165) -- (-0.277,0.165);
+    \draw[dimension] (-0.264,0) -- node[fill=white,inner sep=1.2pt,sloped,above=2pt] {$0.165\,\mathrm m$} (-0.264,0.165);
+    \node[font=\footnotesize] at (0,-0.323)
+      {$r_{\rm in}=0.165\,\mathrm m,\quad r_{\rm out}\simeq0.222036\,\mathrm m$};
+    \node[font=\footnotesize] at (0,-0.365)
+      {$P'_1=(0.180,0.130),\quad P'_2=(0.075,0.165)\,\mathrm m$};
+  \end{scope}
+\end{tikzpicture}

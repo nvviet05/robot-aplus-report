@@ -1,0 +1,125 @@
+\subsection{Local-Controller Evidence and Selection Criteria}
+\label{khang:controller-selection}
+
+\subsubsection{Evidence Scope and Acceptance Rules}
+
+The updated branch adds the team's \emph{Local Controller Tuning} note, including results from a V1 campaign, a partial V2 comparison and several DWB development studies. These campaigns concern earlier configurations and are retained as historical tuning evidence. The revised controller configuration requires a new benchmark; the old results do not qualify its performance. However, the linked controller result directories and development logs are absent from the inspected repository snapshot. Their trial records, trajectories, contact observations, frozen configurations and exclusions could therefore not be independently audited. The tables below preserve the reported evidence with this limitation; they do not establish an independently verified controller ranking~\cite{khang_tuning_note}.
+
+The note defines an ordinary pass by successful action completion before the deadline, no collision, a stable stop, and final Gazebo errors at most $0.15$~m and $0.15$~rad. A strict pass additionally satisfies both $0.05$~m and $0.08$~rad on the same ground-truth pose after stopping. These rules differ from the online goal checker, which uses estimated pose. Failure outcomes remain in the pass-rate denominator. Time and tracking comparisons restricted to successful trials must state whether they use each controller's own successes or a common matched subset~\cite{khang_tuning_note}.
+
+
+\subsubsection{Measurement Definitions}
+For $N$ valid trials, let $I_i=1$ when trial $i$ satisfies all ordinary-pass
+conditions and $I_i=0$ otherwise. The reported pass fraction is
+\begin{equation}
+\hat p_{\mathrm{pass}}=\frac{1}{N}\sum_{i=1}^N I_i.
+\end{equation}
+The strict-pass numerator adds the two stricter final-pose conditions to the
+same indicator and retains the same all-trial denominator. An infrastructure
+attempt with incomplete data must be accounted for separately, with its
+exclusion and retry visible; it must not silently disappear from the audit.
+The current runner allows
+\begin{equation}
+T_{\max}=\max\!\left(30~\mathrm{s},\,
+12~\mathrm{s/m}\,L_{\mathrm{ref}}+10~\mathrm{s}\right)
+\end{equation}
+in simulation time, then observes one second after the action.
+Its sampled settling check compares the final pose with the pose four sample
+intervals earlier, requiring displacement below $0.005$~m and wrapped heading
+change below $0.01$~rad. This finite observation rule is the specific meaning
+of settled in the protocol.\sourcecite{khang_project_26}{\srcfile{src/robot_aplus_navigation/tools/local_controller/probe.py}{215}{275}}
+
+For recorded Gazebo positions $p_k$ and the stored reference polyline
+$\mathcal P$, the geometric cross-track error and its sample RMSE are
+\begin{equation}
+e_{\perp,k}=\min_{s\in\mathcal P}\|p_k-s\|,
+\qquad
+\mathrm{RMSE}_{\perp}=\sqrt{\frac{1}{M}\sum_{k=1}^M e_{\perp,k}^2}.
+\end{equation}
+The minimum is over line segments, not only the saved waypoints. The source
+also computes a distance-weighted RMSE, so dwelling near one location need
+not dominate that alternative geometric measure. The ordinary sample RMSE
+is retained in the tuning table. Physical-body clearance is computed from
+rotated, unpadded footprint polygons against the static SDF boxes and is
+separate from the global path's centerline clearance.
+\sourcecite{khang_project_24}{\srcfile{src/robot_aplus_navigation/tools/local_controller/metrics.py}{18}{81}\srcfile{src/robot_aplus_navigation/tools/local_controller/metrics.py}{138}{171}}
+
+For smoothness, the source resamples Gazebo poses onto a uniform $0.05$~s grid in
+simulation time, unwraps heading, and obtains longitudinal velocity by projecting
+position differences onto the midpoint body heading. With $\Delta t=0.05$~s,
+\begin{equation}
+a_k=\frac{v_{k+1}-v_k}{\Delta t},\qquad
+j_k=\frac{a_{k+1}-a_k}{\Delta t},\qquad
+J_{\mathrm{RMS}}=\sqrt{\frac{1}{M_j}\sum_k j_k^2}.
+\end{equation}
+$M_j$ denotes the number of finite-difference jerk samples.
+Command samples are held until the next update and analyzed separately at
+each processing stage. Finite-difference jerk depends on interpolation,
+sampling and measurement noise; all candidates must use the same procedure.
+CPU usage belongs to the controller-server process, and command intervals
+include scheduling. Neither is an isolated plugin computation measurement.
+\sourcecite{khang_project_24}{\srcfile{src/robot_aplus_navigation/tools/local_controller/metrics.py}{84}{91}\srcfile{src/robot_aplus_navigation/tools/local_controller/metrics.py}{145}{190}}
+
+\subsubsection{Team-Reported V1 Results}
+
+\begin{table}[H]
+\centering\small
+\caption{Team-reported V1 controller results; independent raw-data verification is pending.}
+\label{khang:tab-controller-reported-v1}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Controller & Passed & Strict & XY (cm) & Yaw ($^\circ$) & RMSE (cm)\\
+\midrule
+DWB  & $73/84$ ($86.9\%$) & $31/84$ & $5.18$ & $1.08$ & $4.88$\\
+MPPI & $83/84$ ($98.8\%$) & $79/84$ & $2.50$ & $1.26$ & $2.75$\\
+RPP  & $79/84$ ($94.0\%$) & $40/84$ & $4.81$ & $1.01$ & $4.02$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The note describes $84$ routes across $28$ worlds, with three controllers, giving $252$ trials separately from the $27$-trial pilot. Table~\ref{khang:tab-controller-reported-v1} gives final XY error, final yaw error and path-tracking RMSE as means over each controller's own successful trials: $73$, $83$ and $79$ observations respectively. Thus these columns describe different conditional subsets. DWB reportedly has ten stuck outcomes and one timeout; MPPI has one stuck outcome; RPP has five timeouts. The note reports no collisions for this campaign~\cite{khang_tuning_note}.
+
+Within that reported V1 campaign, MPPI is the strongest candidate on completion, strict passes and the listed position/tracking means. This historical result motivates retaining MPPI among the candidates for the new comparison; it does not rank the revised profiles. A same-route comparison of motion quality, compute cost and uncertainty still requires the underlying paired records. In particular, RPP's slightly smaller reported yaw mean does not establish a precision advantage over an identical set of completed routes.
+
+\subsubsection{What the Later Tuning Studies Establish}
+
+The V2 comparison in the note stops at $134$ of $168$ intended trials: $67$ routes for each of DWB and RPP. It covers route~01 in all $28$ worlds, route~02 in all $28$, and route~08 in $11$. On these same routes, reported DWB completion rises from $57/67$ to $60/67$, while strict passes fall from $24/67$ to $23/67$. RPP completion rises from $62/67$ to $67/67$, while strict passes fall from $32/67$ to $27/67$. These are completion--precision trade-offs, rather than an improvement in every criterion~\cite{khang_tuning_note}.
+
+The motion averages use $55$ both-successful DWB pairs and $62$ both-successful RPP pairs. DWB mean time changes from $22.65$ to $22.41$~s; RPP changes from $34.62$ to $30.35$~s while mean yaw error increases from $1.00^\circ$ to $2.69^\circ$. The note also reports that DWB's small-oscillation indicator decreases while its broad-oscillation indicator increases. The unfinished route prefix and different conditional subsets prevent treating these numbers as a completed $84$-route, three-controller comparison. No confidence interval can be independently reconstructed from the available note~\cite{khang_tuning_note}.
+
+The DWB V3 studies are developmental evidence. The note's $49/50$ V3C result contains $36$ distinct routes and $14$ repeated attempts, rather than $50$ independent routes or worlds. The later V3C-E weights were selected using a repeatedly failing route and then checked on five additional routes. E reportedly completes all eight selected attempts, but is faster on only one of the five additional routes; jerk increases on all five. These results support investigating a particular failure mechanism and an associated trade-off. They do not justify a claim that V3C-E is globally superior or that its weights generalize to untouched environments~\cite{khang_tuning_note}.
+
+\subsubsection{Configuration and Data Limitations}
+
+At source revision \code{818ec3e}, the committed RPP profile declares \code{stateful: true} and heading speed $0.30$~rad/s, and DWB explicitly sets \code{Oscillation.oscillation_reset_angle: 0.8}. This resolves the specific note--YAML discrepancy observed at revision \code{d3531e8}. The current source still has no V3 limited-acceleration-generator override. The theory-to-configuration sections describe the newly inspected V2 settings, while the reported historical results retain their original evidence status. Matching the named changes does not recover a complete historical runtime snapshot or establish performance of the current configuration.\sourcecite{khang_project_07,khang_project_09}{\srcfile{src/robot_aplus_navigation/config/controllers/dwb.yaml}{1}{47}\srcfile{src/robot_aplus_navigation/config/controllers/rpp.yaml}{1}{15}}~\cite{khang_tuning_note}
+
+The committed runner defines a $27$-trial pilot and a $4\,200$-trial main campaign, whereas the tuning note describes separate $252$- and $134$-trial collections. Those counts must retain their own rosters, repetitions, map resolutions and configuration revisions. A current preparation script that creates a $0.025$~m map does not prove that an older archived run used that map. Likewise, identical Gazebo seeds do not fix all AMCL/MPPI random states or executor scheduling.\sourcecite{khang_project_19,khang_project_20}{\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{15}{20}\srcfile{src/robot_aplus_navigation/tools/local_controller/prepare.py}{33}{62}}
+
+The reported V1 failure modes inform subsequent tuning, and the V3 weights explicitly use a known difficult route. A file's \code{test} label alone therefore cannot certify an untouched holdout for every later revision. The final selected configuration must be frozen before evaluation on layouts and routes not used to guide that selection. Repeating seeds in a familiar world tests repeatability under that world; it does not introduce a new environment.
+
+\subsubsection{Criteria for Selecting the Classical Baseline}
+
+The available source defines useful measurements for all three controllers. Table~\ref{khang:tab-controller-criteria} states how those measurements should support selection. Their implementation is inspectable; numerical conclusions for a revised configuration require a new run with that frozen configuration and its complete trial records. This is a proposed decision framework, with completion and contact assessed before conditional motion averages, rather than an invented weighted score.\sourcecite{khang_project_19}{\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{19}{31}}
+
+\begin{table}[H]
+\centering\small
+\caption{Measurements needed to select and qualify a local-controller configuration.}
+\label{khang:tab-controller-criteria}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{.20\textwidth}>{\raggedright\arraybackslash}p{.34\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Criterion & Measurement & Decision use\\
+\midrule
+Completion and contact & Pass rate, failure classes and contact incidence on all valid trials & Reject conclusions based only on easy successful routes; report results by environment family.\\
+Final precision & Ordinary and strict pass counts; post-stop XY/yaw errors & State whether higher completion is obtained by accepting less precise arrival.\\
+Efficiency and tracking & Paired completion time, nearest-path RMSE and travelled/reference length & Compare the same successful route/repeat pairs and retain failures in separate reliability results.\\
+Clearance and intervention & Unpadded-body clearance, near-obstacle events and monitor interventions & Assess the executed body motion and the downstream monitor's contribution.\\
+Motion quality & Jerk, rotation reversals, oscillation and stop intervals & Expose faster but less smooth or less stable behaviour using a fixed sampling method.\\
+Compute feasibility & CPU/RSS, command intervals, missed-cycle warnings and real-time factor & Check whether the full configured pipeline runs reliably on the intended host.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For comparative inference, preserve world--route--repeat pairing and disclose the number of pairs contributing to each metric. The implemented protocol uses world-clustered bootstrap intervals because repetitions in one world share its geometry. \sourcecite{khang_project_25}{\srcfile{src/robot_aplus_navigation/tools/local_controller/report.py}{195}{224}} Resource measurements cover the controller server, while command intervals include scheduling; they are not isolated measurements of plugin computation. DWB's forward-only domain and MPPI's permitted reverse motion also mean that the tested objects are controller--configuration packages. Any algorithm-only claim would require a separately controlled comparison.\sourcecite{khang_project_19}{\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{27}{31}}\sourcecite{khang_project_07,khang_project_08}{\srcfile{src/robot_aplus_navigation/config/controllers/dwb.yaml}{1}{17}\srcfile{src/robot_aplus_navigation/config/controllers/mppi.yaml}{7}{24}}
+
+\paragraph{Benchmark evidence still required.}
+Independent verification of the reported results requires the frozen V1/V2/development archives, including manifests, route rosters, configuration snapshots, reference paths, raw trial outcomes and pose/contact/command/resource samples, plus the original runner and analysis versions. Historical-archive verification can proceed independently of the new campaign. Qualification of revised settings requires a fresh benchmark with frozen configuration and complete records, even if all historical claims are subsequently verified. The new comparison must include previously unused cases; cases used for choosing the parameters remain development data. Claims about full navigation with replanning/recovery, unexpected moving obstacles, altered localization conditions or physical hardware require their own experiments; the fixed-path static-world controller study does not establish them. No additional acceptance threshold for success rate, jerk or CPU utilization is claimed here without a project requirement.

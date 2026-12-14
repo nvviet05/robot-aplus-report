@@ -1,0 +1,25 @@
+\label{khang:benchmark-environments}
+The global-planning study uses three families of static indoor scenes: open space, narrow passages and a partitioned indoor layout. Every archived map contains $100\times80$ cells at $0.10$~m per cell, with origin $(-5,-4,0)$, and represents a $10\times8$~m rectangle. The inner faces of the perimeter walls bound a $9.8\times7.8$~m rectangle, within which the obstacles are placed. All obstacle collision geometries in these benchmark worlds are static, axis-aligned boxes; the simulation declares a $1$~ms physics step. These are properties of the archived experiment, not the nominal $0.05$~m costmap setting discussed earlier.\cite{khang_world_audit,khang_project_01}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{0.12\textwidth}Xr@{}}
+\toprule
+Family & Principal geometry & Test set\\
+\midrule
+Open & Perimeter walls and one small isolated box, with its location and dimensions varied between worlds. & $10/100$\\
+Narrow & Two barriers at $x=-1.7$ and $x=1.7$~m. Each has a $0.90$~m opening; the opening positions vary. & $10/100$\\
+Indoor & Three partitions, furniture-sized boxes and two additional fixed boxes in a room-like layout. & $8/80$\\
+\bottomrule
+\end{tabularx}
+\caption{Environment families in the retained global-planner test set.}
+\label{khang:tab:benchmark-environments}
+\end{table}
+
+Each family supplies three validation worlds and ten nominal test worlds. Two indoor test worlds duplicate validation maps exactly: \code{indoor_held_out_test_01} matches \code{indoor_validation_01}, and \code{indoor_held_out_test_06} matches \code{indoor_validation_00}. Their twenty routes are retained under an overlap label and excluded from the principal comparison. The resulting corpus contains $39$ named worlds, $37$ distinct map--SDF pairs, $90$ validation routes, $20$ overlap routes and $280$ retained test routes. No map duplicate remains between that retained test set and validation.\cite{khang_world_audit,khang_project_01}
+
+The supplied world archive contains several versions. Its \code{navigation_scenarios_unique_v3} directory matches all $39$ archived SDF, map-YAML and PGM triplets byte for byte. The corresponding \code{unique_v2} triplets are identical; the older \code{navigation_scenarios} directory differs for seven SDF--PGM pairs and should not replace the frozen experiment inputs. The additional $2$~ms physics candidate has no separate map pair and was not used in this comparison. Re-rasterizing every benchmark SDF at the original cell centres reproduces all $39$ PGM images exactly. This checks the discrete map--geometry correspondence; it does not establish continuous-space collision clearance.\cite{khang_world_audit}
+
+The names \code{crossing_obstacle} and \code{patrol_obstacle} in the indoor benchmark denote fixed boxes. These experiments do not test moving obstacles. The separate \code{aplus_indoor_world.sdf} in the upload contains motion plugins and differs from the repository copy in their settings; it is outside the matched benchmark corpus. A claim about dynamic-obstacle avoidance therefore requires a separate benchmark with recorded obstacle motion and collision evidence.\cite{khang_world_audit}
+
+For newly prepared controller experiments, the inspected preparation code rebuilds the navigation map from the same SDF boxes at $0.025$~m resolution, while preserving the original $0.10$~m map for provenance. This produces a $400\times320$ grid over the same physical rectangle. Existing campaigns instead retain their frozen maps and configuration. The map resolution and path hash of each reported controller campaign must therefore be read from its archived inputs; the current preparation code alone cannot establish which resolution a historical campaign used.\sourcecite{khang_project_20,khang_project_19}{\srcfile{src/robot_aplus_navigation/tools/local_controller/prepare.py}{22}{56}\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{15}{18}}

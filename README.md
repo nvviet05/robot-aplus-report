@@ -21,3 +21,26 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=../robot-aplus-repo
 ```
 
 The preview is saved as `../robot-aplus-report-preview/main.pdf`.
+
+## One integrated team report
+
+`main.tex` is the submission and review entry point. The report extends the existing team manuscript on `main`, preserving the university cover, PPO/SAC derivations and numerical results, Gazebo integration evidence, and Phase 2 plan. Navigation material is part of the same chapter structure:
+
+- **Chapter 2:** mapping, AMCL, footprints and costmaps, Dijkstra/A*, RPP, DWB and MPPI; each topic introduces the theory before its ROS 2 configuration.
+- **Chapter 4:** implementation choices and interfaces, linked to the theory without duplicating it.
+- **Chapter 5:** environments, measurement definitions, component experiments and the common comparison design.
+- **Chapter 6:** the original planner figures and findings, historical controller limitations, PPO/SAC results, and system-level interpretation.
+- **Chapter 7:** combined conclusions and the remaining validation work within the existing team plan.
+
+Project-code references use a single GitHub bibliography entry. Academic and official documentation references remain distinct. Native TikZ diagrams use the report fonts and short captions; the six original global-planner benchmark PDFs remain unchanged.
+
+The current RPP/DWB profiles were checked against navigation commit `818ec3e`; selecting among current RPP, DWB and MPPI still requires a new benchmark. Historical tuning summaries describe earlier configurations and do not establish current-profile performance.
+
+See [the navigation module guide](Contributors/Khang/README.md), [requirements traceability](TRACEABILITY.md), and [validation record](VALIDATION.md). The older standalone navigation manuscript is retained as historical drafting material; it is not a second submission or a required companion to `main.tex`.
+
+
+## Additional Navigation detail and Gazebo imagery
+The shared Chapter 2 and Chapter 4 content is being extended using
+`Contributors/Khang/navigation_*_depth.tex` modules; the standalone Khang report is not the submission.
+Screenshots must be taken from real Gazebo/RViz runs, not generated illustrations.
+See `Contributors/Khang/GAZEBO_CAPTURE_GUIDE.md` for the exact views needed and the configuration information to attach.

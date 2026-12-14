@@ -1,0 +1,121 @@
+\section{Global Path Planning with Dijkstra and A*}
+\label{khang:global}
+
+\subsection{What Information Does a Global Planner Use?}
+A global planner answers a spatial question: given a start, a goal and a representation of traversable space, which route connects them? The word \emph{global} refers to the spatial scope of this decision. If the robot already has a map of a building, the planner can search across that map even though its current laser scan covers only the nearby surroundings. The robot does not have to see the goal directly or visit every intermediate room before planning. If the map is being built during exploration, planning is limited by the available map and the chosen policy for unknown space~\cite[Sec.~4.2]{khang_autonomy}.
+
+Consider a goal in the next room. The straight line from the robot to the goal crosses a wall. A useful route must instead reach a doorway, pass through it and then continue toward the goal. This example separates two ideas: knowing that the goal is geometrically close does not establish that it is reachable by a short straight motion, and seeing a local obstacle does not reveal the entire route around a large building. The global map provides the connectivity needed for the larger decision. The local costmap supports the next motion near the robot, as explained in Chapter~\ref{khang:costmaps}.
+
+The planner's output is a reference path. It specifies the geometric route, but does not by itself specify the time needed to reach each position. Speed, acceleration, turning and responses to new observations belong to the execution problem. Chapter~\ref{khang:local-control} develops those decisions.
+
+\subsection{Representing the Map as a Graph}
+A graph is written $G=(V,E)$. The set $V$ contains vertices representing states, and $E$ contains edges representing allowed transitions. In a simple grid model, one vertex represents one free cell. A four-connected grid permits horizontal and vertical moves; an eight-connected grid also permits diagonal moves. Obstacle cells are excluded, and the treatment of diagonals near obstacle corners must be specified.
+
+Let $c(u,v)\ge0$ be the cost of moving from vertex $u$ to adjacent vertex $v$. For a path $\mathcal P=(p_0,p_1,\ldots,p_N)$, the total cost is
+\begin{equation}
+J(\mathcal P)=\sum_{i=0}^{N-1}c(p_i,p_{i+1}),\qquad
+\mathcal P^\star=\underset{\mathcal P:s\leadsto g}{\arg\min}\,J(\mathcal P).
+\label{khang:eq:graphobjective}
+\end{equation}
+Here $s$ and $g$ denote the start and goal vertices. The notation $s\leadsto g$ means that the path connects the start to the goal through valid edges~\cite[pp.~135--137]{khang_autonomy}.
+
+The meaning of the objective depends on the edge costs. If $c(u,v)$ is the distance between cell centers, minimizing $J$ minimizes length on the chosen graph. If a transition near a wall receives an additional penalty, the planner may prefer a longer route with more clearance. For example, an \emph{illustrative} distance-and-cost model is
+\begin{equation}
+c(u,v)=\|p_v-p_u\|\left[1+\beta\frac{C(u)+C(v)}{2}\right],\qquad \beta\ge0.
+\end{equation}
+The first part accounts for distance; $C$ expresses a nonnegative environmental penalty; and $\beta$ controls its influence. This equation explains a possible objective, rather than claiming to reproduce every planner's internal update. Once penalties are introduced, the lowest-cost path and the shortest path need not be identical.
+
+\subsection{Dijkstra: Expand the Lowest Accumulated Cost}
+Dijkstra's algorithm keeps a value $g(n)$ for each vertex $n$. This value means \emph{the lowest cost from the start to $n$ found so far}. At initialization, $g(s)=0$, while all other costs are infinite because no route to them has yet been discovered. A priority queue stores vertices awaiting processing. At each iteration, the algorithm removes the unsettled vertex with the smallest $g$ and examines its outgoing edges~\cite{khang_dijkstra}.
+
+Suppose the current vertex is $u$ and a neighbor is $v$. Reaching $v$ through $u$ would cost $g(u)+c(u,v)$. The algorithm compares this candidate with the existing value:
+\begin{equation}
+g(v)\leftarrow \min\{g(v),\,g(u)+c(u,v)\}.
+\label{khang:eq:relaxation}
+\end{equation}
+This operation is called \emph{relaxation}. If the candidate is smaller, $u$ becomes the predecessor of $v$. Following predecessor links backward from the goal reconstructs the path.
+
+\subsubsection{A Small Worked Example}
+Figure~\ref{khang:fig:dijkstra-graph} gives a small directed graph for working through the algorithm.
+
+\begin{figure}[H]
+\centering
+\input{Contributors/Khang/navigation/figures/tikz/dijkstra_worked_graph.tex}
+\caption{Directed weighted graph for the Dijkstra worked example.}
+\label{khang:fig:dijkstra-graph}
+\end{figure}
+
+Each arrow specifies an allowed transition, and its label is an abstract edge cost. The highlighted route is $S\to A\to B\to C\to G$. Its cost is $2+1+1+3=7$. The numbers are chosen to demonstrate relaxation and do not represent a Robot Aplus measurement. Table~\ref{khang:tab:dijkstra-example} shows how that route is discovered.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\mbox{Processed vertex} & \mbox{Updated costs} & Explanation\\
+\midrule
+$S$, with $g(S)=0$ & $g(A)=2,\ g(B)=5$ & The first two routes are discovered.\\
+$A$, with $g(A)=2$ & $g(B)=3,\ g(C)=6$ & Going through $A$ reduces $B$ from $5$ to $2+1=3$.\\
+$B$, with $g(B)=3$ & $g(C)=4,\ g(G)=10$ & $3+1$ improves $C$; $3+7$ first discovers $G$.\\
+$C$, with $g(C)=4$ & $g(G)=7$ & $4+3$ improves the previously discovered goal.\\
+$G$, with $g(G)=7$ & Final path cost $7$ & The goal is removed as the lowest-cost unsettled vertex.\\
+\bottomrule
+\end{tabularx}
+\caption{Cost updates during Dijkstra search on the example graph.}
+\label{khang:tab:dijkstra-example}
+\end{table}
+
+The example also explains the stopping condition. When $G$ is first discovered, the available route costs $10$. A later relaxation reduces it to $7$. Stopping at first discovery would therefore return the wrong answer. With nonnegative edge costs, Dijkstra can terminate when the goal is removed from the priority queue with its final minimum cost.
+
+The correctness argument follows the same accumulated-cost logic. Any alternative route through an unsettled vertex must first cross the boundary from an already settled vertex. If it could improve the minimum queued cost, that boundary transition would already have exposed a cheaper queued candidate. This contradicts the minimum-selection rule. Negative edge costs would invalidate that reasoning.
+
+Using a binary heap, a standard implementation has time complexity $O((|V|+|E|)\log|V|)$. On a grid with a fixed number of neighbors, $|E|$ grows proportionally to $|V|$. These expressions describe the algorithm and data structure. Actual execution time also depends on the implementation, obstacle layout and amount of work performed before termination.
+
+\subsection{A*: Add an Estimate of the Remaining Cost}
+Dijkstra uses only the cost already accumulated from the start. A* adds a heuristic $h(n)$ estimating the remaining cost from $n$ to the goal. Its queue priority is
+\begin{equation}
+f(n)=g(n)+h(n).
+\label{khang:eq:astar}
+\end{equation}
+Thus $g(n)$ records a cost of a route already found, $h(n)$ estimates the unfinished part, and $f(n)$ combines the two. A* selects the vertex with the smallest $f$, rather than the smallest $h$ alone. Using only $h$ would ignore how expensive it was to reach that vertex~\cite{khang_astar}.
+
+For a numerical illustration, suppose two queued vertices have
+\[
+g(A)=2,\quad h(A)=4,\qquad g(B)=5,\quad h(B)=3.
+\]
+Their priorities are $f(A)=6$ and $f(B)=8$. Although $B$ has the smaller estimate of remaining cost, $A$ is processed first because its estimated complete route is cheaper. These values can be attached to the preceding worked graph. They illustrate the priority calculation; they are not a claim that A* must process fewer vertices in every small example.
+
+If $h(n)=0$ everywhere, A* uses the same priority as Dijkstra. A useful heuristic makes promising regions more likely to be processed early. For a goal beyond a wall, the heuristic may still point geometrically toward the goal, but the graph prevents a transition through blocked cells. The search must continue along valid connections until it finds a doorway. A* uses the heuristic to order the search; the heuristic does not remove obstacles or supply a complete route.
+
+\subsubsection{When Is the Heuristic Suitable?}
+An \emph{admissible} heuristic never overestimates the true minimum remaining cost $h^\star(n)$:
+\begin{equation}
+0\le h(n)\le h^\star(n).
+\end{equation}
+It acts as an optimistic estimate. A \emph{consistent} heuristic additionally satisfies
+\begin{equation}
+h(u)\le c(u,v)+h(v)
+\quad\text{for every edge }(u,v).
+\label{khang:eq:consistent}
+\end{equation}
+This is a triangle inequality in cost units. It says that the estimate at $u$ cannot exceed the cost of first going to a neighbor plus that neighbor's estimate. Consistency supports the usual implementation that finalizes a processed vertex without reopening it. An admissible but inconsistent heuristic requires appropriate reopening when a better route is found; ignoring that detail can invalidate an optimality claim~\cite{khang_astar}.
+
+For a four-connected grid whose horizontal and vertical edge costs equal their physical lengths, Manhattan distance is a suitable heuristic:
+\begin{equation}
+h_{\mathrm M}(n)=|x_n-x_g|+|y_n-y_g|.
+\end{equation}
+Coordinates in this expression are in meters. If integer cell indices are used instead, the expression must be multiplied by the cell size $\rho$. Obstacles can make a real route longer, which does not violate the lower-bound requirement.
+
+For eight-connected motion with diagonal length $\sqrt{2}\rho$, Euclidean distance
+\begin{equation}
+h_{\mathrm E}(n)=\sqrt{(x_n-x_g)^2+(y_n-y_g)^2}
+\end{equation}
+is a lower bound when edge costs are at least the corresponding Euclidean distances. Manhattan distance can overestimate when a diagonal move is permitted, so it cannot be transferred unchanged between these two movement models. The heuristic must also use the same units as $g$: a distance in meters cannot simply be added to an unrelated integer penalty without a justified conversion.
+
+\subsection{Interpreting a Planned Path}
+Three questions should be kept separate. First, does the returned path connect the requested start and goal through allowed map regions? Second, how does its length or accumulated cost compare with other paths under the chosen objective? Third, can the physical robot execute it within its footprint, velocity and acceleration constraints? A successful graph search primarily addresses the first two under its model.
+
+A two-dimensional path describes the motion of a reference point. A robot with a non-circular footprint occupies an area that changes orientation during turns. A centerline that misses every occupied cell can still place part of the body against a wall. Clearance checks and footprint-aware local execution therefore connect the planner to the physical robot. Map discretization, uncertainty and new sensor observations also remain relevant after a path is computed.
+
+The preceding derivations establish the search principles. The following configuration mapping shows how the project selects Dijkstra or A* through NavFn. Chapter~\ref{khang:benchmark} presents the original Dijkstra/A* path overlays and measured processing regions from the repository.
+
+\input{Contributors/Khang/navigation/mapping_planners}

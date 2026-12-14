@@ -1,0 +1,47 @@
+\subsection{What the Results Contribute to Planner Selection}
+\label{khang:planner-decision}
+The available evidence is sufficient to make a \emph{conditional engineering
+recommendation}: use NavFn A* as the reference-path candidate for the recorded
+static indoor task, and retain Dijkstra as a reference comparison. Both
+planners returned valid paths for all measured test requests. A* reduced the
+route-median planning time on $246/280$ routes and the distinct processed-cell
+count on $280/280$ routes. The median within-route reductions were $31.68\%$
+and $67.72\%$, respectively. These paired observations support an efficiency
+advantage on the tested inputs.\sourcecite{khang_project_03,khang_project_04}{\srcfile{Evaluation_GPL/metrics/baseline/summary.csv}{1}{5}\srcfile{Evaluation_GPL/metrics/expanded_nodes/summary.csv}{1}{5}}
+
+The recommendation is constrained by the task and by the other metrics.
+Across routes, the aggregate length medians are $6.1630$~m and $6.1886$~m,
+and the minimum-centerline-clearance medians are approximately $0.590$~m for
+both planners. Integrated cost is also close in aggregate, but the family
+results differ: for Narrow, Dijkstra/A* have median integrated costs
+$116.63/119.51$ cost~m. In Open, the median clearance is lower for A*
+($0.694$ versus $0.732$~m). Thus, fewer processed cells do not imply a shorter
+or more spacious path in every environment.
+
+The absolute planning-time medians are below $1$~ms on the recorded host.
+Their difference alone does not establish a meaningful reduction in a
+robot's mission duration. Action latency includes additional work, and the
+robot has not executed these paths in this experiment. Neither the
+centerline metric nor the valid-path count establishes body clearance during
+turns. No equivalence margin or matched physical-execution experiment is
+available to claim that the two planners are equally safe.
+
+\subsubsection{Mapping the Decision to the Project Configuration}
+The common YAML exposes \code{GridBased} and \code{Dijkstra} with
+\code{use_astar=false}, and \code{AStar} with \code{use_astar=true}. The local
+benchmark preparation deliberately stores a path computed with \code{AStar}.
+Consequently, the archived results provide a rationale for that experimental
+reference without changing the meaning of the launch default. The report
+does not rewrite the robot's configuration or claim that the team has already
+deployed a different default.\sourcecite{khang_project_10,khang_project_19}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{212}\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{15}{18}}
+
+\subsubsection{Benchmark Required Before a Broader Selection Claim}
+Qualifying A* for the full navigation system requires closed-loop trials with
+the selected controller and the actual map resolution, localization,
+replanning and recovery policy. The current planning archive uses a
+$0.10$~m map; the controller protocol constructs a $0.025$~m map, so the
+planning-time distribution does not transfer unchanged. The necessary
+outputs are paired mission completion, collision/contact outcomes, final
+pose, physical clearance, total duration and planner latency under the target
+load. Dynamic-obstacle trials must include verified moving objects; a static
+world containing an object named \code{crossing_obstacle} is insufficient.

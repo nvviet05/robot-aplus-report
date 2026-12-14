@@ -1,1 +1,21 @@
-The robot combines a two-deck chassis, two continuous wheel joints, one fixed LiDAR mount and one fixed rear support. The chassis inertial body includes both decks and the four pillars. Its configured mass is 1.20~kg. The wheels and LiDAR each have a mass of 0.15~kg, and the rear support has a mass of 0.05~kg. The model calculates inertia from solid primitives and uses the parallel-axis theorem to combine chassis components. The low-friction spherical support approximates sliding contact. Its model does not characterize caster dynamics.
+The prototype model combines rigid chassis geometry with the driven wheels, LiDAR and rear support. Table~\ref{tab:structural-inertia} separates each physical component from its connection and configured mass.
+
+\begin{table}[H]
+\centering\small
+\caption{Robot structural components and configured masses.}
+\label{tab:structural-inertia}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}p{.18\linewidth}p{.16\linewidth}X@{}}
+\toprule
+Component & Connection & Mass & Description\\
+\midrule
+Chassis & Rigid body & $1.20$ kg & Two decks and four pillars\\
+Left wheel & Continuous joint & $0.15$ kg & Driven wheel\\
+Right wheel & Continuous joint & $0.15$ kg & Driven wheel\\
+LiDAR & Fixed mount & $0.15$ kg & Range sensor assembly\\
+Rear support & Fixed & $0.05$ kg & Low-friction spherical support\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The model calculates inertia from solid primitives and combines the chassis components using the parallel-axis theorem. The spherical support approximates sliding contact and does not characterize caster dynamics.

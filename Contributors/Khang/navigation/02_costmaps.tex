@@ -1,0 +1,546 @@
+\section{Environment Representation and Costmaps}
+\label{khang:costmaps}
+
+\subsection{From Range Observations to Occupancy Grids}
+
+A range scan reports visible surfaces at one instant. Navigation needs a
+persistent description of the surrounding space: which regions contain
+obstacles, which have been observed to be free, and which remain
+unknown. An occupancy grid provides this description by dividing the
+plane into square cells of side length $\rho$, the grid resolution.
+Let $m_{ij}\in\{0,1\}$ denote the occupancy state of cell $(i,j)$, where
+$1$ means occupied. The robot generally does not know this state
+exactly. It maintains a probability
+\[
+ p_{ij,t}=p(m_{ij}=1\mid\mathbf z_{1:t},\mathbf q_{1:t}),
+\]
+where $\mathbf z_{1:t}$ denotes the sensor observations through time
+$t$ and $\mathbf q_{1:t}$ the poses used to place them
+\cite{khang_occupancy}.
+
+A valid range return supplies two different kinds of evidence.
+Its endpoint suggests an occupied surface, while the segment traversed
+by the beam suggests free space before that surface. Space behind the
+endpoint remains occluded. These distinctions form the
+\emph{inverse sensor model}, which estimates cell occupancy from an
+observation and the sensor pose. Several observations can then be
+combined instead of treating the latest scan as a complete map.
+
+Let $\ell_{ij,t}$ be the log odds of occupancy, and let $\ell_{ij,0}$
+encode the prior probability before the observations. Under the standard
+conditional-independence approximation used for grid updates,
+\begin{align}
+ \ell_{ij,t}&=\log\frac{p_{ij,t}}{1-p_{ij,t}},\\
+ \ell_{ij,t}&=\ell_{ij,t-1}
+ +\log\frac{p(m_{ij}=1\mid\mathbf z_t,\mathbf q_t)}
+ {1-p(m_{ij}=1\mid\mathbf z_t,\mathbf q_t)}
+ -\ell_{ij,0}.
+ \label{khang:eq:logodds}
+\end{align}
+The subtraction of the prior prevents it from being counted again at
+every update. The probability is recovered through
+$p_{ij,t}=1/(1+\exp(-\ell_{ij,t}))$.
+Positive log odds favor occupancy, negative log odds favor free space,
+and zero corresponds to probability $0.5$.
+
+For an illustrative update, take a prior probability of $0.5$ and an
+inverse sensor model that assigns $0.7$ to a cell near a return.
+One observation adds $\log(0.7/0.3)\simeq0.8473$ to the log odds.
+Two such updates give log odds $1.6946$, corresponding to occupancy
+probability about $0.845$. An observation assigning probability $0.3$
+to the same cell contributes $-0.8473$ and lowers the belief again.
+This calculation shows how evidence accumulates; repeatedly processing
+correlated observations does not create independent information.
+Pose error, for example, can shift many endpoints together.
+
+An unknown cell must be distinguished from a free cell. Unknown means
+the available information does not support a confident classification;
+free means that observations support the absence of an obstacle.
+Whether a planner may enter unknown space is a navigation policy.
+Exploration can require such motion, while navigation on a previously
+surveyed map may choose to restrict it. The representation should retain
+the distinction so that the policy remains explicit.
+
+\subsection{Grid Coordinates and the Effect of Resolution}
+
+Let $(x_0,y_0)$ be the lower-left corner of an axis-aligned grid, and let
+$(x,y)$ be a point expressed in the same reference frame. The indices
+of the cell containing the point are
+\begin{equation}
+ i=\left\lfloor\frac{x-x_0}{\rho}\right\rfloor,\qquad
+ j=\left\lfloor\frac{y-y_0}{\rho}\right\rfloor.
+ \label{khang:eq:worldgrid}
+\end{equation}
+Here $\lfloor\cdot\rfloor$ denotes rounding downward.
+The center of cell $(i,j)$ has coordinates
+$x_c=x_0+(i+\tfrac12)\rho$ and
+$y_c=y_0+(j+\tfrac12)\rho$.
+If the grid axes are rotated relative to the reference frame, the point
+must first be transformed into the grid's coordinate system.
+
+For a mathematical example, consider $\rho=0.10$~m and origin
+$(-1,-2)$~m. The point $(-0.74,-1.64)$~m belongs to cell $(2,3)$,
+whose center is $(-0.75,-1.65)$~m. A point and its representative cell
+center are therefore different geometric objects even when they refer
+to the same occupied cell. This distinction matters when translating
+between continuous goals and discrete search nodes.
+
+Replacing any point in a square cell by the center produces a maximum
+position error of half the cell diagonal:
+\begin{equation}
+ e_{\mathrm{grid,max}}=\frac{\rho}{\sqrt2},
+ \label{khang:eq:grid-error}
+\end{equation}
+where $e_{\mathrm{grid,max}}$ denotes this quantization bound.
+It is approximately $0.0354$~m for a $0.05$~m cell and $0.0707$~m for a
+$0.10$~m cell. This geometric bound is separate from sensing and
+localization errors. It explains why a very small goal tolerance does
+not automatically imply that the map represents positions at that
+precision.
+
+Resolution also controls computational size. For a fixed rectangular
+area of width $W$ and height $H$, the number of cells is approximately
+$N=WH/\rho^2$. Halving $\rho$ therefore produces about four times as
+many cells. Fine grids preserve narrow openings and small geometric
+features, but require more storage and more work to update or search.
+The appropriate resolution balances the physical scale of the robot,
+the accuracy of the available observations, and the computation that
+can be performed between control updates.
+
+\subsubsection{Aplus Map Files and Resolution}
+
+The default \code{aplus_indoor} map uses a $220\times180$-pixel image,
+resolution $0.05$~m/cell, and origin $(-5.5,-4.5,0)$, representing an
+$11\times9$~m area. Its image interpretation is
+\code{mode=trinary}, \code{negate=0},
+\code{occupied_thresh=0.65}, and \code{free_thresh=0.196}.
+\sourcecite{khang_project_15}{\srcfile{src/robot_aplus_navigation/maps/aplus_indoor.yaml}{1}{7}}
+These thresholds govern image conversion to occupancy values, rather
+than controller cost thresholds. Applying
+Equation~\eqref{khang:eq:worldgrid} places the world origin in cell
+$(110,90)$, whose center is $(0.025,0.025)$~m.
+
+The source-image resolution, a configured costmap resolution, and the
+actual resolution after loading a static map are separate quantities.
+The controller preparation tool verifies the archived $0.10$~m/cell
+maps against SDF geometry and produces new navigation images at
+$0.025$~m/cell by increasing each image dimension fourfold.
+\sourcecite{khang_project_20}{\srcfile{src/robot_aplus_navigation/tools/local_controller/prepare.py}{22}{56}}
+The selected map profile therefore matters when interpreting the
+resolution settings below.
+
+The three relevant settings are therefore $0.05$~m for the default map, $0.10$~m for the archived global-planner benchmark, and $0.025$~m for newly prepared controller campaigns. The supplied world audit confirms the global benchmark's actual map files; an older controller campaign retains its frozen inputs and must be identified from its own manifest.\cite{khang_world_audit}
+Reducing the cell size changes both the represented obstacle boundaries and the discrete search problem. A comparison intended to isolate a controller should therefore hold the input geometry, loaded map and stored path fixed, rather than identifying experiments only by a shared world name.
+
+\subsection{Footprints and Configuration-Space Obstacles}
+
+Checking whether the robot's center is outside an obstacle is
+insufficient because the robot has a finite extent. Let
+$\mathcal F\subset\mathbb R^2$ be the body footprint expressed relative
+to the chosen body origin. For pose $q=(x,y,\theta)$ and planar rotation
+matrix $R(\theta)$ from Equation~\eqref{khang:eq:planar-rotation}, the
+occupied region is
+\begin{equation}
+ \mathcal R(q)=
+ \left\{
+ \begin{bmatrix}x\\y\end{bmatrix}+R(\theta)\mathbf p:
+ \mathbf p\in\mathcal F
+ \right\}.
+\end{equation}
+Each footprint point $\mathbf p$ is rotated with the body and translated
+to the robot position. If $\mathcal O$ is the environmental obstacle
+set, the free configuration space is
+\begin{equation}
+ \mathcal C_{\mathrm{free}}=
+ \{q\in SE(2):\mathcal R(q)\cap\mathcal O=\varnothing\}.
+ \label{khang:eq:cfree}
+\end{equation}
+Orientation is part of the configuration. A rectangular robot may fit
+through an opening when aligned with it and collide when turned at the
+same center position~\cite[Section~4.1, pp.~128--131]{khang_autonomy}.
+
+The same collision condition can be expressed by enlarging the
+obstacles and treating the robot reference point as a point.
+For two sets $\mathcal A,\mathcal B$, their Minkowski sum is
+$\mathcal A\oplus\mathcal B=
+\{\mathbf a+\mathbf b:\mathbf a\in\mathcal A,\mathbf b\in\mathcal B\}$.
+At a fixed orientation $\theta$, the forbidden set of center positions
+is
+\begin{equation}
+ \mathcal C_{\mathrm{obs}}(\theta)=
+ \mathcal O\oplus\bigl(-R(\theta)\mathcal F\bigr).
+ \label{khang:eq:minkowski}
+\end{equation}
+The minus sign reflects the footprint. It follows directly from the
+collision relation
+$\mathbf t+R(\theta)\mathbf p=\mathbf o$:
+the forbidden center position is
+$\mathbf t=\mathbf o-R(\theta)\mathbf p$,
+where $\mathbf t=(x,y)^\mathsf T$ and $\mathbf o\in\mathcal O$.
+For a circular robot, this becomes an obstacle expansion by the circle
+radius. For a noncircular robot, the exact expansion generally changes
+with orientation.
+
+Consider an illustrative rectangular footprint with half-length
+$a=0.20$~m and half-width $b=0.15$~m. When aligned with a straight
+passage of width $0.45$~m, it leaves total lateral clearance
+$0.45-2b=0.15$~m, or $0.075$~m on each side if centered.
+At angle $\theta$ to the passage direction, its projected lateral
+width is
+\begin{equation}
+ w(\theta)=2\bigl(a|\sin\theta|+b|\cos\theta|\bigr).
+ \label{khang:eq:projected-width}
+\end{equation}
+At $\theta=\pi/4$, this width is approximately $0.495$~m, exceeding the
+opening. The same center position is consequently feasible in one
+orientation and infeasible in another. This example also explains why
+a point path through a doorway is only one part of the navigation
+problem: the body must be able to follow it with feasible headings.
+
+\subsection{Inscribed Radius, Circumscribed Radius, and Padding}
+
+For a footprint containing the body origin, the inscribed radius
+$r_{\mathrm{in}}$ is the radius of the largest origin-centered circle
+contained in the footprint. The circumscribed radius $r_{\mathrm{out}}$
+is the radius of the smallest origin-centered circle containing the
+entire footprint. For a convex footprint with boundary
+$\partial\mathcal F$,
+\begin{equation}
+ r_{\mathrm{in}}=\min_{\mathbf p\in\partial\mathcal F}\|\mathbf p\|,
+ \qquad
+ r_{\mathrm{out}}=\max_{\mathbf p\in\mathcal F}\|\mathbf p\|.
+ \label{khang:eq:footprint-radii}
+\end{equation}
+For the illustrative rectangle above,
+$r_{\mathrm{in}}=\min(a,b)=0.15$~m and
+$r_{\mathrm{out}}=\sqrt{a^2+b^2}=0.25$~m.
+
+These radii provide two different geometric bounds. An obstacle closer
+to the center than $r_{\mathrm{in}}$ intersects a part of the robot
+present at every orientation. If every obstacle is farther away than
+$r_{\mathrm{out}}$, the full footprint is clear. Between those bounds,
+orientation and the actual polygon determine whether a collision
+occurs. Using only the inscribed circle misses corners; using the
+circumscribed circle for every check can reject a passage that the
+properly aligned body could traverse.
+
+Padding adds a geometric margin to the footprint. An ideal isotropic
+padding distance $\delta_p\ge0$ can be expressed as
+$\mathcal F_{\mathrm{pad}}=\mathcal F\oplus\mathcal D_{\delta_p}$,
+where
+$\mathcal D_{\delta_p}=\{\mathbf p:\|\mathbf p\|\le\delta_p\}$
+is a disk. This models a body enlarged by the same distance in every
+direction. The selected margin should reflect such factors as
+unmodeled protrusions and the accuracy with which body and obstacle
+geometry are known. Padding changes the shape used in collision
+checking; it is conceptually distinct from assigning a preference for
+additional clearance around that shape.
+
+A motion requires more than collision-free endpoints. Over an interval
+from $t_0$ to $t_f$, the swept region is
+$\mathcal S=\bigcup_{t\in[t_0,t_f]}\mathcal R(q(t))$.
+Even if the first and last footprints are clear, an intermediate corner
+can strike an obstacle during a turn. Discrete trajectory checking
+approximates this swept-region condition, so the spacing between checks
+must be considered together with translational motion, angular motion,
+and footprint extent.
+
+\subsubsection{Aplus Footprint and Padding}
+
+Both costmaps declare the same eight-vertex footprint.
+Its first-quadrant vertices are $(0.170,0.120)$ and
+$(0.065,0.155)$~m, with the other vertices obtained by reflection
+across the body axes. The raw polygon gives
+$r_{\mathrm{in}}=0.155$~m and
+$r_{\mathrm{out}}=\sqrt{0.170^2+0.120^2}\simeq0.2081$~m.
+Both also specify \code{footprint_padding=0.01}.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{128}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{160}}
+Nav2's \code{padFootprint} applies padding according to each
+coordinate's sign. It therefore differs from the ideal rounded
+Minkowski offset introduced in Section~\ref{khang:costmaps}
+\cite{khang_footprint_source}.
+The resulting configured polygon has
+$r_{\mathrm{in}}=0.165$~m and
+$r_{\mathrm{out}}\simeq0.2220$~m.
+
+\begin{figure}[htbp]
+\centering
+\input{\figpath/tikz/footprint_geometry.tex}
+\caption[Aplus footprint and centered radii]{The Aplus footprint and
+its centered inscribed and circumscribed circles before and after padding.}
+\label{khang:fig:footprint}
+\end{figure}
+
+Both panels use the actual eight-vertex polygon in the body $XY$ plane
+and the same metric scale. The raw and padded boundaries distinguish
+the configured body footprint from the additional margin.
+The inscribed circle reaches the closest boundary to the body origin;
+the circumscribed circle reaches the farthest vertex. Their centers
+remain at that origin, rather than following the polygon edges.
+
+The padded panel applies $0.01$~m according to the sign of each vertex
+coordinate, as in Nav2's padding implementation. This differs from the
+ideal rounded offset discussed above. The dimensions are calculated
+from the pinned configuration and do not represent measured hardware.
+Polygon and padding sources:
+\sourcecite{khang_project_10}{\srcinline{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{128}}
+and
+\sourcecite{khang_project_10}{\srcinline{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{160}};
+the coordinate-wise operation is documented by
+\cite{khang_footprint_source}.
+
+
+For an aligned $0.50$~m opening, the padded width of $0.33$~m leaves a
+calculated total clearance of $0.17$~m, or $0.085$~m per side when
+centered. This dimensional calculation uses the configured polygon.
+The orientation-dependent geometry explained in
+Equation~\eqref{khang:eq:projected-width} remains relevant during
+turning.
+
+\subsection{Occupancy Maps and Navigation Cost Fields}
+
+An occupancy grid describes what is believed to occupy the environment.
+A costmap describes how desirable or permissible a location is for
+navigation. Let $C_{ij}$ denote the navigation cost assigned to grid
+cell $(i,j)$. Its value may encode an obstacle, a clearance preference,
+an unknown region, or another traversal penalty. It is not in general
+an occupancy probability. The planner's interpretation of the cost
+determines whether the cell is prohibited or merely less attractive.
+
+This distinction permits two routes through free space to have
+different desirability. A short route close to a wall may receive a
+higher clearance cost than a slightly longer route through the center
+of a corridor. The map can represent both as geometrically free while
+the navigation objective favors one. Geometry establishes feasibility;
+the cost field helps rank feasible alternatives.
+
+A layered representation separates persistent environmental structure
+from new observations and from derived preferences
+\cite{khang_layered}. A static layer contains the previously mapped
+walls and passages. An observation layer adds obstacles detected by the
+sensors and removes observations contradicted by newer measurements.
+An inflation layer spreads a clearance-related cost around obstacles.
+The final map follows an explicit combination rule. For example, if
+$C_{\mathrm{static}}$ and $C_{\mathrm{obs}}$ are costs for a known cell
+from static and observation layers, the rule
+$C_{\mathrm{master}}=\max(C_{\mathrm{static}},C_{\mathrm{obs}})$
+preserves the more restrictive contribution. Clearing the observation
+layer alone then does not erase a wall retained by the static layer.
+
+\subsubsection{Cost Encoding in Nav2}
+
+Nav2's internal byte representation distinguishes free space ($0$),
+finite traversal costs ($1$--$252$), an inscribed inflated obstacle
+($253$), a lethal obstacle ($254$), and no information ($255$).
+These are cost categories rather than occupancy percentages
+\cite{khang_costmap,khang_inflation_source}.
+A visualization message can use a converted scale, so displayed values
+must be interpreted through the corresponding message convention.
+
+\subsection{Obstacle Marking and Free-Space Clearing}
+
+Sensor observations update a local geometric description through two
+complementary operations. \emph{Marking} adds an obstacle near a valid
+range endpoint. \emph{Clearing} follows the observed ray through the
+cells before the endpoint and removes earlier obstacle marks that the
+new free-space evidence contradicts. Raytracing is the grid procedure
+used to determine which cells the segment traverses
+\cite{khang_obstacle}.
+
+For a simple example, suppose a chair is observed one metre in front
+of the robot and is marked as an obstacle. After the chair is moved,
+a later beam along the same direction reaches a wall two metres away.
+The new ray passes through the chair's former location, providing
+evidence that the intervening space is now free, while the new endpoint
+marks the wall. If the chair's former location is outside the field of
+view or hidden by another object, the absence of another return there
+provides no equivalent free-space evidence.
+
+Marking and clearing can have different useful ranges. Far endpoints
+may be excluded from marking because of their uncertainty, while a
+valid beam can still clear previously observed cells along a longer
+segment. Both operations depend on the observation geometry and time.
+When a robot rotates, applying a scan using the wrong heading rotates
+all its marks and clearing rays together. A coherent coordinate
+transformation is therefore a prerequisite for a coherent costmap.
+
+\subsubsection{Aplus Obstacle-Layer Configuration}
+
+Both obstacle layers use \code{/scan} with marking and clearing enabled.
+The marking interval is $0.08$--$2.5$~m and the raytracing interval is
+$0.08$--$3.0$~m. The option \code{inf_is_valid=true} enables suitable
+handling of positive infinite scan returns for free-space raytracing;
+it does not treat arbitrary invalid values as valid observations.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{129}{144}}
+The global layer's \code{combination_method=1} selects Max combination
+with special handling of unknown values. Consequently, clearing a
+sensor-derived mark does not necessarily remove a wall supplied by the
+static map~\cite{khang_obstacle}.
+
+The longer clearing range permits a valid ray to remove stale sensor marks beyond the marking interval; it does not provide observations behind an occluding obstacle. These settings are useful only when scan times and transforms remain compatible and the relevant region has been observed. Demonstrating reliable response to a newly appearing or moving obstacle requires a benchmark that records observation age, obstacle motion, controller response and contact outcomes. The static-world planning results do not establish that behavior.
+
+\subsection{Inflation and the Preference for Clearance}
+
+Inflation converts distance from obstacles into a spatial cost field.
+It creates a gradual preference for clearance rather than treating all
+free locations as equally desirable. Let $d\ge0$ denote the distance to
+an obstacle, $r_{\mathrm{in}}$ a geometric reference radius,
+$R_{\mathrm{infl}}>r_{\mathrm{in}}$ the radius of influence, and
+$k>0$ a decay coefficient in inverse metres. With a positive scale
+$C_0$, an explanatory exponential field is
+\begin{equation}
+ C_{\mathrm{infl}}(d)=
+ \begin{cases}
+ C_0, & 0\le d\le r_{\mathrm{in}},\\
+ C_0e^{-k(d-r_{\mathrm{in}})},
+      & r_{\mathrm{in}}<d\le R_{\mathrm{infl}},\\
+ 0, & d>R_{\mathrm{infl}}.
+ \end{cases}
+ \label{khang:eq:inflation}
+\end{equation}
+The plateau represents the most restrictive neighborhood in this
+simplified field, and the exponential supplies a decreasing preference
+outside it. A concrete navigation implementation additionally assigns
+explicit collision and unknown-space categories
+\cite{khang_inflation,khang_inflation_source}.
+
+For an illustrative normalized field, take $C_0=1$,
+$r_{\mathrm{in}}=0.15$~m, $R_{\mathrm{infl}}=0.70$~m, and
+$k=3$~m$^{-1}$. Then
+$C_{\mathrm{infl}}(0.30)=e^{-0.45}\simeq0.638$ and
+$C_{\mathrm{infl}}(0.50)=e^{-1.05}\simeq0.350$.
+Increasing $k$ makes the field fall more sharply; increasing
+$R_{\mathrm{infl}}$ extends how far it reaches. The characteristic
+decay distance is $1/k$: moving that distance farther from the
+reference radius multiplies the exponential by $e^{-1}$.
+The two parameters consequently control different aspects of behavior.
+
+The influence radius is not a mandatory wall clearance. A location
+inside that radius can carry a finite cost and remain usable when the
+geometry and the navigation objective permit it. Likewise, a plateau
+based on an inscribed circle does not replace checking the corners of
+a noncircular footprint. Collision constraints, footprint padding,
+and clearance preferences have related purposes but different
+mathematical roles. Beyond the radius of influence, a particular
+obstacle adds no inflation cost; other obstacles and map layers may
+still contribute to the final value.
+
+\subsubsection{Aplus Inflation Configuration}
+
+In terms of distance $d$ from an obstacle cell, the configured
+inflation mechanism corresponds to
+\begin{equation}
+ C_{\mathrm{Nav2}}(d)=
+ \begin{cases}
+ 254, & d=0,\\
+ 253, & 0<d\le r_{\mathrm{in}},\\
+ \left\lfloor252\,e^{-k(d-r_{\mathrm{in}})}\right\rfloor,
+       & r_{\mathrm{in}}<d\le R_{\mathrm{infl}},\\
+ 0, & d>R_{\mathrm{infl}}.
+ \end{cases}
+ \label{khang:eq:nav2-inflation}
+\end{equation}
+The distance and cutoff are quantized on the grid.
+This is the implementation-specific counterpart of the explanatory
+field in Equation~\eqref{khang:eq:inflation}
+\cite{khang_inflation_source,khang_inflation}.
+For the current values $k=3$~m$^{-1}$,
+$R_{\mathrm{infl}}=0.70$~m, and padded
+$r_{\mathrm{in}}=0.165$~m, the formula gives costs $168$ at
+$d=0.30$~m and $92$ at $d=0.50$~m.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{125}{128}}
+The influence radius expresses a clearance preference; it is not a
+requirement to keep the body $0.70$~m from every wall.
+
+\paragraph{Design rationale and remaining validation.}
+The footprint, padding and inflation field are complementary: the polygon describes body extent, padding enlarges the collision-checking boundary, and inflation assigns a clearance preference to otherwise usable space. Their combination explains the design structurally, but it does not establish that $0.01$~m padding or a $0.70$~m influence radius is optimal. Justifying those values empirically requires sensitivity trials across passage widths and turning geometries, measuring contact events, body clearance and completion with the same localization and speed settings. The available global results measure planned centerline geometry; they cannot validate the physical safety margin of the rotating body.
+
+\subsection{Global Maps, Rolling Local Windows, and New Obstacles}
+
+A global costmap supports route selection across the environment.
+It contains the spatial relationships between rooms, corridors, and
+passages needed to decide how to reach a distant goal. A local costmap
+supports motion decisions near the current robot pose. It emphasizes
+recent observations and the region relevant to short-horizon
+trajectory prediction. A global costmap can include newly observed
+obstacles, and a local costmap can incorporate prior structure; their
+roles are distinguished primarily by spatial scope and use.
+
+A rolling local window maintains a bounded area around the robot.
+If its width and height are $W,H$ and the robot position is
+$(x_r(t),y_r(t))$ in a locally continuous reference frame, the ideal
+lower-left window corner is
+\begin{equation}
+ x_{\min}(t)=x_r(t)-W/2,\qquad
+ y_{\min}(t)=y_r(t)-H/2.
+ \label{khang:eq:rolling-window}
+\end{equation}
+The stored grid implements these shifts in cell-sized increments.
+Its axes remain aligned with the reference frame: turning the robot
+does not rotate the entire window with the body. Overlapping data can
+be retained as the window moves, while cells outside its current extent
+leave the local representation~\cite{khang_costmap}. For example, a hypothetical
+$4\times4$~m window at $0.05$~m/cell contains $80\times80=6\,400$ cells
+regardless of the size of the building.
+
+Suppose the robot is following a global path through a corridor when
+an unmodeled object appears ahead. The next usable range observations
+mark the object, free-space rays update nearby cells, and inflation
+raises the costs around the new obstacle. The controller then evaluates
+candidate motions against the updated local environment while the
+global path remains its reference. A feasible local detour may move
+away from that path temporarily and rejoin it later. If no admissible
+motion exists, stopping or requesting a new plan is preferable to
+forcing progress through the obstruction.
+
+Updating the local costmap does not itself rewrite the global path.
+If avoiding the obstruction requires another corridor or room, global
+replanning must produce a different route. The two levels therefore
+cooperate: the global path supplies direction toward the goal, while
+local observations determine which immediate motions remain feasible.
+The behavior of this loop also depends on the age of the observations.
+Repeating control calculations more frequently cannot create new
+sensor information between scans.
+
+\subsubsection{Aplus Global and Local Costmaps}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.26\textwidth}XX@{}}
+\toprule
+Property & Global costmap & Local costmap\\
+\midrule
+Coordinate frame & \code{map} & \code{odom}\\
+Spatial extent & Global map extent, \code{rolling_window=false} & $6\times6$~m window, \code{rolling_window=true}\\
+Configured resolution & $0.05$~m/cell & $0.05$~m/cell\\
+Internal update rate & $1$~Hz & $10$~Hz\\
+Publication rate & $1$~Hz & $2$~Hz\\
+Active layers & Static, Obstacle, Inflation & Obstacle, Inflation\\
+Primary role & Route selection across the environment & Evaluation of motion near the robot\\
+\bottomrule
+\end{tabularx}
+\caption{Global and local costmap configuration.}
+\label{khang:tab:costmaps}
+\end{table}
+
+Table~\ref{khang:tab:costmaps} summarizes the two parameter groups in \code{nav2_params.yaml}. The global costmap's runtime dimensions and resolution also depend on the loaded map.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{184}}
+The local window contains $120\times120=14\,400$ cells at its
+configured resolution. Its origin shifts within \code{odom}; its axes
+do not rotate with \code{base_link}. The global map supplies larger
+spatial context through its static layer, with
+\code{map_subscribe_transient_local=true}.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{184}}
+
+The local costmap's 10~Hz update setting and 2~Hz publication setting
+have different roles: internal updates can occur more often than RViz
+receives a published image. Likewise, a controller can evaluate more
+commands than there are new sensor observations. These timing
+relationships implement the feedback loop described at the end of
+Section~\ref{khang:costmaps}; their configured rates must be
+distinguished from observed timing in an evaluation.
+
+The following chapters use these
+environment representations to explain global search and local
+trajectory selection.

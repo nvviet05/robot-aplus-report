@@ -1,0 +1,109 @@
+\subsection{Problem, Objectives and Navigation Contribution}
+\label{khang:objectives}
+Robot Aplus requires an interpretable navigation system against which learned
+PPO and SAC policies can eventually be compared. A useful classical baseline
+must make its localization, robot geometry, motion constraints, termination
+conditions and experimental inputs explicit. Otherwise, a difference in task
+completion can arise from a different map, configuration or success definition
+rather than the method under investigation.
+
+The engineering objective of this contribution is to specify and evaluate the
+ROS~2/Nav2 navigation subsystem for the simulated differential-drive robot.
+The report addresses three questions. First, which state-estimation,
+environment-representation and control assumptions connect the robot model to
+the navigation configuration? Second, what does the recorded Dijkstra/A*
+comparison justify when choosing a global reference planner? Third, what
+evidence and acceptance criteria are needed to select an RPP, DWB or MPPI
+configuration and qualify it for the shared Nav2--DRL comparison?
+
+The deliverables are a source-traceable system specification, mathematical
+explanations of the implemented algorithms, an interpretation of the planner
+experiment, and a controller-selection and qualification procedure. This is an
+integration and evaluation contribution; it does not propose a new search
+algorithm or control law. Khang's navigation work connects to the shared
+report's robot-model and learning contributions without attributing every
+repository file or historical experiment to one author.
+
+\subsection{Requirements and Their Evidence}
+\label{khang:requirements}
+Table~\ref{khang:tab:requirements} makes the navigation objectives reviewable.
+These requirements organize the present assessment; numeric acceptance values
+come from the inspected protocol where available. Parameter declarations
+establish intended behavior, whereas execution requirements need observations.
+
+\begin{table}[H]
+\centering\small
+\caption{Navigation requirements and evidence.}\label{khang:tab:requirements}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule ID & Requirement & Evidence and current limit\\
+\midrule
+NAV-1 & Maintain compatible frames, timestamps and a single owner of each localization transform. & Launch, bridge and frame definitions are inspectable. Runtime TF continuity and localization accuracy require a recorded execution.\\
+NAV-2 & Compare valid paths for the same admissible start--goal requests. & The global archive supplies paired requests, grid hashes, paths and validity checks. Section~\ref{khang:benchmark} establishes their scope.\\
+NAV-3 & Evaluate arrival independently of Nav2's estimated-pose checker. & The protocol requires action completion, contact and settling checks, and final Gazebo error within $0.15$~m/$0.15$~rad. Raw controller records are needed to verify pass counts.\\
+NAV-4 & Respect the command chain and distinguish commands from measured motion. & Controller, smoother, monitor and drive limits are specified. Commands, physical velocity and stopping traces are needed for runtime validation.\\
+NAV-5 & Reproduce comparisons from inputs and frozen configuration. & Global worlds, routes, measurements and figures are archived. Controller notes need their linked trial archives and effective parameter dumps.\\
+NAV-6 & Qualify a classical baseline on a common task before comparison with DRL. & Map access, cases, motion limits, deadlines and failure rules must be aligned. End-to-end comparative performance requires a separate benchmark.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The global archive and controller protocol supply these evidence contracts.
+The goal checker's $0.05$~m/$0.08$~rad thresholds are not substituted for the
+independent settled-pose criterion. A configured velocity bound is likewise
+not a measurement of physical speed.\sourcecite{khang_project_01,khang_project_19,khang_project_10}{\srcfile{Evaluation_GPL/README.md}{7}{30}\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{15}{31}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{76}{106}}
+
+\subsection{Related Work and Its Role in the Design}
+\label{khang:related-work}
+Fox, Burgard and Thrun formulate velocity-space obstacle avoidance using a
+dynamic window. Macenski and colleagues regulate Pure Pursuit to account for
+tracking and environmental constraints. Williams and colleagues develop
+sampling-based finite-horizon control with information-theoretic weighting.
+Nav2 provides the server and task-coordination architecture in which such
+mechanisms can be compared~\cite{khang_dwa,khang_rpp,khang_mppi,khang_nav2}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule Study & Design contribution & Question retained for Aplus\\
+\midrule
+Fox et al. (1997) & Reachable velocities, rollouts and obstacle admissibility. & Which DWB generator and critics are active, and do they maintain progress?\\
+Macenski et al. (2023) & Geometric tracking with speed regulation and collision checks. & How do lookahead and rotation settings trade time against pose error?\\
+Williams et al. (2018) & Weighted sampling of control sequences over a horizon. & Can the prediction model and computation budget support the execution chain?\\
+Macenski et al. (2020) & Modular servers and task-level coordination. & Which failures depend on the controller, replanning or recovery?\\
+\bottomrule
+\end{tabularx}
+\caption{Classical-navigation studies and the project questions they motivate.}
+\label{khang:tab:related-work}
+\end{table}
+
+These studies motivate the alternatives developed in the following chapters.
+They do not rank the Aplus configurations. Hardware, observations, geometry
+and software realization differ, so the project's paired experiments are
+needed to establish its performance trade-offs.
+
+\subsection{Design Decisions and Their Evidential Status}
+\label{khang:design-rationale}
+Some choices follow from the task definition; others require comparative
+measurements. A known-map experiment uses localization, whereas constructing
+an initially unknown map requires SLAM. A polygonal footprint represents the
+body outline; padding and inflation provide different forms of geometric
+margin and obstacle cost. These components serve complementary roles. Their
+numerical settings require sensitivity and execution checks before they can
+be described as optimal.
+
+The planner archive supports A* as a provisional reference for the recorded
+task because it reduces search work and usually planning time without reducing
+the recorded valid-path rate. Section~\ref{khang:planner-decision} examines the
+remaining length and clearance trade-offs. The committed \code{GridBased}
+default remains Dijkstra; the controller protocol explicitly stores A* paths.
+A launch default and an experiment's selected planner are different contexts.
+
+For local control, the branch offers RPP, DWB and MPPI and launches DWB by
+default. The recent tuning account records reasons for changes, but its linked
+raw controller archives are absent from the inspected source. The default is
+therefore not evidence that DWB won a comparison.
+Section~\ref{khang:controller-selection} distinguishes reported observations,
+inspectable configuration and benchmarks needed to substantiate selection~\cite{khang_tuning_note}.
+
+The following overview establishes how the components interact before each
+topic develops its model, formulas and corresponding ROS~2 configuration.

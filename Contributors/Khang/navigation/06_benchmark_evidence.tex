@@ -1,0 +1,168 @@
+\section{Experimental Evidence and Navigation Decisions}
+\label{khang:benchmark}
+
+\subsection{Experimental Questions and Scope}
+
+The empirical Dijkstra/A* comparison in this chapter comes directly from the project's existing \code{Evaluation_GPL} archive. All six figures are original vector PDFs, checked byte-for-byte against the archive at the current inspected revision. Their original paths and SHA-256 checksums are recorded in the accompanying figure-provenance file. They are distinct from the mathematical controller diagrams in Chapter~\ref{khang:local-control}.
+
+The archive evaluates NavFn~1.3.14 on a stationary Gazebo robot. A fixed localization transform and an explicit start pose supplied through \code{ComputePathToPose} permit paths to be requested without driving the robot. No local-controller path execution or \code{NavigateToPose} episode is represented by these results. Each route uses one warm-up request per planner followed by $30$ measured requests per planner; planner order alternates within pairs. Three simulation instances run concurrently on the same host.\sourcecite{khang_project_01,khang_project_02}{\srcfile{Evaluation_GPL/README.md}{7}{29}\srcfile{Evaluation_GPL/captions.txt}{13}{13}}
+
+Two campaigns answer different measurement questions. The \emph{baseline} campaign provides planning time, path geometry and clearance. It compares pairs with matching costmap hashes recorded before the requests. The \emph{instrumented} campaign records cells processed by NavFn and compares pairs with identical captured input grids. Instrumentation and file writing alter the execution workload, so timings from the second campaign are not substituted for baseline timing. The two campaigns are not joined as if their individual requests formed one experiment. Matching published-grid hashes captured before requests does not guarantee that NavFn's internal grid remained unchanged during processing. The instrumented campaign instead captures its input at \code{setCostmap}; these are different matching guarantees.\sourcecite{khang_project_01}{\srcfile{Evaluation_GPL/README.md}{12}{24}\srcfile{Evaluation_GPL/README.md}{36}{57}}
+
+
+\subsection{Test Environments and Input Integrity}
+\label{khang:environments}
+\input{Contributors/Khang/navigation/environment_description}
+
+\subsection{Metrics, Pairing and Aggregation}
+
+For a path containing points $p_0,\ldots,p_N$, geometric length is
+\begin{equation}
+L_{\mathcal P}=\sum_{i=0}^{N-1}\|p_{i+1}-p_i\|.
+\end{equation}
+Path length differs from waypoint count: finer interpolation can produce more points without increasing the geometric distance. Centerline clearance also differs from clearance of the robot body. For retrospective integrated-cost evaluation, each path segment is subdivided into dense samples no more than $\rho/5$ apart. Denoting these samples by $\tilde p_i$, the trapezoidal rule gives
+\begin{equation}
+J_C=\sum_i\frac{C(\tilde p_i)+C(\tilde p_{i+1})}{2}\,\|\tilde p_{i+1}-\tilde p_i\|.
+\end{equation}
+The evaluation tool computes this quantity as \code{mean_raw} multiplied by \code{length_m}. Its units are cost times meters; it is distinct from NavFn's internal potential.\sourcecite{khang_project_17,khang_project_18}{\srcfile{src/robot_aplus_navigation/tools/global_planner/compare_planners.py}{119}{155}\srcfile{src/robot_aplus_navigation/tools/global_planner/plan_metrics.py}{81}{125}}
+
+The \code{planning_time} returned by the action and the client's end-to-end action latency are recorded separately. The latter additionally includes request submission, waiting and result reception; both are reported in milliseconds. Their difference cannot be attributed entirely to network communication. A paired comparison requires matched start--goal conditions, parameters and costmap snapshots. Initial warm-up requests are excluded from the main measurements.
+
+The instrumented campaign defines \code{expanded_nodes} as the number of distinct cells for which a potential-update routine is called at least once. In contrast, \code{cell_visits} counts all such calls, including repeats. If cell $i$ receives $n_i$ calls,
+\begin{equation}
+N_{\mathrm{unique}}=\sum_i\mathbf1[n_i>0],\qquad
+N_{\mathrm{visits}}=\sum_i n_i.
+\end{equation}
+A call need not decrease a cell's potential. The counting definition must therefore accompany the results, since the term \emph{expanded node} is not used identically by every implementation.\sourcecite{khang_project_01}{\srcfile{Evaluation_GPL/README.md}{36}{57}}
+
+
+\subsubsection{Pairing and Aggregation Before Interpretation}
+Each eligible pair has the same campaign, world, route and repeat identifier,
+with the matching criterion defined for that campaign. Warm-ups are excluded.
+A route contributes the median over its eligible requests; the headline
+statistics are medians across these route-level values. A paired percentage
+change is computed within each route before its median is taken. Consequently,
+the percentage change is generally different from the ratio of two aggregate
+medians. The 30 requests per route measure repeated computation on the same
+case; they do not create 30 independent environments.\sourcecite{khang_project_16,khang_project_01}{\srcfile{src/robot_aplus_navigation/tools/global_planner/audit.py}{100}{192}\srcfile{Evaluation_GPL/README.md}{20}{24}}
+
+The final split contains 28 distinct worlds and 280 routes. Route-weighted
+summaries give 100 routes each to Open and Narrow and 80 to Indoor; family
+summaries are therefore retained. The presented reductions are descriptive
+archive statistics. They are not claimed as statistical significance tests,
+worst-case latency bounds or performance guarantees on different hardware.
+
+\subsection{Aggregate Findings and Their Limits}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.43\textwidth}rrX@{}}
+\toprule
+Test-split metric & Dijkstra & A* & Campaign\\
+\midrule
+Valid paths / measured requests & $8400/8400$ & $8400/8400$ & baseline\\
+Planning time (ms) & $0.4863$ & $0.2594$ & baseline\\
+Action latency (ms) & $25.0600$ & $22.7408$ & baseline\\
+Integrated path cost (cost m) & $6.6225$ & $6.6258$ & baseline\\
+Path length (m) & $6.1630$ & $6.1886$ & baseline\\
+Centerline clearance bound (m) & $0.5901$ & $0.5900$ & baseline\\
+Distinct processed cells & $4206$ & $1146$ & expanded\\
+Total cell visits & $5977.5$ & $1172.5$ & expanded\\
+\bottomrule
+\end{tabularx}
+\caption[Archived global planner results]{Aggregate Dijkstra and A* results from the baseline and instrumented campaigns for the held-out test routes.}
+\label{khang:tab:archived}
+\end{table}
+Table~\ref{khang:tab:archived} reproduces the \code{split=test, family=all} rows of the baseline and instrumented summary tables at the inspected commit. Except for the valid-path counts, each route contributes a median over eligible paired observations, followed by a median across routes. Median cell counts may therefore be half-integers. The repository's audit implementation defines this aggregation procedure. These are archived measurements, not experiments newly executed for this report.\sourcecite{khang_project_03,khang_project_04,khang_project_16}{\srcfile{Evaluation_GPL/metrics/baseline/summary.csv}{1}{5}\srcfile{Evaluation_GPL/metrics/expanded_nodes/summary.csv}{1}{5}\srcfile{src/robot_aplus_navigation/tools/global_planner/audit.py}{100}{192}}
+
+The baseline comparison retains $8\,388$ grid-matched pairs out of $8\,400$ test pairs, while the instrumented campaign retains $8\,384$ pairs. Valid-path counts still use all measured requests. The median percentage timing reduction, calculated within each route before aggregation, is $31.68\%$; it is not the ratio of the two aggregate timing medians in the table. The corresponding median reduction in distinct processed cells is $67.72\%$. A* has a lower aggregated planning time on $246$ of the $280$ test routes, rather than on every route.
+
+These observations are consistent with the directed-search effect of a heuristic. They do not establish that A* is universally faster, that every returned path is shorter, or that a robot executing the path will avoid collision. The counting campaign adds instrumentation and trace recording, so its timings should not be substituted for baseline timings to quantify a causal relationship between cell count and execution time. Host conditions, concurrent simulation and the costmap snapshot also constrain interpretation.
+
+
+The current offline archive check used the repository's offline \code{verify_report.py}, which verified $46\,800$ measurements, $390$ routes, seven metrics and $44$ excluded pairs across the complete collection. It also checked the referenced figure files and links. This checks internal consistency under the verifier's rules; it does not rerun Gazebo physics or create controller results. The six PDFs included here were additionally checked against their committed source bytes.
+
+
+\subsection{Representative Paths and Search Regions}
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\figpath/benchmark/05_path_overlays.pdf}
+\caption[Original Dijkstra and A* path overlays]{Dijkstra and A* paths for representative held-out routes in the Open, Indoor and Narrow map families.}
+\label{khang:fig:benchmark-paths}
+\end{figure}
+
+Figure~\ref{khang:fig:benchmark-paths} reproduces the archive's path overlays for route~10 in held-out world~00 of each family. NavFn~1.3.14 returned the displayed paths in the baseline campaign; each panel shows the first valid pair with matching pre-request costmap hashes. Blue solid and orange dashed curves distinguish the planners, while black circles and diamonds mark the start and goal. The panels share a spatial scale, making the Open, Indoor and Narrow cases visually comparable.\sourcecite{khang_project_02}{\srcfile{Evaluation_GPL/captions.txt}{9}{13}}
+
+The curves describe where the planner proposes to travel; they do not show a robot moving through the map. Similar routes can still differ near corners or during interpolation, which is one reason the numerical length and clearance metrics are retained.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth,height=0.59\textheight,keepaspectratio]{\figpath/benchmark/08_search_areas.pdf}
+\caption[Original processed-cell regions]{Distinct grid cells processed by Dijkstra and A* for representative routes in three held-out environment families.}
+\label{khang:fig:benchmark-search}
+\end{figure}
+
+Figure~\ref{khang:fig:benchmark-search} reproduces the search regions for route~10 in held-out world~00 of each family from the separate instrumented campaign. Dijkstra occupies the left column and A* the right. Shading marks distinct cells passed to \code{updateCell} or \code{updateCellAstar}; the curves show paths returned by those requests. Each row is the first measured pair with identical captured input grids. Dark gray marks blocked cells in that captured grid, including costmap obstacle treatment, so these regions need not coincide exactly with the raw occupancy-map walls.\sourcecite{khang_project_02,khang_project_01}{\srcfile{Evaluation_GPL/captions.txt}{17}{19}\srcfile{Evaluation_GPL/README.md}{39}{45}}
+
+In the displayed requests, Dijkstra/A* process $6600/1401$ unique cells in Open, $5272/2527$ in Indoor and $5274/4250$ in Narrow. The narrower difference in the last pair illustrates how obstacle layout constrains search. These are single-request counts for the displayed paths, rather than medians over all routes.
+
+A processed cell is not necessarily a cell whose potential decreased, and a cell processed repeatedly counts once in this unique-cell metric. The counting definition is given in the metric subsection above. The figure therefore supports an implementation-specific statement about processing regions, rather than a generic count of vertices permanently settled by a textbook graph algorithm.
+
+
+
+\subsection{Distributions Across the Held-Out Routes}
+
+The following original plots place the representative paths in the context of the full held-out route set. Each point in these overview distributions represents a route-level median, rather than one raw planning request. The boxes span the interquartile range, center lines indicate medians, and whiskers extend to the most extreme points within $1.5$ interquartile ranges. A large spread can therefore reflect different routes and environments, not only repeated-run timing variation.\sourcecite{khang_project_02}{\srcfile{Evaluation_GPL/captions.txt}{1}{19}}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\figpath/benchmark/07_expanded_nodes.pdf}
+\caption[Original distributions of processed-cell counts]{Distributions of route-level median counts of unique cells processed by Dijkstra and A* across held-out environments.}
+\label{khang:fig:benchmark-counts}
+\end{figure}
+
+Figure~\ref{khang:fig:benchmark-counts} reproduces the archive's processed-cell distributions for all $280$ held-out routes. Each point represents a route-level median over paired instrumented requests with identical captured input grids, and the labels give medians across routes within each family. Repeated processing of one cell is counted once. Half-integer medians are valid summaries of integer counts.\sourcecite{khang_project_02,khang_project_01}{\srcfile{Evaluation_GPL/captions.txt}{15}{19}\srcfile{Evaluation_GPL/README.md}{43}{45}}
+
+In Figure~\ref{khang:fig:benchmark-counts}, the Dijkstra/A* family medians are $5572.5/1132.5$ cells for Open, $3631/1123.5$ for Indoor and $2823/1293.5$ for Narrow. A* has a lower route-level median count on all $280$ held-out routes in this archive. This finding agrees with the intended role of heuristic guidance, while remaining specific to the recorded maps, input grids and implementation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\figpath/benchmark/01_planning_time.pdf}
+\caption[Original baseline planning-time distributions]{Distributions of route-level median Nav2 planning times for Dijkstra and A* across the held-out environment families.}
+\label{khang:fig:benchmark-time}
+\end{figure}
+
+Figure~\ref{khang:fig:benchmark-time} reproduces the baseline planning-time distributions for the $280$ held-out routes. Each point is a median over $29$ or $30$ matched requests per planner for one route, while the labels give medians across routes within each family. These server-reported durations exclude action round-trip latency and were collected with three concurrent simulation instances on one host.\sourcecite{khang_project_02}{\srcfile{Evaluation_GPL/captions.txt}{1}{1}\srcfile{Evaluation_GPL/captions.txt}{13}{13}}
+
+The planning-time family medians in Figure~\ref{khang:fig:benchmark-time} are $0.537/0.238$~ms for Open, $0.473/0.283$~ms for Indoor and $0.389/0.285$~ms for Narrow. A* is faster on most, but not all, route medians. The overlap in the distributions and the separate instrumentation campaign mean that fewer processed cells cannot be converted directly into a universal runtime ratio. These times characterize the recorded host and campaign, rather than a hardware-independent speed guarantee.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\figpath/benchmark/02_path_length.pdf}
+\caption[Original path-length distributions]{Distributions of route-level median global path lengths for Dijkstra and A* across the held-out environment families.}
+\label{khang:fig:benchmark-length}
+\end{figure}
+
+Figure~\ref{khang:fig:benchmark-length} reproduces the path-length distributions for the same $280$ held-out baseline routes. Each point is a route-level median polyline length from matched requests, computed by summing distances between consecutive returned waypoints. Labels give family medians, and both planners receive the same start--goal pairs.\sourcecite{khang_project_02,khang_project_01}{\srcfile{Evaluation_GPL/captions.txt}{3}{3}\srcfile{Evaluation_GPL/README.md}{12}{14}\srcfile{Evaluation_GPL/README.md}{26}{30}}
+
+Path length and search effort describe different properties. In Figure~\ref{khang:fig:benchmark-length}, the Dijkstra/A* family medians are $6.056/6.047$~m for Open, $6.416/6.570$~m for Indoor and $6.259/6.284$~m for Narrow. A* therefore does not have a uniformly smaller length statistic. The observed differences should be interpreted through NavFn's cost field and path extraction, rather than as a contradiction of shortest-path theory on a fixed abstract graph.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{\figpath/benchmark/03_clearance.pdf}
+\caption[Original centerline-clearance distributions]{Distributions of route-level median lower bounds on minimum path-centerline clearance across the held-out environment families.}
+\label{khang:fig:benchmark-clearance}
+\end{figure}
+
+Figure~\ref{khang:fig:benchmark-clearance} reproduces the baseline clearance distributions. Each point is a route-level median lower bound on the minimum distance from the path centerline to occupied cells, unknown cells or the map boundary. Labels give family medians. The robot radius has not been subtracted.\sourcecite{khang_project_02,khang_project_01}{\srcfile{Evaluation_GPL/captions.txt}{5}{5}\srcfile{Evaluation_GPL/README.md}{26}{30}}
+
+The Dijkstra/A* clearance medians in Figure~\ref{khang:fig:benchmark-clearance} are $0.732/0.694$~m for Open, $0.590/0.590$~m for Indoor and $0.341/0.347$~m for Narrow. The smaller values in Narrow agree with the intended geometric difficulty of those maps. Because these are centerline bounds, they must not be presented as measured distances from the robot body to an obstacle. The body footprint and orientation would be needed to evaluate that different quantity.
+
+
+
+\input{Contributors/Khang/navigation/planner_decision}
+\input{Contributors/Khang/navigation/controller_benchmark_evidence}
+\input{Contributors/Khang/navigation/baseline_qualification}

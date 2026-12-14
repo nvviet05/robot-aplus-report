@@ -1,0 +1,93 @@
+% Navigation pipeline expansion for the integrated Robot Aplus manuscript.
+\paragraph{The complete navigation dataflow.}
+Classical navigation is not a single planner that reads a map and directly drives the wheels. It is a closed-loop chain that first estimates where the robot is, represents where it may safely travel, computes a reference route, and repeatedly converts that route into short-duration velocity requests. Task coordination supervises these components. Figure~\ref{fig:nav-pipeline-deep} separates the \emph{planning/feedback data path} from the \emph{command path}; the distinction is essential because a successfully computed route is not a successful robot traversal~\cite{macenski2020nav2,khang_source}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  box/.style={draw=black!65,rounded corners=1pt,align=center,
+    minimum height=10mm,text width=4.5cm,inner sep=3pt},
+  side/.style={box,text width=3.4cm,font=\footnotesize},
+  data/.style={->,thick},task/.style={->,dashed,black!65},
+  edgelabel/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[box,fill=blue!3,text width=7.5cm] (input) at (0,0)
+ {\textbf{Environmental and motion information}\\[-1pt]
+  Occupancy map, LiDAR scan, odometry};
+\node[side,fill=gray!4] (gc) at (-4.65,-1.85)
+ {\textbf{Global costmap}\\Static + obstacle\\+ inflation};
+\node[box,fill=gray!4] (loc) at (0,-1.85)
+ {\textbf{Localization / TF}\\AMCL or SLAM};
+\node[side,fill=gray!4] (lc) at (4.65,-1.85)
+ {\textbf{Local costmap}\\Obstacle + inflation};
+\node[box,fill=gray!4] (pl) at (0,-3.65)
+ {\textbf{Global planning}\\NavFn: Dijkstra or A*};
+\node[side,draw=black!60,dashed] (bt) at (-4.65,-4.55)
+ {\textbf{Behavior Tree}\\Goal, replan, recovery};
+\node[box,fill=gray!4] (ct) at (0,-5.45)
+ {\textbf{Local control}\\DWB, RPP or MPPI};
+\node[box,fill=green!4] (vs) at (0,-7.0) {Velocity Smoother};
+\node[box,fill=green!4] (cm) at (0,-8.35) {Collision Monitor};
+\node[box,fill=green!4] (dr) at (0,-9.70) {Gazebo DiffDrive};
+\coordinate (split) at (0,-.85);
+\draw[thick] (input.south)--(split);
+\draw[data] (split)--(loc.north);
+\draw[data] (split)-|(gc.north);
+\draw[data] (split)-|(lc.north);
+\draw[data] (gc.south)|-(pl.west);
+\draw[data] (loc)--node[edgelabel,right]{pose}(pl);
+\draw[data] (pl)--node[edgelabel,right]{path}(ct);
+\draw[data] (lc.south)|-(ct.east);
+\draw[data] (ct)--node[edgelabel,right]{$v,\omega$}(vs);
+\draw[data] (vs)--(cm);
+\draw[data] (cm)--(dr);
+\draw[task] (bt.north east)--++(.35,0)|-(pl.south west);
+\draw[task] (bt.south east)--++(.35,0)|-(ct.west);
+\draw[data,black!65] (loc.east)--++(.52,0)|-
+  node[edgelabel,pos=.66,above]{pose} (ct.north east);
+\draw[data,black!65] (input.east)--++(2.92,0)--++(0,-8.35)|-(cm.east);
+\node[edgelabel,rotate=90] at (6.55,-6.55) {scan};
+\draw[task] (dr.west)--++(-4.58,0)--++(0,10.50)-|(input.north west);
+\node[edgelabel,rotate=90] at (-6.96,-7.05) {new observations};
+\end{tikzpicture}
+\caption{Top-down architecture of the classical navigation loop.}
+\label{fig:nav-pipeline-deep}
+\end{figure}
+
+The central column shows the planning and command sequence; the side branches supply the global and local obstacle representations. The global costmap uses the map, scan and frame transforms, while the rolling local costmap uses scan and transforms without a static layer. Localization provides pose feedback to both planning and local control. The monitor also receives scan information directly. The Behavior Tree supervises task actions and can request a new plan or recovery; it does not calculate the controller velocity. The dashed outer return denotes refreshed observations of the moving robot. The diagram is a functional overview of asynchronous components rather than a literal ROS topic graph. The costmaps and pose estimates are updated at their own rates, and control may run several times before a fresh scan arrives. Thus a local controller must tolerate revisiting a partially unchanged local observation while odometry and control state progress~\cite{khang_bt,khang_source}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Meaning of each stage of the classical feedback loop.}
+\label{tab:nav-stage-flow}
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}X X@{}}
+\toprule
+Stage & Principal input / output & Question answered \\
+\midrule
+Sensing and TF & Scan, odometry, transforms $\rightarrow$ frame-consistent observations & What has the robot measured, and where was that measurement taken?\\
+Localization or mapping & Prior state, motion and scan $\rightarrow$ pose belief and/or map & Where is the robot, and what map is being used?\\
+Costmaps & Map plus recent obstacle observations $\rightarrow$ traversal costs & Which cells and body configurations are unsafe or undesirable?\\
+Global planner & Start, goal and global grid $\rightarrow$ geometric route & Which connected route can reach the goal?\\
+Local controller & Route, pose, velocity and local grid $\rightarrow(v,\omega)$ & What motion should be requested at the next control update?\\
+Command processing & Requested velocity $\rightarrow$ smoothed/guarded command & Is that request feasible under acceleration and safety checks?\\
+Task coordination & Running/success/failure signals $\rightarrow$ next task action & Should the system follow, replan, recover or terminate?\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Replanning versus local avoidance.}
+Imagine that a static map contains an unobstructed corridor between start and goal, and the planner returns a path through it. A previously unmodelled obstacle then appears within LiDAR range. The local obstacle layer can mark the measurement in the rolling costmap while the global path remains geometrically unchanged. DWB, RPP or MPPI reacts according to its controller-specific collision checks and optimization rules. It may steer locally, reduce speed or stop; the result cannot be inferred solely from the global path. If the corridor is blocked rather than locally passable, the task coordinator may request a new global route, subject to its Behavior Tree and map-update settings. Clearing a costmap can remove an outdated observation; it cannot remove the physical obstacle. This sequence is a \emph{conceptual explanation}, not a newly executed Aplus obstacle trial~\cite{khang_bt,khang_costmap}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Unexpected-obstacle sequence and the evidence needed to verify it.}
+\begin{tabularx}{\linewidth}{@{}p{.12\linewidth}p{.27\linewidth}X@{}}
+\toprule
+Phase & System action & Observable evidence for an actual Gazebo test\\
+\midrule
+1 & Follow an initial global path & Path topic, initial pose and static map snapshot\\
+2 & Scan detects an unmodelled obstruction & LaserScan frame and local costmap marking timestamp\\
+3 & Controller updates its next command & Controller request, smoothed command and final command\\
+4 & Robot moves, stops or receives a new route & Ground-truth trajectory, contact log, replanning or recovery status\\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,48 @@
+% Sampled constant-command rollouts, weighted control and horizon shift.
+\begin{tikzpicture}[>=Latex,font=\small,line cap=round,line join=round]
+\begin{scope}[shift={(0.7,1.45)},x=6.3cm,y=6.3cm]
+ \draw[->] (-0.06,0)--(0.94,0) node[right] {$x$};
+ \draw[->] (0,-0.17)--(0,0.45) node[above] {$y$};
+ \foreach \v/\w/\lab in {0.2/0.1/1,0.15/0.3/2,0.1/-0.1/3}{
+  \draw[gray!70,dashed] plot[domain=0:4,samples=65]
+   ({\v/(\w)*sin(\w*\x*180/pi)},{\v/(\w)*(1-cos(\w*\x*180/pi))});
+  \pgfmathsetmacro{\px}{\v/(\w)*sin(\w*4*180/pi)}
+  \pgfmathsetmacro{\py}{\v/(\w)*(1-cos(\w*4*180/pi))}
+  \node[right] at (\px,\py) {$\tilde q^{(\lab)}$};
+ }
+ \draw[NavBlue,thick] plot[domain=0:4,samples=65]
+  ({0.178760519/0.130939580*sin(0.130939580*\x*180/pi)},
+   {0.178760519/0.130939580*(1-cos(0.130939580*\x*180/pi))});
+ \node[NavBlue,above] at (0.58,0.16) {$q(U^+)$};
+ \draw[black,very thick,->] plot[domain=0:0.5,samples=20]
+  ({0.178760519/0.130939580*sin(0.130939580*\x*180/pi)},
+   {0.178760519/0.130939580*(1-cos(0.130939580*\x*180/pi))});
+ \fill (0,0) circle (1.3pt);
+ \fill (0.089316422,0.002924808) circle (1.3pt);
+ \node[below left] at (0,-0.01) {$q_k$};
+ \draw (0.089316422,-0.01)--(0.17,-0.12) node[below] {$q_{k+1}$};
+\end{scope}
+\begin{scope}[shift={(8.5,1.3)}]
+ \draw[->] (0,3.05)--(5.15,3.05) node[right] {$t$};
+ \foreach \x in {0,0.5,4}{
+  \draw (\x,2.98)--(\x,3.12);
+ }
+ \node[above left] at (0,3.12) {$t_k$};
+ \node[above right] at (0.5,3.12) {$t_k+\Delta t$};
+ \node[above] at (4,3.12) {$t_k+T$};
+ \draw (0,1.9) rectangle (4,2.6);
+ \fill[NavBlue!14] (0,1.9) rectangle (0.5,2.6);
+ \draw (0.5,1.9)--(0.5,2.6);
+ \node at (0.25,2.25) {$u_0^+$};
+ \node at (2.25,2.25) {$u_1^+,\ldots,u_{N-1}^+$};
+ \node[left] at (-0.15,2.25) {$U_k^+$};
+ \draw (0.5,0.6) rectangle (4.5,1.3);
+ \draw[dashed] (4,0.6)--(4,1.3);
+ \node at (2.25,0.95) {shifted controls};
+ \node[left] at (0.35,0.95) {$U_{k+1}$};
+ \draw[->] (0.25,1.8)--(0.75,1.4);
+ \node[below,align=center] at (2.5,0.3) {Update the state; optimize again};
+\end{scope}
+\node at (3.55,0) {(a) Predicted motion};
+\node at (11.0,0) {(b) Receding horizon};
+\end{tikzpicture}

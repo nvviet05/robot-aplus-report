@@ -1,7 +1,9 @@
 \section{Results and Discussion}
-Both learned policies perform well in open numerical scenes. Narrow passages expose a trade-off between collisions and timeouts. In Gazebo, the experiments establish point-goal completion on one shared open case and stopping behavior on specific runtime profiles.
+The results progress from robot and simulator validation to classical planning, learned-policy behavior and system integration. The retained NavFn experiments support A* reference-path generation under the tested static-map conditions. Both learned policies perform well in open numerical scenes, while narrow passages expose a trade-off between collisions and timeouts. In Gazebo, the experiments establish point-goal completion on one shared open case and stopping behavior on specific runtime profiles.
 
 \subsection{Experimental Overview}
+The classical planning study compares Dijkstra and A* on 280 retained routes across Open, Indoor and Narrow static worlds. The local-controller evidence consists of historical development summaries, while the current RPP, DWB and MPPI profiles still require a new benchmark. These component results inform the classical baseline; they do not share a denominator with the learned-policy experiments described below.
+
 The main numerical cohort contains three extended training seeds per algorithm, each evaluated deterministically on the same 150 scenarios: 50 open, 50 indoor and 50 narrow. This gives 450 episodes per method, but only 150 shared scenario identities. A subsequent configuration-selection study uses a new test cohort and shorter matched training budgets. Its results are reported separately.
 
 The retained training logs contain 13,899 completed episodes and 120 validation checkpoints across the six extended runs. Each validation checkpoint contains 30 fixed scenarios. CSV outcomes, pose trajectories and scenario identities were reconciled across all 900 final-policy test episodes. The evidence index records the reconstruction inputs. Gazebo pilots and qualification trials retain their original runtime configurations.
@@ -9,11 +11,16 @@ The retained training logs contain 13,899 completed episodes and 120 validation 
 \subsection{Robot and Gazebo Validation}
 Source inspection establishes the robot model and interface configuration. The subsections below distinguish model checks from measured motion and sensor validation.
 
+\begin{samepage}
 \subsubsection{Xacro and Model Checks}
 \input{Contributors/Dat/model_validation_results}
+\par\end{samepage}
 
 \subsubsection{Robot Motion and Sensor Validation}
 \input{Contributors/Dat/motion_sensor_results}
+
+\subsection{Classical Navigation: Planner and Controller Results}
+\input{Contributors/Khang/navigation_results}
 
 \subsection{Numerical Navigation Performance}
 The numerical test cohort contains 50 open, 50 indoor and 50 narrow scenarios. The three extended-training seeds of each learned method contribute 900 episodes on those same 150 scenario identities. One evaluation of each reference baseline adds 300 episodes on the shared cohort. Table~\ref{tab:overall-outcomes} reports the mean of the three learned seed-level rates and their population standard deviation. A baseline has one retained run, so its across-run variation is not estimated.
@@ -87,7 +94,9 @@ The selected PPO candidate changed the rollout length to 128 steps per environme
 
 \input{Images/generated_matched_confirmation.tex}
 
-The matched confirmation records also show why aggregate changes need seed-level context. SAC's collision rate changed by $-6$, $+10$ and $-10$ percentage points for seeds 201, 202 and 203, respectively. The mean reduction therefore masks a deterioration for one seed. The retained trial, selection and aggregate confirmation files support this table; the full external Week 10 model and per-episode bundle was not found at the checked locations, limiting independent episode-level reanalysis.
+\begin{samepage}
+The matched confirmation records also show why aggregate changes need seed-level context. SAC's collision rate changed by $-6$, $+10$ and $-10$ percentage points for seeds 201, 202 and 203, respectively. The mean reduction therefore masks a deterioration for one seed. The retained trial, selection and aggregate confirmation files support this table; the full external Week 10 model and per-episode bundle was not found at the checked locations, limiting independent episode-level reanalysis.\par
+\end{samepage}
 
 \subsection{Policy Behavior and Failure Analysis}
 The aggregate results establish where the policies succeed or fail; matched pose traces help describe how selected failures unfold. These records contain $(x,y,\theta)$ at the initial state and after each 0.2 s numerical step. They do not contain per-step actions, observations or reward components. Consequently, the analyses below quantify motion and goal-distance change but do not assign an unobserved internal cause to a trajectory.
@@ -197,7 +206,7 @@ Nav2 RPP & 0.220 & 0.069 & 0.068\\
 \end{table}
 
 In a separate disarmed narrow-scene SAC startup test, the verifier delayed the return of the first AMCL refresh receipt by 0.601~wall seconds. The worker refused a 703~ms-old pose. The verifier requested a second no-motion update, and the worker became ready with an 88~ms-old pose against the 300~ms limit. The trace recorded zero arm attempts and 172 zero final commands. This exercise establishes recovery during disarmed startup on the tested profile. Moving-fault qualification remains open.
-\subsection{Nav2 Comparison}
+\subsection{Common Navigation Comparison}
 \input{Contributors/Shared/nav2_drl_comparison}
 
 The historical plan-v9 Nav2 attempt failed after arm when the adapter rejected a stale producer timestamp. It has no scored task outcome. A separate MPPI/NavFn attempt on the localization-enabled profile ended on a stale ROS scan after 66.454~simulation seconds and 0.0081~m of travel. The independent stop was acknowledged. Stopped-state dwell was not verified. Neither attempt supports a method-level performance estimate.
@@ -231,4 +240,4 @@ Figure~\ref{fig:review-route-budget} describes the 299 PPO/SAC scenarios under r
 \end{figure}
 
 \paragraph{Research questions.}
-RQ1 is answered by the numerical outcomes and supported by functional goal reaching in Gazebo. RQ2 is addressed by the matched three-seed comparison and the separate short-budget tuning study. RQ3 is addressed by the measured sensing, localization, motion-budget and timing differences, including incomplete fault qualification. RQ4 remains only partially answered: Table~\ref{tab:shared-gazebo-validation} demonstrates feasibility on one shared Open scenario, not comparative held-out performance.
+RQ1 is answered by the numerical outcomes and supported by functional goal reaching in Gazebo. RQ2 is addressed by the matched three-seed comparison and the separate short-budget tuning study. RQ3 is addressed by the measured sensing, localization, motion-budget and timing differences, including incomplete fault qualification. RQ4 is supported at the component level by the NavFn planner results and at the integration level by Table~\ref{tab:shared-gazebo-validation}. The current-controller benchmark and common held-out Nav2--DRL comparison remain necessary for a system-level ranking.

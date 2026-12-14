@@ -1,0 +1,23 @@
+% Native TikZ input; requires tikz/arrows.meta and the document's NavBlue.
+% Directed teaching graph specified in the chapter; no benchmark data.
+\begin{tikzpicture}[
+  font=\small, >={Latex[length=2.0mm,width=1.35mm]},
+  vertex/.style={circle,draw=black!75,fill=white,minimum size=7mm,inner sep=0pt},
+  edge/.style={->,draw=black!50,line width=0.65pt},
+  route/.style={->,draw=NavBlue,line width=1.05pt},
+  weight/.style={fill=white,inner sep=1.5pt,text=black}
+]
+  \node[vertex] (S) at (0,0) {$S$};
+  \node[vertex] (A) at (2.6,1.45) {$A$};
+  \node[vertex] (B) at (5.2,0) {$B$};
+  \node[vertex] (C) at (7.8,1.45) {$C$};
+  \node[vertex] (G) at (10.4,0) {$G$};
+
+  \draw[edge] (S) -- node[weight,below=2pt] {$5$} (B);
+  \draw[edge] (A) -- node[weight,above=2pt] {$4$} (C);
+  \draw[edge] (B) -- node[weight,below=2pt] {$7$} (G);
+  \draw[route] (S) -- node[weight,above left=1pt] {$2$} (A);
+  \draw[route] (A) -- node[weight,above right=1pt] {$1$} (B);
+  \draw[route] (B) -- node[weight,above left=1pt] {$1$} (C);
+  \draw[route] (C) -- node[weight,above right=1pt] {$3$} (G);
+\end{tikzpicture}

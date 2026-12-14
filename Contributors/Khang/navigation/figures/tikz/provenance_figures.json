@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "format": "Native TikZ input fragments",
+  "source_revision": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+  "nav2_reference_revision": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+  "style": {
+    "font": "Inherited report serif family; small and footnotesize only; no font family override",
+    "color": "NavBlue #35617D plus black/gray",
+    "maximum_width_cm": 15.8,
+    "wrappers": "No document, figure, caption, or label wrappers"
+  },
+  "dependencies": [
+    "tikz",
+    "arrows.meta",
+    "NavBlue color defined by document"
+  ],
+  "figures": {
+    "dijkstra_worked_graph": {
+      "kind": "Author-drawn exact graph for a declared mathematical example; not benchmark evidence",
+      "vertices": [
+        "S",
+        "A",
+        "B",
+        "C",
+        "G"
+      ],
+      "directed_edges_with_costs": [
+        [
+          "S",
+          "A",
+          2
+        ],
+        [
+          "S",
+          "B",
+          5
+        ],
+        [
+          "A",
+          "B",
+          1
+        ],
+        [
+          "A",
+          "C",
+          4
+        ],
+        [
+          "B",
+          "C",
+          1
+        ],
+        [
+          "B",
+          "G",
+          7
+        ],
+        [
+          "C",
+          "G",
+          3
+        ]
+      ],
+      "highlighted_path": [
+        "S",
+        "A",
+        "B",
+        "C",
+        "G"
+      ],
+      "path_cost": 7,
+      "dijkstra_relaxation_trace": [
+        {
+          "settled": "S",
+          "distances": {
+            "S": 0,
+            "A": 2,
+            "B": 5,
+            "C": null,
+            "G": null
+          }
+        },
+        {
+          "settled": "A",
+          "distances": {
+            "S": 0,
+            "A": 2,
+            "B": 3,
+            "C": 6,
+            "G": null
+          }
+        },
+        {
+          "settled": "B",
+          "distances": {
+            "S": 0,
+            "A": 2,
+            "B": 3,
+            "C": 4,
+            "G": 10
+          }
+        },
+        {
+          "settled": "C",
+          "distances": {
+            "S": 0,
+            "A": 2,
+            "B": 3,
+            "C": 4,
+            "G": 7
+          }
+        },
+        {
+          "settled": "G",
+          "distances": {
+            "S": 0,
+            "A": 2,
+            "B": 3,
+            "C": 4,
+            "G": 7
+          }
+        }
+      ],
+      "citation_keys": [
+        "khang_dijkstra"
+      ],
+      "sources": [
+        {
+          "role": "Algorithm reference, not source of the author-selected graph",
+          "url": "https://doi.org/10.1007/BF01386390"
+        }
+      ],
+      "short_caption_suggestion": "Directed graph used in the worked shortest-path example.",
+      "interpretation": "Blue edges trace S-A-B-C-G, with total cost 2+1+1+3=7. Edge costs are the declared mathematical example, without performance measurements.",
+      "file": "dijkstra_worked_graph.tex",
+      "sha256": "26ab8e857cacef0fbf57b072619857548e562fcdc9228e53a0b12c3c7e2a70ef",
+      "bytes": 1089,
+      "preview_width_tex_pt": 320.13725,
+      "preview_width_cm": 11.251537498270375
+    },
+    "footprint_geometry": {
+      "kind": "Author-drawn exact geometry from pinned project configuration",
+      "coordinate_frame": "Body frame: x_B forward, y_B left; units metres",
+      "raw_vertices_m": [
+        [
+          0.17,
+          0.12
+        ],
+        [
+          0.065,
+          0.155
+        ],
+        [
+          -0.065,
+          0.155
+        ],
+        [
+          -0.17,
+          0.12
+        ],
+        [
+          -0.17,
+          -0.12
+        ],
+        [
+          -0.065,
+          -0.155
+        ],
+        [
+          0.065,
+          -0.155
+        ],
+        [
+          0.17,
+          -0.12
+        ]
+      ],
+      "padding_m": 0.01,
+      "padding_rule": "x_prime=x+sign(x)*padding; y_prime=y+sign(y)*padding; all input coordinates are nonzero",
+      "padded_vertices_m": [
+        [
+          0.18000000000000002,
+          0.13
+        ],
+        [
+          0.075,
+          0.165
+        ],
+        [
+          -0.075,
+          0.165
+        ],
+        [
+          -0.18000000000000002,
+          0.13
+        ],
+        [
+          -0.18000000000000002,
+          -0.13
+        ],
+        [
+          -0.075,
+          -0.165
+        ],
+        [
+          0.075,
+          -0.165
+        ],
+        [
+          0.18000000000000002,
+          -0.13
+        ]
+      ],
+      "raw_radii": {
+        "inscribed_radius_m": 0.155,
+        "circumscribed_radius_m": 0.2080865204668481,
+        "edge_distances_m": [
+          0.1680773631397161,
+          0.155,
+          0.1680773631397161,
+          0.17,
+          0.1680773631397161,
+          0.155,
+          0.1680773631397161,
+          0.17
+        ]
+      },
+      "padded_radii": {
+        "inscribed_radius_m": 0.165,
+        "circumscribed_radius_m": 0.2220360331117452,
+        "edge_distances_m": [
+          0.1812456896039186,
+          0.165,
+          0.1812456896039186,
+          0.18000000000000002,
+          0.1812456896039186,
+          0.165,
+          0.1812456896039186,
+          0.18000000000000002
+        ]
+      },
+      "same_scale_both_panels": true,
+      "source_decimal_interpretation": "Computations treat the declared decimal coordinates as exact real values. Floating-point parsing at runtime can differ by roundoff.",
+      "citation_keys": [
+        "khang_footprint_source"
+      ],
+      "sources": [
+        {
+          "role": "Actual footprint and padding for local/global costmaps",
+          "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/nav2_params.yaml",
+          "lines": [
+            [
+              122,
+              123
+            ],
+            [
+              156,
+              157
+            ]
+          ],
+          "local_sha256": "8c2d37f4eb01372eb184d28ecf49962eac7a2ad3d48996aad52f945bb50f4c69"
+        },
+        {
+          "role": "Coordinate-sign padding and radius calculation",
+          "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_costmap_2d/src/footprint.cpp",
+          "functions": [
+            "calculateMinAndMaxDistances",
+            "padFootprint"
+          ],
+          "lines": [
+            [
+              43,
+              72
+            ],
+            [
+              145,
+              152
+            ]
+          ],
+          "github_blob_sha": "319702c5bdebe4f8e8d64c48f491578ec0b5b632"
+        }
+      ],
+      "short_caption_suggestion": "Configured Aplus footprint before and after padding.",
+      "interpretation": "The eight-vertex polygon and centred inscribed/circumscribed circles are drawn at a common scale. Nav2 coordinatewise sign padding is not an ideal rounded Euclidean offset.",
+      "file": "footprint_geometry.tex",
+      "sha256": "efc1bad33ae7d7d56df417df97d9843405cc0e056a6de7bcff1aaf546f2df38c",
+      "bytes": 4742,
+      "preview_width_tex_pt": 417.7975,
+      "preview_width_cm": 14.683902725889029
+    },
+    "amcl_particle_cycle": {
+      "kind": "Author-drawn qualitative particle-filter principle diagram; not an experiment or sampled dataset",
+      "diagram_units": "Arbitrary diagram coordinates, not physical Aplus metres",
+      "corridor_box": [
+        0,
+        0,
+        3,
+        1.8
+      ],
+      "landmark_boxes": [
+        [
+          0.65,
+          1.42,
+          0.85,
+          1.62
+        ],
+        [
+          2.15,
+          0.18,
+          2.35,
+          0.38
+        ]
+      ],
+      "symmetry": "Half-turn: (x,y,theta)->(3-x,1.8-y,theta+180deg)",
+      "prior_mode_1_poses_xy_heading_deg": [
+        [
+          0.7,
+          0.63,
+          5
+        ],
+        [
+          0.85,
+          0.73,
+          0
+        ],
+        [
+          0.72,
+          0.85,
+          15
+        ],
+        [
+          0.91,
+          0.9,
+          -10
+        ]
+      ],
+      "prior_mode_2": "Exact half-turn mirrors of prior mode 1",
+      "prediction_rule": "Each pose translates forward by 0.20 diagram units along its own heading. This is a noise-free geometric illustration of the mean motion, not an AMCL noise realization.",
+      "marker_radius_classes_pt": {
+        "low_support": 0.85,
+        "medium_support": 1.45,
+        "high_support": 2.15
+      },
+      "numeric_likelihoods": null,
+      "computed_likelihoods": false,
+      "weight_interpretation": "Dot sizes indicate only qualitative relative support. Symmetric partners have identical marker sizes. No numeric likelihood is encoded.",
+      "illustrative_resampling_zero_based_indices": [
+        1,
+        1,
+        1,
+        2,
+        5,
+        5,
+        5,
+        6
+      ],
+      "duplicate_rendering": "Coincident draws overplot at the selected predicted poses; no artificial positional jitter is added. Eight draws therefore appear at four distinct glyph locations.",
+      "resampling_scope": "This is one illustrative possible draw pattern. It is not calculated from a numeric likelihood vector, not an executed filter, and does not assert the project particle count.",
+      "citation_keys": [
+        "khang_amcl",
+        "khang_amcl_impl"
+      ],
+      "sources": [
+        {
+          "role": "Particle filtering and AMCL configuration reference",
+          "url": "https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/others/configuring_amcl/"
+        },
+        {
+          "role": "Nav2 AMCL implementation context",
+          "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_amcl/src/pf/pf.c"
+        },
+        {
+          "role": "Likelihood-field sensor model context",
+          "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_amcl/src/sensors/laser/likelihood_field_model.cpp"
+        }
+      ],
+      "short_caption_suggestion": "A conceptual AMCL particle update in a symmetric corridor.",
+      "interpretation": "Arrows denote pose headings. Prediction follows body-frame odometry; the scan update compares ray endpoints with the fixed map. Symmetry can preserve two modes. Coincident copies from resampling overlap.",
+      "file": "amcl_particle_cycle.tex",
+      "sha256": "95c4f2f288dba2dc979f67aa3ad5c47647c0c794570e18be358a740d1dbd6f6f",
+      "bytes": 4056,
+      "preview_width_tex_pt": 435.85745,
+      "preview_width_cm": 15.318637373737376
+    }
+  }
+}

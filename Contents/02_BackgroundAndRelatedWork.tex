@@ -2,15 +2,63 @@
 The study connects differential-drive robotics, classical navigation and continuous-control reinforcement learning. These foundations explain the interfaces being transferred and the limits of interpreting simulator results.
 
 \subsection{Mobile Robot Navigation}
+\label{sec:mobile-robot-navigation}
 A navigation system estimates robot state, represents free and occupied space, chooses a route and applies feedback control. Its observable behavior depends on localization, sensing, control and the timing of their interaction.
 
 \subsubsection{Differential-Drive Motion}
-For wheel radius $r$, track width $L$ and left/right wheel rates $\omega_L,\omega_R$, ideal planar motion satisfies
-\begin{equation}
-v=\frac{r}{2}(\omega_L+\omega_R),\qquad
-\Omega=\frac{r}{L}(\omega_R-\omega_L).
-\end{equation}
-The inverse relations are $\omega_L=(v-\Omega L/2)/r$ and $\omega_R=(v+\Omega L/2)/r$. These equations assume rolling without slip. The body convention is $+X$ forward, $+Y$ left and positive yaw counterclockwise about $+Z$.
+\label{sec:diffdrive-kinematics}
+The platform has two independently driven wheels. Let $r$ denote the wheel radius, $L$ the separation between the wheel centres, and $\omega_L,\omega_R$ the left and right wheel angular velocities. The body frame uses $+X$ forward, $+Y$ left and positive yaw counterclockwise about $+Z$. The ideal kinematic model assumes rigid wheels rolling without slip~\cite{khang_autonomy}.
+
+\paragraph{Forward kinematics.}
+The tangential velocities of the two wheels are
+\begin{align}
+ v_L &= r\omega_L,\\
+ v_R &= r\omega_R.
+\end{align}
+The forward speed $v$ of the axle midpoint is the average of the two wheel speeds. The yaw rate $\Omega$ is their difference divided by the wheel separation:
+\begin{align}
+ v &= \frac{r}{2}(\omega_L+\omega_R),\label{eq:aplus-forward-v}\\[3pt]
+ \Omega &= \frac{r}{L}(\omega_R-\omega_L).\label{eq:aplus-forward-yaw}
+\end{align}
+When both wheels have the same velocity, the robot travels straight. When their velocities differ, the robot follows a circular arc with signed radius $R=v/\Omega$ for $\Omega\ne0$. Equal and opposite wheel velocities produce in-place rotation.
+
+\paragraph{Inverse kinematics.}
+Given a desired body command $(v,\Omega)$, the wheel velocities required by the ideal model are obtained by solving Equations~\eqref{eq:aplus-forward-v} and~\eqref{eq:aplus-forward-yaw}:
+\begin{align}
+ \omega_L &= \frac{v-\frac{L}{2}\Omega}{r},\\[3pt]
+ \omega_R &= \frac{v+\frac{L}{2}\Omega}{r}.
+\end{align}
+This is the conversion from a planar velocity request to the two wheel-rate targets; actuator saturation and acceleration limits are separate constraints.
+
+\paragraph{Odometry integration.}
+Let $(x_k,y_k,\theta_k)$ be the estimated pose in a fixed local reference frame at time $t_k$. If $v_k$ and $\Omega_k$ are approximately constant over a short interval $\Delta t$, a first-order discrete update is
+\begin{align}
+ x_{k+1} &= x_k+v_k\cos\theta_k\,\Delta t,\\
+ y_{k+1} &= y_k+v_k\sin\theta_k\,\Delta t,\\
+ \theta_{k+1} &= \operatorname{wrap}(\theta_k+\Omega_k\Delta t).
+\end{align}
+Here $\operatorname{wrap}$ places the angle in a consistent $2\pi$ interval. This Euler update is an explanatory discretization, not a claim that the Gazebo DiffDrive plugin implements that particular integration rule. A finite curved motion can instead be integrated as a constant-twist arc. Accumulated wheel slip, timing and geometric calibration errors cause dead-reckoning drift; global localization can correct map alignment without replacing the locally continuous odometry estimate.
+
+\paragraph{Mapping to Robot Aplus.}
+The simulation description supplies the geometry used by Gazebo DiffDrive. Table~\ref{tab:diffdrive-geometry-foundation} relates the ideal quantities to the model. A body command is interpreted by the drive plugin, whereas odometry and TF convey state estimates back to the navigation loop.
+
+\begin{table}[H]
+\centering\small
+\caption{Differential-drive geometry of the simulated Aplus prototype.}
+\label{tab:diffdrive-geometry-foundation}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Quantity & Model value & Meaning\\
+\midrule
+Wheel radius $r$ & $0.065$ m & Converts angular wheel rate to tangential speed\\
+Wheel separation $L$ & $0.290$ m & Determines yaw rate for a wheel-speed difference\\
+Motion command & $(v,\Omega)$ & Forward speed and yaw rate requested at the body\\
+Odometry & \texttt{/odom} & Estimated local motion feedback; not ground truth\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The geometric values describe the simulation prototype, not a measured calibration of the physical robot~\cite{khang_source}.
 
 \subsubsection{Odometry, Coordinate Frames and State Estimation}
 Wheel odometry integrates estimated displacement and heading and can drift under slip or parameter error. The map, odometry, body and sensor frames serve different purposes. A goal and robot pose must be expressed in a common frame before relative distance and bearing are computed. Simulator ground truth is suitable for evaluation, but supplying it to one policy as hidden state would change the comparison.
@@ -18,17 +66,20 @@ Wheel odometry integrates estimated displacement and heading and can drift under
 \subsubsection{LiDAR Sensing and Collision Geometry}
 A planar range scan samples rays from a particular sensor origin and height. Obstacle visibility therefore differs from the footprint used for collision checking. The policy's sparse eight-ray representation can miss obstacles between selected directions, motivating a separate all-beam collision guard. Equal observation dimensions establish interface compatibility, not equivalence of physical sensing distributions.
 
-\subsection{Classical Navigation: Nav2}
-Nav2 integrates planning, control, localization and lifecycle management in ROS 2. Its published architecture motivates a mature comparison baseline~\cite{macenski2020nav2}. Performance demonstrated elsewhere does not establish performance of the Aplus robot, maps or controller settings.
+\subsection{Classical Navigation: Mapping and Planning}
+\label{sec:classical-navigation}
+The map-based navigation stack and the learned policies act on the same
+mobile platform. Nav2 makes pose estimation, obstacle representation,
+planning and motion control explicit; the learned policies later described
+in this chapter instead choose commands from their compact observations.
+The following foundations explain the classical pipeline and its ROS~2
+realization before the learning formulation is introduced~\cite{macenski2020nav2,khang_source}.
 
-\subsubsection{Path Planning and Costmaps}
-The global planner operates on a map representation, while costmaps combine geometric footprint and obstacle inflation with current observations. Feasibility depends on footprint, resolution and inflation. A route generated for a point robot is not a valid shortest-path reference for a robot with finite width.
+\input{Contributors/Khang/navigation_foundations}
 
-\subsubsection{Local Navigation Controllers}
-Nav2 local controllers evaluate feasible motion commands using different trajectory or control formulations. Dynamic Window Based (DWB) scores candidate trajectories with critics and is a widely used option; the inspected current stationary Aplus integration instead configures MPPI with NavFn. This implementation detail does not constitute a task-level comparison: any reported Nav2 result must identify the controller, planner and configuration actually used for that run.
-
-\subsubsection{Localization Options}
-Odometry provides local continuity; map-based localization can reduce global drift. The historical policy evaluation configuration used AMCL-assisted world-goal transformation, which gives the integrated pipeline map information even though the neural network does not plan over a map. A separate stationary Nav2 fixture records an initial-frame odometry goal for the policy/safety interface and separate Nav2 localization. Neither configuration establishes a completed policy navigation benchmark.
+\subsection{Local Motion Control and Command Execution}
+\label{sec:local-motion-control}
+\input{Contributors/Khang/navigation_control}
 
 \subsection{Reinforcement Learning Formulation}
 At step $t$, an agent receives observation $o_t$, selects action $a_t$, and obtains reward $r_t$ and the next observation. Training changes the policy using experience; evaluation holds its parameters fixed.
@@ -177,6 +228,9 @@ Robot Aplus & Eight full-circle ranges and three goal features; PPO/SAC with con
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsubsection{Classical Control Studies and the Comparison Rationale}
+Fox, Burgard and Thrun search dynamically reachable, admissible velocities~\cite{khang_dwa}; Nav2 DWB's specific generator and critics require separate inspection. Regulated Pure Pursuit combines geometric tracking with speed regulation~\cite{khang_rpp}, motivating tests of lookahead, tracking error and arrival after deceleration. Williams et al. use sampled trajectories and weighted control updates~\cite{khang_mppi}, making model mismatch and computational demand relevant comparisons. These studies justify distinct controller candidates. Their completion, accuracy, smoothness and runtime under Aplus constraints must be measured on the frozen configurations; the theoretical mechanisms alone cannot rank them.
 
 \subsection{Research Gap and Design Rationale}
 This project evaluates whether a compact PPO/SAC policy trained in numerical 2D can retain goal-directed behavior under Gazebo's different sensing, geometry, timing and motion constraints; it does not propose a new general-purpose optimizer.

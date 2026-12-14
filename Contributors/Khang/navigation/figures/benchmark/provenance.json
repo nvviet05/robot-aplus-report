@@ -1,0 +1,44 @@
+[
+  {
+    "file": "figures/benchmark/05_path_overlays.pdf",
+    "source_path": "Evaluation_GPL/figures/overview/05_path_overlays.pdf",
+    "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+    "sha256": "14760e78f1bc1e2acbac00b7410c492dec4a96782d5c5c2432813c733b701ef8",
+    "transformation": "none; original PDF copied byte-for-byte"
+  },
+  {
+    "file": "figures/benchmark/08_search_areas.pdf",
+    "source_path": "Evaluation_GPL/figures/overview/08_search_areas.pdf",
+    "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+    "sha256": "593d9a03f0857522a2667bbdc8e2cc15728274ccc3c2b43bd54cdab4678cddb0",
+    "transformation": "none; original PDF copied byte-for-byte"
+  },
+  {
+    "file": "figures/benchmark/07_expanded_nodes.pdf",
+    "source_path": "Evaluation_GPL/figures/overview/07_expanded_nodes.pdf",
+    "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+    "sha256": "f25f5360588e2ce2e75a3eb8b5de30af20faee6c7d4cc1dc08b8408d2780357b",
+    "transformation": "none; original PDF copied byte-for-byte"
+  },
+  {
+    "file": "figures/benchmark/01_planning_time.pdf",
+    "source_path": "Evaluation_GPL/figures/overview/01_planning_time.pdf",
+    "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+    "sha256": "ce2c3ea2b52f85421cb28104c7bb2e8d996d0273d159da8d4be7e5bc7fd4fded",
+    "transformation": "none; original PDF copied byte-for-byte"
+  },
+  {
+    "file": "figures/benchmark/02_path_length.pdf",
+    "source_path": "Evaluation_GPL/figures/overview/02_path_length.pdf",
+    "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+    "sha256": "9d772dd38e9b5ffea4f32ab240024719edad6281e964e57e09600424d910eade",
+    "transformation": "none; original PDF copied byte-for-byte"
+  },
+  {
+    "file": "figures/benchmark/03_clearance.pdf",
+    "source_path": "Evaluation_GPL/figures/overview/03_clearance.pdf",
+    "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+    "sha256": "f31002a39f56b3c9c43279e2e51dc9e24a8d1a512580778fe653e2cc92272445",
+    "transformation": "none; original PDF copied byte-for-byte"
+  }
+]
