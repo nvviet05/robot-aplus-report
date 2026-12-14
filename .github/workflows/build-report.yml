@@ -2,7 +2,7 @@ name: Build report PDF
 on:
   push:
     branches:
-      - build/report-pdf-ec2b1c9
+      - build/report-pdf-75f741c
 permissions:
   contents: read
 jobs:
@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ec2b1c9729adaa5f3c1ef17148ef24e3100d56af
+          ref: 75f741c52ff1536e11dcc104ab369cd4776bbfbf
           persist-credentials: false
       - name: Install LaTeX
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends latexmk texlive-latex-extra texlive-fonts-recommended texlive-lang-other lmodern poppler-utils
@@ -21,11 +21,11 @@ jobs:
           latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error -pdflatex="pdflatex -no-shell-escape %O %S" main.tex
           pdfinfo main.pdf
           pdftotext main.pdf main.txt
-          cp main.pdf Robot_Aplus_Report_ec2b1c9.pdf
+          cp main.pdf Robot_Aplus_Report_75f741c.pdf
       - uses: actions/upload-artifact@v4
         with:
-          name: Robot_Aplus_Report_ec2b1c9
+          name: Robot_Aplus_Report_75f741c
           path: |
-            Robot_Aplus_Report_ec2b1c9.pdf
+            Robot_Aplus_Report_75f741c.pdf
             main.log
           if-no-files-found: error
