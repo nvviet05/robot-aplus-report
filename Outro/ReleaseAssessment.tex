@@ -1,3 +1,4 @@
+\begingroup\setstretch{1.0}
 \section{Simulation Release Assessment}
 \label{sec:simulation-release-assessment}
 \textbf{Decision at the 14 December 2026 evidence cutoff: NO-GO.}
@@ -7,7 +8,7 @@ qualification, source-matched navigation qualification and a completed
 held-out evaluation.
 
 \subsection{Evidence timeline}
-\begin{table}[htbp]
+\begin{table}[H]
 \centering\small
 \caption{Sequence and scope of simulation evidence.}
 \label{tab:r13-evidence-timeline}
@@ -22,7 +23,7 @@ Two Open runs were retained across plan versions. The corrected replay did not o
 Shared Open validation &
 PPO, SAC and the RPP configuration each met the independently scored stopped-goal criterion on source \texttt{5284885c}.\\
 13 December localized 20 Hz profile &
-Ten isolated stationary controls and a scheduled spin passed on source \texttt{c1a12604}. The first observed stop and completed dwell were 36.053 and 502.991 wall ms after scheduled stop, respectively. The joint plateau arrived after the 600 ms fault window.\\
+Ten isolated stationary controls and a scheduled spin passed on source \texttt{c1a12604}. In a separate fault-eligibility attempt, the verified plateau arrived after the 600 ms window.\\
 Restrained and guarded fixtures &
 One powered fixed-chassis trial and later zero-only controls verified distinct parts of the stop path. Loaded pivot measurements remain open.\\
 \bottomrule
@@ -30,7 +31,7 @@ One powered fixed-chassis trial and later zero-only controls verified distinct p
 \end{table}
 
 \subsection{Achievements against release requirements}
-\begin{table}[htbp]
+\begin{table}[H]
 \centering\small
 \caption{Evidence and disposition for simulation release requirements.}
 \label{tab:r13-release-matrix}
@@ -45,9 +46,10 @@ Stationary reliability and scheduled stopping demonstrated on the specified 20 H
 Independent guard and abort &
 Three drive-disabled stop-source controls passed on the guarded fixture. The matching drive-capable watchdog passed an armed zero-command heartbeat test with 200 simulation ms of stopped dwell.\\
 Fault containment during motion &
-Incomplete. The joint plateau arrived at 848.468 ms, outside the original 600 ms window. Loaded rate, effective zeroing and residual rotation remain open on the guarded pivot.\\
+Incomplete. The joint plateau arrived at 848.468 ms, outside the original 600 ms window. A separate loaded pivot was interrupted by its guard. Free-body braking and residual yaw remain unqualified.\\
 Qualified navigation and held-out comparison &
 Three functional Open pilots establish feasibility on that case. The six-case powered navigation qualification and the 299-case PPO/SAC evaluation remain incomplete.\\
 \bottomrule
 \end{tabularx}
 \end{table}
+\endgroup

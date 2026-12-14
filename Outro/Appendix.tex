@@ -1,10 +1,8 @@
 \section{Reproducibility and Evidence Coverage}
-The report package contains the editable manuscript, graphics and a
-separate evidence collection. The collection includes experimental
-receipts, a historical runtime source snapshot and a trace subset for
-the stationary Narrow control. The snapshot identifies its recorded
-configuration. The numerical study and other Gazebo profiles have
-separate provenance.
+The editable manuscript and graphics are distributed together.
+Supporting experimental receipts, configuration records and retained
+traces are maintained separately. The source index identifies the
+evidence for the numerical study and each Gazebo profile.
 
 The numerical study uses six archived training runs. Training and
 validation logs support the learning curves, and checkpoint metadata and
@@ -45,13 +43,9 @@ separate case, as described in Chapter~6.
 
 \subsection{Powered Fixed-Chassis Scheduled Stop}
 \label{app:fixed-chassis-powered}
-One Gazebo trial exercised a zero-translation command and a yaw request
-of $+0.15$~rad/s with the chassis fixed to the world. The observer
-recorded 2,270 steps with nonzero wheel targets. Relative to scheduled
-drain, the first zero-target observation occurred at 0.032~ms and
-the first measured wheel response at 0.217~ms. The effective zero write
-was not directly timestamped. The wheel-stop dwell covered 200 simulation
-ms in 201 samples and spanned fallback. The chassis showed zero planar
-and yaw drift across 8,000 pose samples, and rearm was refused. This
-trial establishes restrained wheel response. Free-body stopping and
-bridge-fault containment require their own measurements.
+A restrained-chassis trial applied a zero-translation command with
+a yaw request of $+0.15$~rad/s. Zero wheel targets and wheel stopping
+were observed separately. The 200 simulation-ms stopped-wheel dwell
+spanned scheduled fallback. The chassis remained fixed throughout.
+The trial characterizes wheel response under restraint. Free-body
+stopping and moving bridge-fault containment require separate evidence.

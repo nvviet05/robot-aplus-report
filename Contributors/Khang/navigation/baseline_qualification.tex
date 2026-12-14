@@ -1,0 +1,23 @@
+\subsection{From Controller Qualification to the Shared DRL Baseline}
+\label{khang:baseline-qualification}
+Fixed-path experiments evaluate execution of a supplied reference. The shared
+PPO/SAC comparison evaluates complete systems on point goals. After independent
+validation, a controller result would qualify one component of the classical
+baseline; it would not establish the Nav2--DRL ranking.
+
+Three evaluations connect these contributions. First, freeze the revised
+controller profiles and run a new comparison with complete input and trial
+records. Second, test the selected configuration with its planner, recording
+the enabled replanning and recovery policy. Third, compare that frozen system
+and the learned policies on common cases, geometry, command limits, deadlines,
+contact checks and independent endpoint measurements. Historical tuning
+records can be audited separately.
+
+Nav2's access to a map and localization differs from a policy's local scans
+and relative-goal features; these information conditions must be disclosed.
+The common experiment also needs comparable execution constraints and
+consistent final-command ownership. Differences in safety or command
+processing must be documented, with interventions logged. The planner
+archive, historical controller studies and shared pilots use different
+resolutions, limits and acceptance rules. Their success fractions cannot be
+pooled; a common-task benchmark must supply the comparative result.

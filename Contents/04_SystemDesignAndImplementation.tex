@@ -65,7 +65,9 @@ Evaluator & Scenario and measurements $\to$ outcome/metrics & Attempt validity, 
 \end{tabularx}
 \end{table}
 
-The numerical source and current ROS source are different evidence groups. Model dimensions below are checked from retained archives; runtime behavior below is derived from current source. Neither source inspection nor a diagram requalifies an earlier motion experiment.
+\begin{samepage}
+The numerical source and current ROS source are different evidence groups. Model dimensions below are checked from retained archives; runtime behavior below is derived from current source. Neither source inspection nor a diagram requalifies an earlier motion experiment.\par
+\end{samepage}
 
 
 \subsection{Robot Description}
@@ -120,6 +122,21 @@ A discrete menu of velocity pairs would simplify action enumeration and some pol
 A direct inference-to-drive bridge has fewer interfaces but couples command continuity to worker health. The selected architecture gives the supervisor sole ownership of the final ROS command and places a separate command lease at the simulator. This allows a handled invalid prediction to produce a zero candidate and permits an independent stop after a silent worker failure. It also adds discovery, freshness and scheduling dependencies. The stationary and scheduled-stop observations in Section~\ref{sec:stationary-scheduled-results} test parts of this design. Loaded pivot characterization and moving bridge-fault qualification remain separate requirements.
 
 
+
+\subsubsection{Classical Navigation Decisions}
+\label{sec:navigation-design-decisions}
+The navigation branch provides an inspectable comparison of map-based planning and local feedback control. The following rationale distinguishes an implemented setting from a decision supported by measurements. It also separates functional roles that must cooperate, rather than treating every pair of components as competing alternatives.
+
+\paragraph{Mapping, localization and obstacle representation.}
+AMCL serves the known-map controller trials, where a supplied map and continuous pose estimation are required. The separate planner-only archive instead uses a fixed localization transform. SLAM supports map construction or refinement when the map is not already fixed. This is a choice of operating mode, not a claim that one method is universally more accurate. A polygonal footprint represents robot geometry; padding enlarges that geometry conservatively; inflation assigns a distance-dependent cost around obstacles. Their purposes are complementary. The configured values are traceable, but their optimality would require a geometry and parameter sensitivity study~\cite{khang_source,khang_amcl,khang_slam,khang_costmap,khang_inflation}.
+
+\paragraph{Global planner.}
+The archived NavFn comparison supports A* as a candidate for efficient route construction on the tested maps, while retaining Dijkstra as the reference. Section~\ref{sec:nav-results} quantifies the timing, search-effort and geometric trade-offs. This conclusion explains the use of an A* reference path in the controller protocol; it does not assert a universal shortest-path or motion-performance advantage. The launch default \texttt{GridBased} still selects Dijkstra, whereas the controller runner explicitly requests \texttt{AStar}. These are separate invocation choices, not two descriptions of the same experiment~\cite{khang_source,khang_gpl_archive,khang_local_protocol}.
+
+\paragraph{Local controller and command processing.}
+RPP provides geometric path tracking with speed regulation, DWB evaluates sampled motions with configurable critics, and MPPI updates a predicted control sequence. These mechanisms motivate comparisons of completion, endpoint error, tracking, oscillation, smoothness and computation. DWB's default position in the launch file is an implementation fact; it does not establish that DWB has the strongest measured performance. The tuning note reports development decisions for earlier configurations; its raw trial folders are unavailable. Revision \texttt{818ec3e} now records DWB and RPP V2 settings consistently with that account. Auditing historical records may clarify development decisions, while a fresh comparison can proceed independently on the frozen revised profiles using the protocol in Section~\ref{sec:nav-controller-selection}~\cite{khang_rpp,khang_dwb,khang_mppi,khang_tuning_note,khang_source}.
+
+Velocity smoothing constrains changes in commands, and collision monitoring can intervene in their execution. They remain downstream of whichever controller is selected. The final applied command and measured robot motion must both be retained: a bounded output command does not by itself establish bounded physical speed or successful stopping~\cite{khang_smoother,khang_collision,khang_local_protocol}.
 
 \subsection{Numerical Environment Architecture and Episode State}
 \label{sec:environment}
@@ -287,7 +304,7 @@ PPO's ratio-clipped objective and advantage estimator operate on the recent beha
 
 \subsection{Training Configuration, Callbacks and Checkpoint Lifecycle}
 \label{sec:training}
-The entrypoint reads environment and algorithm YAML, then applies command-line overrides [T1]. Extended runs requested 200,000 transitions even though the embedded base YAML retains a smaller default total. The command and executed count establish the budget. All six receipts record CPU execution and one Torch thread.
+Training uses versioned environment and algorithm configurations [T1]. Each extended run requested 200,000 environment transitions and used one CPU thread for PyTorch. Table~\ref{tab:training} reports the actual budgets and training settings.
 
 \begin{longtable}{@{}p{.40\linewidth}p{.24\linewidth}p{.24\linewidth}@{}}
 \caption{Extended-run configuration reconciled across six receipts and checkpoint metadata. N/A denotes an absent mechanism.}\label{tab:training}\\
@@ -322,7 +339,7 @@ Periodic save cadence & 50,000 transitions & 50,000 transitions\\
 \bottomrule
 \end{longtable}
 
-The table identifies explicit settings. The optimizer row is a separate provenance conclusion: the retained entrypoint supplies no override, the accompanying preserved SB3 2.9.2 policy source selects Adam, and saved optimizer states contain its first/second moments. It is not an inference from a current online default. Unlisted optimizer details are not silently filled.
+Adam was confirmed from the archived Stable-Baselines3 2.9.2 source and optimizer states. Unrecorded settings are not inferred.
 
 \paragraph{Vectorization and reproducibility.}
 \texttt{make\_vec\_env} wraps environments with Monitor and DummyVecEnv. Eight PPO copies are stepped sequentially in one process. Algorithm seeding and environment seed assignment occur before learning. The validation environment cycles through 30 fixed cases, ten per category. Callback frequencies are divided by the environment count so the global cadence remains 10,000 transitions for validation and 50,000 for saving. PPO finishes complete rollouts, explaining its 704-transition overshoot.
@@ -330,24 +347,11 @@ The table identifies explicit settings. The optimizer row is a separate provenan
 \paragraph{Selection and outputs.}
 EvalCallback performs deterministic validation and saves \texttt{best\_model.zip} when mean validation reward improves. It does not select on final test success. The script separately writes \texttt{final\_model.zip} at the end of the budget. The main retained cohort uses final models; best-validation selection and the later short-budget search are separate experiments.
 
-\begin{table}[htbp]\centering\small
-\caption{Training output lifecycle and use.}
-\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
-Artifact & Contents / creation & Research use\\\midrule
-Run receipt & Command, seed, versions, configurations, requested/executed steps; final status & Identify run and overrides\\
-Episode CSV & Completed episode, global transition, return, outcome, category & Learning curves; asynchronous episode endpoints\\
-Monitor / progress & Per-copy episodes; optimizer diagnostics and TensorBoard & Training monitoring\\
-Validation archive & Periodic returns, lengths and success on fixed pool & Development curves and selection\\
-Best / final ZIP & Validation-selected / budget-end weights & Distinct policy identities\\
-Periodic checkpoints & Scheduled intermediate saves & Recovery and budget analysis\\\bottomrule
-\end{tabularx}
-\end{table}
-
-After training, the script reloads the final checkpoint and compares deterministic actions on 64 probe observations against the in-memory model. Retained receipts report zero difference. No new inference test is reported here. Current SHA-256 hashes identify archived bytes; historical evaluation CSVs lack contemporaneous hashes, so byte identity at the original test time remains a provenance limit. A policy ZIP alone also does not recreate SAC's original replay contents.
+Training logs record episode outcomes and returns; periodic validation and checkpoint archives document model selection and learning progress. Reloaded final checkpoints reproduced deterministic actions on 64 probe observations. Historical test CSVs lack contemporaneous checkpoint hashes, limiting verification of original evaluation-time byte identity. Exact SAC training continuation also requires replay and optimizer state.
 
 \subsection{ROS Observation Adapter and Frozen Inference}
 \label{sec:adapter}
-The online worker runs separately from the final-command supervisor [R1--R4]. It reads checkpoint bytes, verifies the expected hash, loads those same bytes on CPU, and checks observation/action spaces. Deterministic inference uses no parameter updates. Hash verification establishes artifact identity, not the safety of arbitrary third-party serialization.
+The online worker verifies the selected checkpoint and its observation/action spaces before deterministic CPU inference [R1--R4]. Policy parameters remain fixed; the independent supervisor controls final command publication.
 
 \begin{figure}[htbp]\centering
 \setstretch{1.0}\input{Images/Chapter4/policy_inference_workflow}
@@ -372,13 +376,10 @@ The worker publishes \texttt{TwistStamped} on \texttt{/cmd\_vel\_policy}, with b
 \label{sec:safety}
 The supervisor receives policy candidates and owns the final ROS topic \nolinkurl{/cmd_vel}. The bridge forwards it to Gazebo \nolinkurl{/model/robot_aplus/cmd_vel}. The native watchdog admits commands onto \nolinkurl{/model/robot_aplus/guarded_cmd_vel}, which DiffDrive consumes [R4,R5]. The controller therefore does not directly consume the unguarded model topic.
 
-\paragraph{Ownership checks at two levels.}
-The verification runner validates expected publisher GID, supervisor process/start time and boot identity, node metadata and a 100 ms stable discovery interval. The supervisor's continuous route check is narrower: publisher counts for final and candidate topics. It would be inaccurate to attribute the runner's complete identity verification to that node. Controlled experiments rely on both layers; deployment outside that runner needs equivalent preflight checks.
+\paragraph{Authorization and command ownership.}
+Before motion, the verification runner checks publisher and runtime identity, valid feedback and the independent abort path. During operation, the supervisor checks publisher counts on the candidate and final-command routes. These checks are complementary: runtime publisher counts alone do not authenticate the complete route.
 
-\paragraph{Explicit arm sequence.}
-The runner establishes unique ownership, valid feedback and independent abort before requesting arm. The ROS arm service clears candidates and publishes zero, then checks readiness. A successful request creates a session bound to clock epoch and watchdog process/start/boot/epoch identity but still waits for the native lease. A separate native arm request must be acknowledged by a fresh matching leased status with zero wheel targets. The supervisor clears candidates again and establishes a new boundary. Only subsequent candidates and post-arm fresh sensors can produce nonzero output.
-
-A watchdog status includes its source monotonic stamp. A message arriving now but generated more than 300 ms ago cannot authorize movement. Endpoint discovery counts alone cannot supply readiness.
+Arming requires explicit supervisor and native-watchdog acknowledgement. The supervisor clears earlier candidates and publishes zero; a fresh matching native lease and zero wheel targets establish the new session boundary. Only subsequent candidates with fresh feedback may produce nonzero output. Watchdog status older than 300~ms cannot authorize motion.
 
 \begin{figure}[H]\centering
 \setstretch{1.0}\begin{tikzpicture}[
@@ -410,14 +411,14 @@ A watchdog status includes its source monotonic stamp. A message arriving now bu
 \end{figure}
 
 \paragraph{Stop-only versus disarm behavior.}
-Clock/routing/downstream, timer-overrun and localization faults disarm. Ordinary missing/stale sensing, invalid observations, clearance guards and missing/stale/invalid candidates can zero output while retaining core arm authorization. Fresh valid feedback and a candidate newer than the recovery boundary may resume forwarding within that session. Thus not every zero output requires explicit re-arm. Explicit re-arm follows actual disarm/session invalidation. The supervisor's E-stop service can latch from any state; its latch is process-local and a supervisor restart clears only that local state. The native plugin latch is independent, so restarting the supervisor does not by itself clear the watchdog's latched reason. In the inspected plugin, reset increments the native epoch and latches a reset reason; the recorded recovery procedure reinitializes or replaces the model/plugin and performs a fresh handshake.
+Clock, routing, downstream, timer-overrun and localization faults disarm the session. Missing or invalid sensing and candidates, or a clearance intervention, may instead produce zero output without disarming. Resumption within that session requires fresh valid feedback and a candidate newer than the recovery boundary. After disarm, explicit reauthorization is required. Native emergency-stop and reset latches are independent of the supervisor process; restarting the supervisor cannot clear them. The tested recovery procedure reinitializes or replaces the model/watchdog and repeats the arm handshake.
 
 \paragraph{Native fallback and independent abort.}
 The plugin checks prior expiry before accepting a new command, so a late command cannot revive an expired lease. A valid receive refreshes its steady-clock lease; expiry at 300 ms latches zero. Its update runs after DiffDrive and can overwrite wheel-command components. It also guards reset, pause, invalid commands and mode-specific time/displacement boundaries.
 
 The external abort helper uses a same-boot monotonic heartbeat (configured 250 ms), wall deadline or explicit trigger and calls the native E-stop service directly, independently of policy inference and the ROS command bridge. A service acknowledgement proves latch processing, not that velocity is already zero. Ground-truth and odometry stopping measurements remain necessary. A plugin inside a blocked Gazebo server also cannot guarantee execution while the entire server is stalled; its update-gap logic detects the gap when execution resumes.
 
-The 0.85 s observed-stop limit is unchanged. Native reset latches state; tested lifecycle recovery replaces/reinitializes the model/watchdog and repeats the handshake, rather than treating another arm request as an unconditional safety reset.
+The observed-stop limit is 0.85~s. Measured physical stopping, rather than command or service acknowledgement alone, determines whether this requirement is met.
 
 \subsection{Measurement Interfaces, Team Boundaries and Design Implications}
 \label{sec:measurement}

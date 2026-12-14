@@ -1,7 +1,7 @@
 % Residual whole-system interfaces and launch selection.
 % Geometry, sensing, localization algorithms, and costmaps are now
 % integrated immediately after their corresponding theory topics.
-\subsection{ROS 2 Interfaces, Timing, and Lifecycle}
+\subsection{ROS 2 Interfaces and Runtime Configuration}
 \label{khang:ros-contract}
 \label{khang:mapping-foundations-costmaps}
 
@@ -48,15 +48,6 @@ and transient-local durability can retain samples for later
 subscribers~\cite{khang_ros_qos}. These policies distinguish a
 communication mismatch from dropped samples or delayed processing.
 
-The navigation launch defaults to \code{use_sim_time=true}; the
-simulation launch also enables simulated time for the bridge and robot
-state publisher.
-\sourcecite{khang_project_13,khang_project_22}{\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{91}{101}\srcfile{src/robot_aplus_simulation/launch/simulation.launch.py}{32}{49}}
-ROS time then follows \code{/clock}~\cite{khang_ros_time}.
-Scan timestamps and TF must refer to compatible times, as required by
-the coordinate composition in Section~\ref{khang:frames}.
-Increasing a transform wait duration does not make a scan more recent.
-
 Managed nodes separate configuration from activation through the
 principal lifecycle sequence
 \code{Unconfigured} $\rightarrow$ \code{Inactive} $\rightarrow$
@@ -66,13 +57,6 @@ The launch requests automatic transitions with \code{autostart=true}.
 The active lifecycle state and available input data determine readiness,
 rather than process existence alone.
 
-\subsection{AMCL and SLAM Mode Selection}
-\label{khang:localization-modes}
-
-With \code{slam=false} and \code{use_localization=true}, the launch
-starts the map server and AMCL for localization on an existing map.
-With \code{slam=true}, it starts SLAM Toolbox and disables bringup
-localization so that AMCL does not also publish the global correction.
-With localization disabled, appropriate map and TF information must be
-provided externally.
-\sourcecite{khang_project_13}{\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{103}{114}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{162}{187}}
+\paragraph{Effective controller configuration.}
+The common \code{nav2_params.yaml} provides server, localization and costmap settings. The launch then inserts the selected \code{dwb.yaml}, \code{rpp.yaml} or \code{mppi.yaml} profile under \code{controller_server.ros__parameters.FollowPath}, and applies launch overrides.\sourcecite{khang_project_13}{\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{34}{50}}
+The effective plugin and limits therefore depend on both the common file and the chosen profile. Experiment archives should retain those inputs and the parameters read back from the active nodes. A declared YAML group alone does not establish that a feature was invoked; for example, a Smoother Server changes a path only if the task actually requests path smoothing.

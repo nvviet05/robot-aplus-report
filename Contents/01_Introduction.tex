@@ -27,7 +27,7 @@ Develop and evaluate a simulated indoor navigation system that supports learned 
 \item Train and evaluate PPO and SAC across multiple training seeds and environment categories.
 \item Analyze learning curves, outcome distributions and recorded trajectories to characterize strengths and failure cases.
 \item Integrate frozen policies with ROS~2 and Gazebo, accounting for sensing, footprint, motion and timing differences.
-\item Establish a reproducible Nav2 comparison protocol and identify the evidence still required for a complete simulated-system assessment.
+\item Establish an interpretable Nav2 baseline by auditing global-planner results, specifying an independent local-controller comparison, and identifying the additional evidence required for a common comparison with PPO and SAC.
 \end{enumerate}
 
 \subsection{Research Questions}
@@ -51,11 +51,13 @@ The work concerns simulated static indoor point-goal navigation. The completed n
 \subsection{Contributions and Deliverables}
 The project provides a compact navigation environment and a reproducible PPO/SAC evaluation across three layout categories. It contributes an analysis of learning progress, seed variation and the collision--timeout trade-off in narrow passages. A shared eleven-dimensional interface carries the learned policy into a ROS~2/Gazebo implementation with explicit preprocessing and supervised motion. The integration experiments identify concrete limits of simulation transfer and establish the remaining conditions for a meaningful common navigation comparison.
 
+The navigation contribution connects the robot model, localization, costmaps, path planning and motion control to an archived NavFn comparison. Its audited test set contains 28 worlds and 280 start--goal pairs. That evidence supports a conditional planner choice. The controller tuning observations concern earlier configurations; selecting a revised controller and completing the common Nav2--DRL comparison require new, source-matched motion benchmarks. The report therefore treats classical-baseline qualification as an engineering deliverable in support of RQ4, rather than inferring it from the availability of controller plugins~\cite{khang_gpl_archive,khang_local_protocol}.
+
 These contributions include negative findings. Numerical goal reaching does not guarantee passage through narrow geometry, and valid policy inference does not guarantee a complete deployed episode. Both observations shape the experimental design and the proposed next steps.
 
 \subsection{Team Responsibilities}
 The project context assigns Tong Huu Dat (2352244, CO4041) primarily to robot modelling, hardware and Gazebo; Nguyen Khac Thai Khang (2352481, CO4041) primarily to ROS 2 and integration; and Nguyen Van Viet (2353316, CO4029) primarily to AI and DRL. The robot model, ROS integration and learned policies meet at the simulated command and measurement interfaces. We share the design and interpretation of the comparative evaluation.
 
 \subsection{Organization of the Report}
-Chapter~2 introduces navigation and reinforcement-learning concepts. Chapter~3 formulates the task and design choices, and Chapter~4 explains the implementation. Chapter~5 defines the experiments and metrics. Chapter~6 develops the numerical findings before discussing transfer and integration results. Chapter~7 answers the research questions and outlines further work. Appendices summarize evidence coverage and the release assessment.
+Chapter~2 introduces navigation and reinforcement-learning concepts. Chapter~3 formulates the task and design choices, and Chapter~4 explains the implementation. Chapter~5 defines the experiments and metrics. Chapter~6 develops the numerical findings before discussing transfer, the independent NavFn benchmark and the remaining controller evidence. Chapter~7 answers the research questions and outlines further work. Appendices summarize evidence coverage and the release assessment.
 

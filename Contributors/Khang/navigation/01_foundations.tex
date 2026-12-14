@@ -1,4 +1,4 @@
-\section{Foundations of Mobile Robot Motion and Localization}
+\section{Robot Motion, Sensing and State Estimation}
 \label{khang:foundations}
 
 \subsection{Pose, Path, Trajectory, and the Navigation Objective}
@@ -650,6 +650,10 @@ initial-pose parameters used when \code{set_initial_pose} is enabled.
 \sourcecite{khang_project_13}{\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{126}{145}}
 This initialization must represent the intended robot/map relationship.
 
+\paragraph{Engineering interpretation and evidence.}
+The small motion-noise coefficients express confidence in the simulated odometry; they should be refitted using encoder, wheel-calibration and slip measurements before hardware use. The new tuning note reports changes to these coefficients, the scan-update thresholds and the input-map resolution. It attributes the smaller thresholds to obtaining localization updates during small final-approach motions. These explanations document the tuning intent, while the linked trial logs are still required to verify the reported accuracy improvements.\cite{khang_tuning_note}
+A localization benchmark should compare timestamp-matched estimated and reference poses on the same routes, state the map resolution and initial uncertainty, and include both straight motion and turning. Changing the map also affects planning, so a controller improvement cannot automatically be assigned to AMCL alone.
+
 \subsection{Simultaneous Localization and Mapping (SLAM)}
 \label{khang:slam-theory}
 
@@ -780,10 +784,8 @@ requires \code{map_start_pose} or \code{map_start_at_dock} when loading
 a graph.
 \sourcecite{khang_project_14}{\srcfile{src/robot_aplus_navigation/launch/slam.launch.py}{16}{35}}
 
-Localization against an existing map and simultaneous mapping solve
-different estimation problems. In the first, the map is a reference;
-in the second, its geometry is also being estimated. Both produce the
-pose information needed to place sensor observations and evaluate
-candidate robot motions. The next chapter develops the occupancy and
-cost representations that connect these estimates to path planning and
-collision checking.
+\paragraph{Validation required for mapping claims.}
+The configured solver, update intervals and loop-closure switch establish an implemented mapping mode; they do not measure its accuracy. Claims about map quality, drift reduction or successful loop closure require a trajectory and map benchmark with an independent reference, documented revisits and retained graph/scan data. No such SLAM accuracy result is inferred from the global-planner path comparison. This keeps the mapping capability separate from the evidence used to select a planner.
+
+The next chapter explains how occupancy and navigation costs connect the
+state estimate to route planning and collision checks.

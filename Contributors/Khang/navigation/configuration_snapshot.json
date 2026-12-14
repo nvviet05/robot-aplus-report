@@ -1,7 +1,7 @@
 {
   "source_repository": "Thai-Khang-CE/Autonomous-Robot-Aplus",
   "source_branch": "khangn/dev/navigation",
-  "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+  "source_commit": "818ec3e6009e70f818bb26c59a527a43a506121b",
   "reference_nav2_commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
   "comparison_date": "2026-12-14",
   "footprint": [
@@ -543,6 +543,7 @@
         "PathDist",
         "GoalDist"
       ],
+      "Oscillation.oscillation_reset_angle": 0.8,
       "BaseObstacle.scale": 0.02,
       "ObstacleFootprint.scale": 0.01,
       "PathAlign.scale": 32.0,
@@ -560,8 +561,8 @@
       "desired_linear_vel": 0.25,
       "lookahead_dist": 0.6,
       "use_rotate_to_heading": true,
-      "stateful": false,
-      "rotate_to_heading_angular_vel": 0.22,
+      "stateful": true,
+      "rotate_to_heading_angular_vel": 0.3,
       "max_angular_accel": 0.8,
       "use_collision_detection": true,
       "use_cost_regulated_linear_velocity_scaling": true,
@@ -675,9 +676,9 @@
   },
   "source_files_sha256": {
     "src/robot_aplus_navigation/config/nav2_params.yaml": "8c2d37f4eb01372eb184d28ecf49962eac7a2ad3d48996aad52f945bb50f4c69",
-    "src/robot_aplus_navigation/config/controllers/dwb.yaml": "5424c646f63a1af2dd68e2871f730bc0fcffca5b1140ba46046ac1490a178b32",
+    "src/robot_aplus_navigation/config/controllers/dwb.yaml": "d2e1f3a8532014d66af0f7e661b65228cd294af4cdeae5bd5a5f539b83fa4401",
     "src/robot_aplus_navigation/config/controllers/mppi.yaml": "6537d253b83e33262a1c5ef552300e434aeb3ff06fccf69b8d2b0aa216153ede",
-    "src/robot_aplus_navigation/config/controllers/rpp.yaml": "8b825ad65dd66698bd65131a4b027ffd3a9647f371eb43771a66207e03eff2cf",
+    "src/robot_aplus_navigation/config/controllers/rpp.yaml": "a64509a4d5792ab704e8468a4693ee1531add4980d088005c143e8e6ceb4cb07",
     "src/robot_aplus_navigation/config/slam.yaml": "4602f1a0695e2be3a1abb429cfd2a68c56adf2add629bf30a7b739039f8017e3",
     "src/robot_aplus_navigation/launch/navigation.launch.py": "d2ee460ae7651d7c3f4209c76fc48ceeef1b9be690478d1acd518312d7e66e89",
     "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro": "7eebd898207508e1ca5d0693b75e5794a3b1e1dee52e32bf903dc559f8ec6b0d",
@@ -685,5 +686,11 @@
     "Evaluation_GPL/metrics/baseline/summary.csv": "7b8dad5720fe9b9f4a98c5e0a6876637c651f8d1572a9dcb2e1109792b686009",
     "Evaluation_GPL/metrics/expanded_nodes/summary.csv": "f02bd870199ebf154027c8593475424b3f048ff922008ae0287d47e42dce53f8"
   },
-  "evidence_class": "source configuration and archived measurements; no new ROS/Gazebo runs"
+  "evidence_class": "source configuration and archived measurements; no new ROS/Gazebo runs",
+  "previous_inspected_commit": "d3531e80410877948c0078760130ee3059f519d6",
+  "inspection_history": [
+    "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+    "d3531e80410877948c0078760130ee3059f519d6",
+    "818ec3e6009e70f818bb26c59a527a43a506121b"
+  ]
 }

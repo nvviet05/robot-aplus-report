@@ -2,6 +2,21 @@
 % Insert inside the parent project's thebibliography environment.
 % Access date: 2026-12-14. Some Jazzy documentation/source receives backports.
 
+\bibitem{khang_tuning_note}
+Robot Aplus Team, \emph{Local-controller tuning decisions and benchmark
+trade-offs}, December 14, 2026, source revision \texttt{818ec3e}.
+The linked local raw-trial directories were unavailable for this report's audit.
+\url{https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/818ec3e6009e70f818bb26c59a527a43a506121b/LOCAL_CONTROLLER_TUNING.md}.
+
+\bibitem{khang_world_audit}
+\emph{World-input verification for the Robot Aplus navigation report},
+December 14, 2026. Offline byte, geometry and split audit of the supplied
+\texttt{worlds.zip} and the pinned \texttt{Evaluation\_GPL} archive.
+Reproducible checks and per-file results: \code{audit_worlds.py} and
+\code{worlds_audit.json} in this report's navigation source directory.
+Original corpus manifest:
+\url{https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/818ec3e6009e70f818bb26c59a527a43a506121b/Evaluation_GPL/worlds.csv}.
+
 \bibitem{khang_autonomy}
 D. Gammelli, J. Lorenzetti, K. Luo, G. Zardini and M. Pavone,
 \emph{Principles of Robot Autonomy}, preprint,
@@ -154,11 +169,13 @@ functions \texttt{startNewIteration} and plugin initialization, accessed Decembe
 ROS Navigation, \emph{Navigation2 DWB critic evaluation}, Jazzy source
 at commit \texttt{362ed55e}: \texttt{DWBLocalPlanner::scoreTrajectory},
 \texttt{BaseObstacleCritic}, \texttt{ObstacleFootprintCritic} and
-\texttt{MapGridCritic::getScale}, accessed December 14, 2026.
+\texttt{MapGridCritic::getScale}; official Jazzy \emph{OscillationCritic}
+parameter guide, accessed December 14, 2026.
 \url{https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_core/src/dwb_local_planner.cpp};
 \url{https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_critics/src/base_obstacle.cpp};
 \url{https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_critics/src/obstacle_footprint.cpp};
-\url{https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_critics/include/dwb_critics/map_grid.hpp}.
+\url{https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_critics/include/dwb_critics/map_grid.hpp};
+\url{https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/controller_plugins/dwb_controller/trajectory_critics/oscillation/}.
 
 \bibitem{khang_rpp_impl}
 Open Navigation, ``Regulated Pure Pursuit'',
@@ -240,5 +257,5 @@ ROS 2 Design, \emph{Managed nodes}, accessed December 14, 2026.
 \url{https://design.ros2.org/articles/node_lifecycle.html}.
 \bibitem{khang_source}
 Robot Aplus Team, \emph{Autonomous-Robot-Aplus: navigation source and archived planner evidence},
-branch \texttt{khangn/dev/navigation}, commit \texttt{ddce1b0}, inspected December 14, 2026.
-\url{https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/tree/ddce1b0ed8390a645def5406ff3a14fa1de36df5}.
+branch \texttt{khangn/dev/navigation}, commit \texttt{818ec3e}, inspected December 14, 2026.
+\url{https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/tree/818ec3e6009e70f818bb26c59a527a43a506121b}.

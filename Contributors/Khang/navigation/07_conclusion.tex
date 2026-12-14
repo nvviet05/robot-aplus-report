@@ -1,11 +1,65 @@
-\section{Conclusions}
+\section{Conclusions and Further Validation}
 \label{khang:conclusion}
-Robot Aplus navigation can be understood as a layered feedback system. The opening architecture chapter establishes how the robot model, state estimation, environment representation, global planning, local control, and command-processing stages cooperate. Behavior Trees coordinate planning and path following with replanning and recovery, making the relationship between individual algorithms and the complete navigation task explicit.
+\subsection{Answers to the Navigation Objectives}
+The first objective was to connect the robot model and navigation assumptions
+to an inspectable implementation. The report establishes those connections
+from differential-drive motion and frame ownership through AMCL/SLAM,
+footprint-aware costmaps and the controller--smoother--monitor command chain.
+The parameter mappings explain what each declaration controls and where
+runtime evidence is still required. This satisfies the specification part of
+NAV-1 and NAV-4; it does not establish localization accuracy or measured
+stopping performance by itself.
 
-The estimation layer has two complementary operating modes. AMCL localizes the robot against an existing map by predicting candidate poses from odometry, weighting them using laser observations, and resampling the resulting belief. SLAM estimates poses and environmental structure together, using scan matching and loop-closure constraints to improve their geometric consistency. Both depend on correctly defined coordinate frames and on a clear distinction between estimated motion and independent evaluation references.
+The second objective was to interpret the global-planner comparison as a
+design decision. The archived 28-world test set provides 280 held-out routes,
+with 8,400 valid measured requests per planner. A* has lower route-median
+planning time on 246 routes and lower distinct-cell counts on all routes in
+the separate instrumented experiment. The median within-route reductions are
+31.68\% and 67.72\%, respectively. Path-length and centerline-clearance
+summaries remain similar in aggregate but differ by environment.
+These results support A* as a provisional reference planner for the recorded
+task, with Dijkstra retained as a reference comparison. They do not prove
+superior arrival time, physical clearance or collision avoidance.
 
-The relationships between the layers determine how parameters should be selected and interpreted. The footprint must reflect the body and wheel geometry. Inflation introduces a graded obstacle penalty. Planner tolerance differs from goal-checker tolerance, a control period differs from a prediction horizon, and the smoother's \code{OPEN_LOOP} setting concerns its own local feedback mechanism. These distinctions prevent system-level capabilities from being inferred solely from a plugin name or an isolated YAML value.
+The third objective was to make controller selection defensible. RPP, DWB
+and MPPI must be compared as frozen configurations using independent
+ground-truth arrival, collision, settling, tracking and execution criteria.
+The historical tuning account reports promising MPPI V1 results and
+trade-offs in earlier DWB and RPP revisions. These results do not establish
+the performance of the revised profiles. A new comparison with frozen
+configurations and complete trial records is required before selecting the
+current baseline. Historical results remain attributed observations unless
+their original records are independently audited.
 
-Dijkstra and A* establish the foundations of optimal search under a specified graph cost model, while NavFn introduces particular potential-propagation and path-extraction procedures. DWB, RPP and MPPI approach local control through different mechanisms: scoring candidate rollouts, regulating geometric path tracking, and updating a control sequence through weighted samples.
+\subsection{Next Evaluation and Expected Deliverables}
+\label{khang:next-evaluation}
+The next evaluation should freeze the revised controller configurations,
+maps, reference paths, case and seed roster, execution chain and acceptance
+rules before collecting new trials. Each trial should retain its outcome,
+pose/contact/command traces, runtime measurements and effective parameter
+snapshot. The deliverable is a reproducible comparison that accounts for
+failures, exclusions and retries.
 
-Source inspection confirms that Khang's branch selects DWB by default, offers MPPI and RPP alternatives, and supports both static-map localization and SLAM. The original global-planner path overlays, processing regions and statistical figures provide evidence about path computation within their recorded conditions. They connect the search principles to the project's existing measurements without substituting synthetic comparison plots. Motion performance and controller ranking remain questions for the dedicated execution protocol. Together, the theoretical derivations and configuration traceability developed in this report connect design decisions, reproducible implementation choices and the experimental component of the thesis.
+Earlier archives may be recovered separately to verify historical V1/V2
+results; their recovery is not a prerequisite for collecting new evidence.
+Controller qualification requires the new comparison, including cases not
+used to choose the revised parameters. Completion and contact outcomes should
+be assessed alongside strict final pose, tracking error, smoothness,
+oscillation and loop timing.
+The proposed 4,200-trial campaign is one documented design; it is not presented
+as completed. A reduced design must state its case coverage, repeats and
+precision limits before results are interpreted.
+
+Finally, the selected and frozen Nav2 configuration should enter the shared
+point-goal evaluation with the common robot, environments, limits, acceptance
+rules and independent measurements. Fixed-path controller qualification and
+end-to-end navigation answer different questions, so replanning and recovery
+must be declared in the latter. The shared report maintains the team's phase
+plan and responsibilities; this contribution supplies the navigation evidence
+dependencies and required outputs without inventing an additional schedule.
+
+Dynamic-obstacle response, localization degradation, map-resolution changes
+and physical stopping behavior each require dedicated execution benchmarks
+before conclusions extend beyond the archived static planning task.
+These limits identify what must be measured to turn the specified subsystem
+into a qualified classical baseline for Robot Aplus.

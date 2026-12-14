@@ -8,11 +8,13 @@ The extended numerical study compares final PPO and SAC policies under the share
 \renewcommand{\arraystretch}{1.13}
 \caption{Experimental cohorts and their evidence status in this report.}
 \label{tab:experiment-cohorts}
-\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}p{.24\linewidth}X@{}}\toprule
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}>{\raggedright\arraybackslash}p{.24\linewidth}>{\raggedright\arraybackslash}X@{}}\toprule
 Cohort & Status & Role and evidence boundary\\\midrule
 Extended numerical study & Completed & Three training seeds per learned method on the shared 150-case test cohort; each baseline has one retained evaluation.\\
 Week 10 configuration study & Completed as a separate short-budget study & Screening, selection and matched-seed confirmation use a different cohort and are not pooled with the extended runs.\\
 Gazebo transfer and qualification & Partial and profile-specific & Historical policy pilots and safety receipts answer distinct integration questions; they do not form a common benchmark population.\\
+NavFn planner comparison & Archived and audited & 28 retained worlds, 280 routes; path computation with fixed localization and separate timing/counting campaigns.\\
+Stored-path controller studies & Historical account; revised-profile benchmark pending & Reported subsets concern earlier configurations. Linked raw records are unavailable, and revised profiles require a new benchmark.\\
 Prospective Gazebo PPO/SAC review & Design only & Two methods on 299 held-out start--goal pairs, yielding 598 planned entries. The earlier three-method proposal had 897 entries.\\
 \bottomrule\end{tabularx}
 \end{table}
@@ -72,6 +74,73 @@ Gazebo evaluation uses deterministic CPU inference from the existing final seed-
 \subsubsection{Nav2 Classical Navigation Baseline}
 MPPI/NavFn is the recorded incumbent in the earlier common point-goal design. The completed shared open validation pilot used RPP/NavFn. A future task-level comparison would fix the map, localization, footprint, planner, controller and supervisor settings before execution. The independent stored-route controller protocol compares DWB, MPPI and RPP under its own endpoint rules.
 
+\subsection{Independent Navigation Benchmarks}
+\label{sec:nav-benchmark-methods}
+The planner archive and local-controller protocol address different levels of the stack. Table~\ref{tab:navigation-environments} describes their source geometry. The uploaded world archive contains several scenario versions; the global study identifies \texttt{navigation\_scenarios\_unique\_v3}. All 39 SDF, map-YAML and PGM triplets in that version match the stored global-study inputs byte for byte. The 39 declared layouts contain 37 unique SDF/PGM pairs. Indoor test layouts 01 and 06 duplicate validation layouts 01 and 00 respectively, and are excluded from the primary planner cohort~\cite{khang_gpl_archive,khang_gpl_worlds}.
+
+\begin{table}[H]
+\centering\small
+\caption{Static environments in the independent navigation dataset.}
+\label{tab:navigation-environments}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.13\linewidth}>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+Family & Geometry and navigation demand & Worlds & Routes\\
+\midrule
+Open & Four boundary walls and one interior box; route construction in mostly unobstructed space. & 10 & 100\\
+Indoor & Partitions, furniture and static boxes; doorways and changes of route direction. & 8 & 80\\
+Narrow & Two divided barriers at $x=\pm1.7$~m, each with a $0.9$~m opening; constrained passage and turning. & 10 & 100\\
+\midrule
+Retained test & Nine validation layouts and two overlapping test-labelled layouts excluded. & 28 & 280\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The represented map rectangle is $10\times8$~m with origin $(-5,-4)$~m; the interior between wall faces is $9.8\times7.8$~m. The global-planner maps have $100\times80$ cells at $0.10$~m/cell. Obstacles are static, axis-aligned boxes. In particular, names such as \texttt{crossing\_obstacle} and \texttt{patrol\_obstacle} do not indicate moving actors in these benchmark SDFs. Dynamic-obstacle avoidance is not tested by this dataset. The separate uploaded \texttt{aplus\_indoor\_world.sdf} is not one of the archived global benchmark inputs~\cite{khang_gpl_worlds}.
+
+\subsubsection{Planner Requests, Metrics and Aggregation}
+Each world contributes ten selected start--goal pairs. The robot remains stationary at the origin with a fixed localization transform; an explicit start is supplied to \texttt{ComputePathToPose}. AMCL, local path execution and \texttt{NavigateToPose} are absent. Each planner receives one warm-up request and 30 measured requests per route, with planner order alternated. Three simulation instances share the recorded host~\cite{khang_gpl_archive}.
+
+The baseline campaign measures Nav2-reported planning time, returned path length and a lower bound on path-centerline clearance. For returned waypoints $p_0,\ldots,p_N$, length is $L=\sum_{i=0}^{N-1}\|p_{i+1}-p_i\|$. Clearance is measured from the path centerline; the robot footprint is not subtracted. It cannot establish body clearance during execution. Valid-path counts include every measured request, while paired timing and geometry require equal pre-request grid hashes. Such hashes do not prove that the internal grid remained unchanged throughout processing~\cite{khang_gpl_archive}.
+
+A separate instrumented campaign counts distinct cells passed to the NavFn potential-update routine. Repeated visits count once in that metric and separately in total cell visits; an update call need not lower potential. Its paired comparison requires identical input grids captured inside NavFn. Instrumentation changes workload, so those timings are not substituted for baseline times. Eligible observations are summarized by a median within each route and then a median across routes. Percentage reductions are computed within routes before aggregation; taking a ratio of the two aggregate medians answers a different question~\cite{khang_gpl_archive,khang_gpl_metrics}.
+
+\subsubsection{Controller Trials and Independent Acceptance}
+The controller protocol reconstructs a $0.025$~m navigation map from the same SDF box geometry and preserves the original $0.10$~m map for traceability. A* generates one stored path per route at the navigation-map resolution. DWB, RPP and MPPI then receive that identical path through \texttt{FollowPath}; AMCL supplies their estimated pose and Gazebo model poses provide the measurement reference. Replanning and recovery are disabled to isolate execution. This is a moving-robot experiment and cannot be inferred from the stationary global-planner results~\cite{khang_local_protocol}.
+
+For path length $L$ in metres, the specified simulation-time deadline is $\max(30,12L+10)$~s. A valid success requires successful action status and result code, no non-floor contact, retained floor contact, and settled ground-truth errors no greater than $0.15$~m and $0.15$~rad. The protocol observes one simulated second after the action and checks the last four sampling intervals for translation below $5$~mm and yaw change below $0.01$~rad. The Nav2 checker uses the tighter $0.05$~m and $0.08$~rad tolerances on estimated pose. These are distinct decision and measurement criteria~\cite{khang_local_protocol}.
+
+The source defines a 27-trial pilot and a 4,200-trial main design (280 routes, five repeats and three controllers). The tuning note instead describes historical trials, including a V1 subset of 84 routes per controller and a partially completed V2 comparison. These used earlier configurations. Neither is relabelled as completion of the 4,200-trial design or as qualification of a revised profile. Pre-action initialization failures and retries belong in a separate infrastructure ledger; valid collision, timeout, stuck, pose-error and unsettled outcomes remain in their stated trial denominator~\cite{khang_local_protocol,khang_tuning_note}.
+
+\subsubsection{Criteria for Selecting RPP, DWB or MPPI}
+\label{sec:nav-controller-selection}
+Table~\ref{tab:controller-selection-criteria} defines the questions that the protocol can answer. It supplies measurable criteria rather than an invented weighted score. The implementation and metric definitions are available. The revised configurations require a new benchmark with retained raw trial records before a controller choice can be supported; recovering old records alone cannot supply that evidence. Completion and collision evidence must be considered before optimizing successful-run time or smoothness.
+
+\begin{table}[H]
+\centering\small
+\caption{Evidence required for local-controller selection.}
+\label{tab:controller-selection-criteria}
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}X@{}}
+\toprule
+Criterion & Comparison and interpretation\\
+\midrule
+Completion and contact & Success fraction on all valid trials, with collision, timeout, stuck and infrastructure counts kept visible; report by environment family.\\
+Endpoint and tracking & Settled XY/yaw error, strict $0.05$~m/$0.08$~rad attainment, path-segment RMSE and body clearance. The strict criterion is secondary to the declared benchmark success rule.\\
+Time and path efficiency & Simulation and wall time, travelled/reference length ratio, and time spent turning. Paired motion comparisons use cases on which both configurations succeed.\\
+Stability and smoothness & Stops, angular reversals, oscillation intervals and acceleration/jerk under a stated resampling rule. Faster completion alone does not establish smoother motion.\\
+Computational demand & Controller-process CPU/RSS, missed-cycle warnings, command receipt intervals and real-time factor. Receipt intervals do not isolate the plugin's computation time.\\
+Reproducibility and transfer & Frozen world/path/configuration hashes, attempt ledger, repeats, and performance on routes not used for tuning. Repeated trials in one world are not independent environments.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The runner provides world-clustered bootstrap comparisons for its prescribed repeated-trial design. They require sufficient completed coverage and matched identifiers; they cannot be reconstructed from three aggregate success counts. DWB permits only forward motion in the inspected profile, whereas MPPI permits reverse motion. The comparison therefore evaluates each algorithm together with its configuration, not the algorithm name in isolation~\cite{khang_local_protocol,khang_source}.
+
+\subsubsection{From Controller Qualification to the Nav2--DRL Baseline}
+\label{sec:nav-baseline-qualification}
+First, freeze the revised controller profiles, software versions, world and path identities, and outcome rules, then run a new comparison with complete trial records. This campaign can proceed independently of recovering historical V1/V2/V3 logs. Those older records, if available, can clarify development decisions, but cannot qualify changed configurations. Development and tuning routes must be identified before evaluating the chosen candidate on routes not used for that selection. A route originally labelled held-out ceases to be an independent test for a later configuration if its outcomes were used to tune that configuration. Freeze the resulting planner, controller, localization, footprint and downstream command chain. If the independent study's $0.25$~m/s profile is adapted to the policy runtime's $0.07$~m/s cap or supervisor, requalify that adapted configuration; the earlier ranking need not survive different dynamics and deadlines.
+
+Next, agree and freeze the common point-goal task, independent stopped-goal scorer, robot geometry, start--goal roster and resource conditions. Record whether the full Nav2 system may replan or recover, and report those interventions. Allowing its standard task coordinator evaluates an entire navigation system; direct stored-path following evaluates a different question. Disclose Nav2's map and global-path access alongside the policies' compact observation interface. Only after qualification and protocol freeze can a common held-out experiment answer RQ4. The existing 598-entry PPO/SAC-only review remains separate and does not automatically become a three-method benchmark.
+
 \subsection{Hyperparameter Optimization Protocol}
 The numerical search defines candidates before screening and selects them using validation performance, including a collision weight of 0.5 in its objective. Five candidates per algorithm are screened at 8,192 transitions. The selected candidate and baseline are confirmed on matched seeds using 16,384 transitions each, then evaluated on the separate test cohort.
 
@@ -83,7 +152,7 @@ Evaluation distinguishes scheduled entries, actual starts, terminal attempts and
 Figure~\ref{fig:evaluation} summarizes the per-run measurement path and the aggregation boundary. A Gazebo point-goal success requires entry within the 0.25~m region and a recorded one-second stopped hold. Region entry alone leaves the outcome unconfirmed.
 
 \subsubsection{Success Rate and Collision Rate}
-For $N$ valid episodes, $\mathrm{SR}=N_{\mathrm{success}}/N$ and $\mathrm{CR}=N_{\mathrm{collision}}/N$. Unexpected robot-obstacle or boundary contacts define collisions; ordinary wheel/support-ground contacts are excluded. Binary rates use Wilson 95\% intervals. Planned or aborted-before-valid episodes are reported separately and do not become successful samples.
+For $N$ valid episodes, $\mathrm{SR}=N_{\mathrm{success}}/N$ and $\mathrm{CR}=N_{\mathrm{collision}}/N$. Unexpected robot-obstacle or boundary contacts define collisions; ordinary wheel/support-ground contacts are excluded. Wilson 95\% intervals are appropriate for independent binomial observations and are used here only for independent-binomial planning illustrations. They are not confidence intervals for pooled repeated checkpoints or start--goal pairs sharing a world; those comparisons require the scenario- or world-clustered analysis described below. Planned or aborted-before-valid episodes are reported separately and do not become successful samples.
 
 \subsubsection{Timeout, Goal Time and Path Length}
 Timeout rate is $\mathrm{TR}=N_{\rm timeout}/N_{\rm valid}$. The numerical horizon is 50 simulation seconds; the working Gazebo horizon is 120. A runtime failure is classified separately rather than automatically relabeled as timeout.
@@ -102,7 +171,7 @@ Following navigation evaluation practice~\cite{anderson2018evaluation},
 where $S_i$ indicates success, $P_i$ is travelled path length and $L_i$ is a shortest feasible reference route respecting footprint and obstacles. An unavailable or invalid reference path makes that case's SPL unverified; straight-line distance is not silently substituted.
 
 \subsubsection{Seed-Level Variation and Confidence Intervals}
-Historical tables use population standard deviations across three training seeds, in percentage points. Confirmation analysis must identify sample versus population SD explicitly. The planned paired method comparison uses category-stratified bootstrap resampling clustered by world identity because start/goal cases share layouts. Training seeds, scenario seeds and repeated evaluation trials are separate replication levels~\cite{agarwal2021statistics}.
+The extended numerical study reports population standard deviations across three training-seed rates, in percentage points. Its paired bootstrap resamples complete scenarios within categories, retaining all checkpoint outcomes and the heuristic result for each selected scenario; its intervals are conditional on the retained trained policies. The prospective Gazebo comparison instead resamples worlds within categories because several start--goal pairs share a layout. Neither analysis substitutes scenario replication for independent training seeds~\cite{agarwal2021statistics}.
 
 \subsubsection{Runtime and Safety Events}
 Record inference latency, control timing, sensor receipt/source age, native command age, safety interventions and resource consumption. Clock-domain and epoch identity are required for every subtraction. Distinguish watchdog expiration, terminal episode timeout, emergency-stop requests and verification exceptions; these describe different mechanisms.

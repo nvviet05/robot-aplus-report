@@ -1,5 +1,61 @@
-The Nav2 global-planner study examines route construction on fixed maps through the \texttt{ComputePathToPose} action. In the primary cohort of 28 worlds and 280 start--goal pairs, A* and Dijkstra each returned 8,400 valid paths in 8,400 measured requests. Among paired requests with matching costmaps, the median route-level planning time was 31.68\% lower for A*. These outcomes measure planner behavior. Route identities, the planner summary and the exposure audit are identified in the evidence index.
+\subsubsection{Audited Global-Planner Findings}
+\label{sec:nav-results}
+Table~\ref{tab:shared-navfn-results} summarizes the retained test cohort under the methods in Section~\ref{sec:nav-benchmark-methods}. The archived inputs, raw requests and summaries are available. The offline consistency verifier checks 46,800 measured records across all 390 routes in the complete collection; the primary test analysis retains 280 routes after validation and overlap exclusions. This audit checks archived evidence and does not rerun Gazebo~\cite{khang_gpl_archive,khang_gpl_metrics}.
 
-The independent controller protocol supplies a stored A* route to DWB, MPPI or RPP through \texttt{FollowPath}, with a route-dependent horizon and terminal position, yaw and settling criteria. The inspected revision (\texttt{ddce1b0}) supplies the controller runner and planned cohorts of 27 pilot and 4,200 main trials. These counts represent the design. The paired PPO/SAC task supplies a point goal, uses a fixed 120~simulation-second horizon and scores the independently observed stopped-goal criterion.
+\begin{table}[H]
+\centering\small
+\caption{NavFn results on 280 retained test routes.}
+\label{tab:shared-navfn-results}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+Metric & Dijkstra & A*\\
+\midrule
+Valid paths / measured requests & $8\,400/8\,400$ & $8\,400/8\,400$\\
+Planning time (ms) & $0.4863$ & $0.2594$\\
+Path length (m) & $6.1630$ & $6.1886$\\
+Centerline clearance bound (m) & $0.5901$ & $0.5900$\\
+Distinct processed cells & $4206$ & $1146$\\
+Total cell visits & $5977.5$ & $1172.5$\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-The shared open validation run establishes one closed-loop point-goal completion with RPP/NavFn alongside PPO and SAC. The earlier common benchmark design included Nav2, and the prospective 598-entry review covers PPO and SAC only. Aggregate comparative Gazebo outcomes remain unavailable.
+Except for valid-path counts, entries are medians across route-level medians. Timing and geometry use the baseline campaign; cell counts use the separate instrumented campaign. There are 8,388 matched baseline pairs and 8,384 matched instrumented pairs out of 8,400 test pairs in each campaign. The within-route median reductions are 31.68\% in planning time and 67.72\% in distinct processed cells. A* has lower median time on 246/280 routes and fewer processed cells on all 280. These percentages are not ratios of the displayed aggregate medians~\cite{khang_gpl_metrics}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{Contributors/Khang/navigation/figures/benchmark/05_path_overlays.pdf}
+\caption{Archived Dijkstra and A* paths in three environment families.}
+\label{fig:shared-navfn-paths}
+\end{figure}
+
+Figure~\ref{fig:shared-navfn-paths} uses the original, unmodified archive figure for route 10 in held-out world 00 of each family. Each panel displays the first valid baseline pair with matching pre-request grid hashes. The paths are planner outputs, not executed trajectories. Their geometry illustrates why efficient search and short physical routes are different criteria: A* does not have a uniformly smaller path-length or clearance statistic across families~\cite{khang_gpl_archive,khang_gpl_metrics}.
+
+\paragraph{Consequence for the planner decision.}
+The measured reduction in search effort and timing, together with equal valid-path counts, supports using A* to generate the stored reference paths for the tested static environments. Dijkstra remains a useful reference and the launch default. The small difference in aggregate path length does not establish equivalence or a better robot trajectory. Both algorithms operate at sub-millisecond median planning time on the recorded host; successful navigation still depends on tracking, localization and command execution. A claim about larger maps, changing obstacles or end-to-end arrival requires the corresponding benchmark, not extrapolation from these 280 routes.
+
+\subsubsection{Historical Controller Results and Required Rebenchmarking}
+\label{sec:historical-controller-results}
+The tuning note reports the historical results in Table~\ref{tab:shared-controller-reported}. The reported controller campaigns concern earlier configurations; the revised configuration requires a new benchmark. Its links point to the V1 and V2 evaluation folders and local diagnostic logs. Those records are absent from the inspected repository and the supplied world archive. The values are therefore attributed to the team's written summary and are not independently verified controller measurements in this report~\cite{khang_tuning_note}.
+
+\begin{table}[H]
+\centering\small
+\caption{Historical controller outcomes reported by the tuning note.}
+\label{tab:shared-controller-reported}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.20\linewidth}>{\raggedright\arraybackslash}p{.29\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Reported study & Reported completion & Evidence boundary\\
+\midrule
+V1, 84 routes each & DWB $73/84$; MPPI $83/84$; RPP $79/84$ & Summary reports 235/252 and no collisions. Raw trials, exclusion rules and runtime snapshots remain to be audited.\\
+V2, partial comparison & DWB $60/67$; RPP $67/67$ & 134 completed entries out of 168 planned for the two changed controllers; no completed three-controller V2 comparison.\\
+V3C-E development & Three difficult-case seeds and five supplementary trials reported successful & Targeted tuning evidence; eight selected trials do not establish broad superiority or held-out generalization.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+If authenticated, the V1 results would support the reported MPPI V1 advantage on that historical cohort, with completion of 83/84. They do not measure the performance of revised controller profiles and cannot select the current configuration. A new comparison is required even if all historical records are recovered. The partial V2 subset cannot be extrapolated to all 84 routes or treated as a completed comparison with MPPI. The note also reports accuracy and smoothness trade-offs, partial execution and reused development routes. Those factors require the paired, family-specific and runtime comparisons defined in Table~\ref{tab:controller-selection-criteria}; successful-run averages alone cannot establish a final ranking.
+
+The earlier discrepancy between the tuning account and committed settings is resolved by revision \texttt{818ec3e}: RPP now sets \texttt{stateful=true} and heading-rotation speed $0.30$~rad/s, while DWB explicitly sets its oscillation-reset angle to $0.8$~rad. This verifies the current configuration identity, not a new performance result. The historical outcomes remain tied to their earlier trials. A fresh benchmark of the frozen revised profiles is required and can begin without recovering the older raw logs~\cite{khang_source,khang_tuning_note}.
+
+\subsubsection{Scope of the Common Nav2--DRL Comparison}
+The shared Open validation run establishes one closed-loop point-goal completion with RPP/NavFn alongside PPO and SAC. The earlier common benchmark design included Nav2, and the prospective 598-entry review covers PPO and SAC only. Aggregate comparative Gazebo outcomes remain unavailable. The NavFn archive and the reported local-controller studies use different control limits, deadlines and endpoint rules; their success fractions cannot be pooled with the shared point-goal pilots or used as Nav2's performance on the proposed PPO/SAC roster. Section~\ref{sec:nav-baseline-qualification} specifies how a qualified controller candidate can become a frozen classical baseline for a future common comparison.

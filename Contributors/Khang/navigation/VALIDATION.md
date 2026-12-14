@@ -1,43 +1,54 @@
 # Report validation record
 
-Revision: topic-local configuration, native LaTeX illustrations and concise captions.
+Revision: navigation evidence, current V2 mapping and shared report integration.
 Date: December 14, 2026.
-Source revision: `ddce1b0ed8390a645def5406ff3a14fa1de36df5`.
+Navigation source: `818ec3e6009e70f818bb26c59a527a43a506121b`.
+Shared report main integrated: `fecce8a4dfa08693fcc5818076c28106e5d8a599`.
+Nav2 reference implementation: `362ed55ebd28a548a3eeac55287731697ce2a52f` (not asserted to be the installed experimental binary).
 
-## Documents
+## Documents and integration
 
-- Standalone English navigation report: **99 pages**, with **67 bibliography entries**.
-- Shared English manuscript: **86 pages**, with the revised navigation background in Chapter 2.
-- Both documents compiled successfully with Tectonic. Final TeX logs contain no undefined references or citations, missing-character warnings, duplicate labels, overfull boxes or oversized floats. Narrow-column underfull notices were reviewed visually.
-- Visual review covered the early architecture and behavior-tree diagrams, AMCL particle sequence, configured footprint, weighted Dijkstra graph and single-line table headers, Pure Pursuit equations, five controller diagrams, adjacent benchmark interpretation, source appendix and the condensed shared-report chapter.
+- Standalone English navigation report: **108 pages**, 72 bibliography entries and 134 unique labels.
+- Shared English manuscript: **94 pages**, 41 bibliography entries and 68 unique labels.
+- Both LaTeX entry points compile successfully with Tectonic. Final logs have no undefined references or citations, missing characters, multiply-defined labels, overfull boxes or oversized floats. The reviewed PDF pages contain no detected text outside page bounds.
+- Visual review covers the revised contents and requirements, current RPP/DWB mappings, controller evidence table, environment descriptions, conclusions, source appendix, and shared navigation integration. Orphan continuation pages and a paragraph split by the shared architecture figure were corrected. The source-index longtable repeats only column headings after its first page.
+- Latest main's generated RL result tables and outcome appendix remain byte-identical to main. Its statistical interpretation and proposed Phase 2 plan are retained. Navigation enters the shared requirements, design, methodology, results and future qualification instead of appending the entire individual report.
 
-## Structure and typography
+## Current configuration and theory mapping
 
-- Navigation architecture, AMCL/SLAM operating modes, Behavior Trees, replanning and recovery are introduced in Chapter 1.
-- Each mathematical topic is followed by its corresponding ROS 2 interpretation and configuration in the same section. The former separate configuration chapter is removed.
-- Explanatory figures compile directly from native TikZ and inherit the report serif and mathematical fonts. The former Matplotlib controller assets and generator are removed.
-- Figure captions briefly identify what is shown. Assumptions, source attribution and detailed interpretation follow in normal prose; the original benchmark figures are kept beside their explanations.
-- Compact numeric citations replace long code-path footnotes. Full paths and merged line intervals are retained in Appendix A, with exact per-chapter anchors in SOURCE_MAP.md and source_traceability.json.
+- Parsed Nav2 parameters and all controller profiles in `configuration_snapshot.json` match the committed source.
+- RPP now declares `stateful: true` and `rotate_to_heading_angular_vel: 0.30`. DWB adds `Oscillation.oscillation_reset_angle: 0.8`; it still does not override the trajectory generator.
+- The specific discrepancy observed at `d3531e8` is resolved. That dated finding remains historical in `controller_evidence_audit.md`; it is not stated as a current source conflict.
+- Each topic presents theory and formulas before its corresponding ROS 2 configuration. Requirements NAV-1–NAV-6 connect implementation, evidence and the shared baseline.
+- Historical controller studies concern earlier configurations. Recovering them could validate historical claims but cannot qualify current settings. A new frozen benchmark remains required, and its execution does not depend on recovering old logs.
 
-## Source and mathematical checks
+## Source and diagram checks
 
-- **26 source files and 119 location occurrences** resolve at the pinned project or Nav2 reference commit. SOURCE_MAP.md retains **112 distinct chapter/source-range entries**.
-- The standalone document has **116 unique labels** and **67 bibliography entries**; the shared document has **56 labels** and **36 bibliography entries**. No cross-reference or citation keys are missing.
-- All **six original benchmark PDFs** match their source checkout and pinned Git objects byte for byte; figures/benchmark/provenance.json retains their checksums.
-- All **eight native TikZ figure files** match their provenance hashes and declared inputs. The private previews fit within 15.8 cm without clipping; the final report includes the corrected 3 s DWB horizon.
-- Checks cover the Dijkstra path cost of 7, raw/padded footprint geometry, qualitative AMCL candidate-pose semantics, Pure Pursuit circle and successive poses, DWA intervals, DWB swept-disc exclusion geometry, normalized MPPI weights and first predicted state, and the 12-update smoother ramp.
-- The exact configuration snapshot hashes remain unchanged. Raw footprint radii are 0.155 m / 0.2080865205 m; padded radii are 0.165 m / 0.2220360331 m.
-- Three local upstream-source caches contain one extra trailing blank line relative to the official pinned blobs. The cited ranges were verified against the official bytes; the cited content is identical.
+- **29 source files**, **95 compact source-citation wrappers**, **141 anchor occurrences** and **131 distinct source locations** resolve at the pinned project or Nav2 revision. All 15 changed anchor ranges were reviewed for semantic support before regenerating `source_traceability.json`, `SOURCE_MAP.md` and `source_locations.tex`.
+- Both documents have no unresolved citation or cross-reference keys. Two uncited standalone bibliography entries are retained; this is not an unresolved reference.
+- All **six original benchmark PDFs** match the source checkout, their historical origin and the current pinned Git bytes. Their origin manifest is preserved rather than rewritten as if the images were newly produced.
+- All **nine native TikZ diagram files** match their declared provenance. Checks cover Dijkstra path cost 7, raw/padded footprint geometry, AMCL candidate-pose semantics, Pure Pursuit geometry and successive poses, DWA intervals, DWB swept-disc geometry, MPPI weights and first predicted state, the 12-update smoother ramp, and the new qualitative feedback pose/heading sequence.
+- The feedback schematic has no physical length/time scale or executed-trajectory claim. Its qualitative coordinates are not interpreted as measured motion; final rendered layout was inspected.
+- Three local upstream caches contain one extra trailing blank line. Cited ranges use verified official pinned bytes, so the extra cache newline does not change the source evidence.
 
-## Experimental scope
+## World and global-planner archive audit
 
-- The previously completed offline archive verification passed for 46,800 measurements, 390 routes, seven metrics and 44 excluded pairs; artifact checks covered 628 links, 204 PDFs, 203 SVGs and 203 PNGs. This revision verifies the six included original PDFs again against committed bytes.
-- Baseline timing and geometry remain separate from the instrumented cell-counting campaign. The pre-request grid-hash limitation is explicit.
-- This report revision runs no new ROS/Gazebo or hardware motion experiment. Mathematical drawings do not establish measured tracking quality, critic rankings or executed trajectories. The controller protocol’s 27 pilot trials and planned 4,200 main trials are not presented as completed results.
+- Supplied `worlds.zip` SHA-256: `d870a536c4b739db6f6616c3ed1290000043234027e7923847920d4645755ee9`.
+- All **39** v3 SDF/YAML/PGM triplets match the GPL archive; all 39 maps reproduce the static SDF box rasterization at 0.10 m cell centers. All **78** archived manifest identities and **390** route-coordinate records check out.
+- The retained analysis has **28 test worlds and 280 routes** after excluding nine validation layouts and two overlapping test-labelled layouts. These benchmark obstacles are static, including objects named `crossing_obstacle` and `patrol_obstacle`.
+- The existing offline archive verifier passed: **46,800 measurements, 390 routes, seven metrics, 44 excluded pairs**; artifact verification covered 628 links, 204 PDFs, 203 SVGs and 203 PNGs. `Evaluation_GPL` has the identical Git tree at d3531e8 and 818ec3e, so the config-only push changes none of that audited archive.
+- Both planners return valid paths for all 8,400 measured test requests each. Paired timing/geometry use 8,388 matched baseline pairs; cell counts use 8,384 matched instrumented pairs. The reported 31.68% and 67.72% reductions are medians of within-route reductions, not ratios of aggregate medians.
+- Baseline timing and instrumented counts remain separate. Pre-request hash equality is not claimed to freeze the planner's internal grid throughout execution. Planner outputs are not measured driven trajectories.
+
+## Experimental boundaries
+
+This revision performs source inspection, static analysis, mathematical checks, archived-data auditing and document compilation. It executes **no new ROS/Gazebo, controller campaign or hardware motion experiment**, and it does not claim to have run the new navigation unit test.
+
+The tuning note's V1/partial V2/V3 results are attributed historical observations because linked raw archives are absent. Reported denominators, successful-only subsets, partial coverage and reused development cases remain explicit. The current protocol's 27 pilot and planned 4,200 main trials are not relabelled as completed data. Qualification under a common Nav2–DRL task remains a separate benchmark with matched system conditions.
 
 ## Export checksums
 
 | Export | Pages | SHA-256 |
-|---|---:|---|
-| `Khang_Navigation_Report_EN.pdf` | 99 | `06d7bc9c6ef09731a45480d3fce22398ed1f816b8f941580435a1f712bb2d785` |
-| `Robot_Aplus_Shared_Report_Updated.pdf` | 86 | `c2ec4ac7a03bbb8aaec5e45287f729afcea4cf71ec8472832009dece15ba38fa` |
+| --- | ---: | --- |
+| `Khang_Navigation_Report_EN.pdf` | 108 | `dc5b9839f38805aab333d9065a3d9361326f7ccf5530875f59aa5ce7036fe21f` |
+| `Robot_Aplus_Shared_Report_Updated.pdf` | 94 | `ae77e41345103de8184e0dc019f4e097332a2ac8fede4169fad7da33e4b32e6b` |

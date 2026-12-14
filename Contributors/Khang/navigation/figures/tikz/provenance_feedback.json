@@ -1,0 +1,22 @@
+{
+  "file": "Contributors/Khang/navigation/figures/tikz/feedback_path_following.tex",
+  "format": "native LaTeX TikZ input",
+  "data_origin": "Qualitative teaching schematic of repeated feedback; no ROS, Gazebo, benchmark or hardware execution",
+  "sha256": "d43d54d5b96141e33ef7706416449f4e50e8c4ce0fb19dd45dce6af41eb9463d",
+  "bytes": 2200,
+  "bibliography_keys": [
+    "khang_rpp",
+    "khang_dwb",
+    "khang_mppi"
+  ],
+  "interpretation": {
+    "pose_symbols": "Successive schematic state estimates, with body arrows indicating heading",
+    "solid_blue": "Successive applied motion intervals, recomputed at each new estimate",
+    "dashed_gray": "A superseded provisional prediction from the earlier cycle",
+    "dotted_gray": "Common reference path",
+    "scale": "No assigned metric or temporal scale; drawing coordinates are in TikZ centimetres only",
+    "body_shape": "Schematic body icon, not a calibrated robot footprint",
+    "algorithm_results": "No selected critic ranking, optimized numerical trajectory, numerical tracking error or controller comparison is asserted"
+  },
+  "verified_status": "Native LaTeX figure compiled successfully with Tectonic; visually inspected at 2x raster scale for pose arrows, labels, reference path, legend and distinct earlier prediction; no overlap observed."
+}

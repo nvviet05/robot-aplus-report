@@ -171,6 +171,9 @@ Robot Aplus & Eight full-circle ranges and three goal features; PPO/SAC with con
 \end{tabularx}
 \end{table}
 
+\subsubsection{Classical Control Studies and the Comparison Rationale}
+Fox, Burgard and Thrun search dynamically reachable, admissible velocities~\cite{khang_dwa}; Nav2 DWB's specific generator and critics require separate inspection. Regulated Pure Pursuit combines geometric tracking with speed regulation~\cite{khang_rpp}, motivating tests of lookahead, tracking error and arrival after deceleration. Williams et al. use sampled trajectories and weighted control updates~\cite{khang_mppi}, making model mismatch and computational demand relevant comparisons. These studies justify distinct controller candidates. Their completion, accuracy, smoothness and runtime under Aplus constraints must be measured on the frozen configurations; the theoretical mechanisms alone cannot rank them.
+
 \subsection{Research Gap and Design Rationale}
 This project evaluates whether a compact PPO/SAC policy trained in numerical 2D can retain goal-directed behavior under Gazebo's different sensing, geometry, timing and motion constraints; it does not propose a new general-purpose optimizer.
 

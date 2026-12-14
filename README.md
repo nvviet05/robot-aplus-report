@@ -25,8 +25,8 @@ The preview is saved as `../robot-aplus-report-preview/main.pdf`.
 
 ## Khang navigation theory report
 
-The standalone English report starts at `Khang_Navigation_Report.tex` and is grounded in navigation source commit `ddce1b0`. It opens with the navigation architecture, AMCL/SLAM modes, and Behavior Tree coordination, then explains each theory topic and its Aplus configuration together.
+The standalone English report starts at `Khang_Navigation_Report.tex` and is grounded in navigation source commit `818ec3e`. It opens with the navigation architecture, AMCL/SLAM modes, and Behavior Tree coordination, then explains each theory topic and its Aplus configuration together.
 
 Native TikZ diagrams inherit the document fonts, use short captions, and are explained in the following text. The six original benchmark figures remain unchanged. Compact numerical source citations are expanded into paths and line ranges in the source appendix.
 
-See [the contributor guide](Contributors/Khang/README.md) for the reading order, Tectonic and XeLaTeX build commands, and the optional local font-cache search-path workaround. [The source map](Contributors/Khang/navigation/SOURCE_MAP.md) records evidence links. The shared English manuscript retains its condensed navigation background.
+See [the contributor guide](Contributors/Khang/README.md) for the reading order, Tectonic and XeLaTeX build commands, and the optional local font-cache search-path workaround. [The source map](Contributors/Khang/navigation/SOURCE_MAP.md) records evidence links. The shared English manuscript combines `main` at `fecce8a4` with navigation requirements, design rationale, audited benchmark environments and results, historical controller limitations, and the plan to qualify the classical baseline. The current V2 controller profiles require a new benchmark; old tuning results are not presented as their measured performance.

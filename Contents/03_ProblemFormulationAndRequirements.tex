@@ -14,7 +14,10 @@ The numerical environment uses a circular robot in a 6 m square world. The Gazeb
 The numerical collision footprint has radius 0.18 m; the deployment manifest records a conservative radius of 0.209 m. The legacy 0.4 m by 0.3 m chassis box corresponds to a 0.25 m circumscribed radius and belongs to a historical sensitivity case. It does not validate the current full Xacro footprint. Numerical sensing uses eight ideal rays with 3.5 m maximum range.
 
 \subsubsection{Gazebo Motion Constraints}
-The inspected DiffDrive configuration permits linear velocity from $-0.25$ to $0.25$ m/s and angular velocity from $-0.7$ to $0.7$ rad/s. Acceleration limits are 0.12 m/s$^2$ and 0.6 rad/s$^2$. The policy evaluation envelope is narrower: at most 0.07 m/s forward and $\pm0.15$ rad/s yaw. These limits are distinct from the numerical training maxima and from an authorization to execute motion.
+The DiffDrive configuration recorded for the supervised policy runtime permits linear velocity from $-0.25$ to $0.25$ m/s and angular velocity from $-0.7$ to $0.7$ rad/s. Acceleration limits are 0.12 m/s$^2$ and 0.6 rad/s$^2$. The policy evaluation envelope is narrower: at most 0.07 m/s forward and $\pm0.15$ rad/s yaw. These limits are distinct from the numerical training maxima and from an authorization to execute motion.
+
+\subsubsection{Independent Navigation Profile}
+The navigation study in \texttt{khangn/dev/navigation} uses a different source and command chain from the low-speed policy runtime described above. Its stored-route controller protocol permits up to $0.25$~m/s and $0.7$~rad/s, uses AMCL for control feedback, and evaluates the settled Gazebo pose against $0.15$~m and $0.15$~rad limits. The policy task instead scores a $0.25$~m point-goal region with a one-second stopped hold. The navigation branch also records a $0.5$~s drive-command timeout, distinct from the policy supervisor's $300$~ms native watchdog requirement. These settings describe two experiments; they are not interchangeable acceptance rules. Any joint comparison must freeze one explicit task contract before execution~\cite{khang_source,khang_local_protocol}.
 
 \subsection{Navigation as a Decision Process}
 Let $x_t$ denote simulator state, $o_t$ the policy observation and $u_t$ the normalized action. Numerical transitions advance by 0.2 s, whereas the ROS implementation processes asynchronous measurements and independently supervises candidate commands. A snapshot is usable only when its temporal and frame contracts hold.
@@ -120,7 +123,7 @@ Progress telescopes to $10(d_0-d_T)$ in an undiscounted return. Learning uses $\
 The system must construct valid observations, load an identified checkpoint, produce bounded candidate actions and route them through one authorized final-command owner. It must reject invalid sensing, incompatible frames, stale state and unauthorized publishers; preserve independent abort capability; invalidate prior state after clock-epoch changes; and record the applied commands and observed trajectory for each attempted episode.
 
 \subsection{Non-Functional Requirements}
-Reproducibility requires fixed source/configuration identities, policy hashes, seeds, scenario identities and software versions. Failure containment requires a 300 ms native command watchdog and a 250 ms independent-abort heartbeat. Valid stopping requires both odometry and ground-truth evidence rather than reliance on a published zero command. The implementation is not claimed to provide hard real-time guarantees.
+Reproducibility requires fixed source/configuration identities, policy hashes, seeds, scenario identities and software versions. For the supervised policy runtime, failure containment requires a 300 ms native command watchdog and a 250 ms independent-abort heartbeat. These are the requirements of that runtime, not parameters assigned to the independent Nav2 branch. Valid stopping requires both odometry and ground-truth evidence rather than reliance on a published zero command. The implementation is not claimed to provide hard real-time guarantees.
 
 \subsection{Assumptions, Constraints and Out-of-Scope Features}
 The study assumes a planar task, the verified scan mounting and a common pose/goal frame. Sensor mounting offsets that alter occlusion are not silently compensated. Physical control, manufactured-hardware measurements and complete dynamic-obstacle generalization remain outside the established evidence. Single-seed deployment artifacts limit algorithm-level inference; missing data are not interpreted as zero failure rates.
@@ -129,3 +132,26 @@ The study assumes a planar task, the verified scan mounting and a common pose/go
 RQ1 requires complete observed goal-directed episodes and qualified stopping. RQ2 requires controlled budgets and validation/test separation. RQ3 requires observation/action parity tests plus measurements of the remaining domain differences. RQ4 requires comparable Nav2 and DRL episodes under a frozen protocol. The prospective evaluation and its decision criteria are defined in Chapter~5.
 
 \input{Contents/requirements_traceability}
+
+\subsubsection{Requirements for the Classical Navigation Contribution}
+Table~\ref{tab:navigation-requirements} makes the navigation deliverables and their verification scope explicit. The criteria are derived from the inspected implementation and experimental protocol. They do not introduce an unmeasured success-rate target or assert that the team has approved a new numerical requirement.
+
+\begin{table}[H]
+\centering\small
+\caption{Navigation requirements and evidence needed to satisfy them.}
+\label{tab:navigation-requirements}
+\begin{tabularx}{\linewidth}{@{}p{.13\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ID & Requirement & Evidence status\\
+\midrule
+NAV-1 & Use consistent robot geometry, pose frames and one active localization owner. & Configuration and source inspection; physical pose accuracy and frame freshness require runtime records for the evaluated profile.\\
+NAV-2 & Return valid global paths under matched maps and start--goal requests; quantify search effort and path geometry. & Audited Dijkstra/A* archive on 280 retained routes. This verifies path computation, not robot arrival.\\
+NAV-3 & Compare RPP, DWB and MPPI on identical stored paths and score success independently after settling. & A protocol and historical tuning account exist. Revised profiles require a new benchmark with frozen configurations and auditable trial records.\\
+NAV-4 & Trace the final command through smoothing, monitoring and the drive interface, and compare it with measured motion. & The command chain is documented. Command bounds alone do not verify physical speed, response or stopping; the evaluated runtime needs motion records.\\
+NAV-5 & Preserve source, parameter, world, path and trial identities, including failed and interrupted attempts. & Global archive is traceable; controller records cited by the tuning note are absent from the inspected repository.\\
+NAV-6 & Qualify the selected Nav2 configuration for the same task and constraints as the learned methods. & One shared Open pilot demonstrates feasibility. A matched, held-out system comparison remains to be executed.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+NAV-2 contributes completed evidence to RQ4; NAV-3--NAV-6 define the remaining steps from an implemented navigation stack to a defensible classical comparator. Their methods and data-status distinctions are developed in Sections~\ref{sec:nav-benchmark-methods} and~\ref{sec:nav-results}~\cite{khang_gpl_archive,khang_local_protocol,khang_tuning_note}.

@@ -1,3 +1,14 @@
+# Navigation evidence, V2 mapping and shared integration — 2026-12-14
+
+- Combined report `main` at `fecce8a4` into `khangn/report`, retaining the latest RL statistics and Phase 2 plan.
+- Reorganized the navigation contribution around objectives, requirements, design alternatives, explicit benchmark environments, measurement definitions, results and decisions.
+- Inspected navigation commit `818ec3e`: current RPP uses stateful final heading and 0.30 rad/s; DWB has a 0.8 rad oscillation-reset angle. Historical results remain distinct from these current mappings.
+- Audited uploaded worlds against the existing global-planner archive, including all 39 world/map triplets, 78 manifests, 390 route identities and removal of overlapping validation layouts. No new ROS experiment was run.
+- Connected the verified 280-route planner findings to a conditional A* choice; preserved all six original benchmark PDFs byte for byte.
+- Added historical controller tables with explicit source, denominator, incomplete-coverage and missing-archive limitations, plus criteria for the new benchmark the current profiles require.
+- Added a native TikZ sequence showing successive qualitative robot poses and headings; retained report fonts, short captions and same-topic theory-to-configuration discussion.
+- Updated configuration snapshots, compact source citations and the evidence appendices. See `Contributors/Khang/navigation/VALIDATION.md` for the final export checks.
+
 # Khang navigation theory supplement — 2026-12-14
 
 - Added a standalone English academic report covering robot kinematics, TF, ROS 2, AMCL/SLAM, occupancy and costmaps, NavFn Dijkstra/A*, DWB/RPP/MPPI, command shaping and evaluation.

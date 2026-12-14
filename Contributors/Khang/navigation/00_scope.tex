@@ -1,38 +1,75 @@
 \section*{Abstract}
 \addcontentsline{toc}{section}{Abstract}
-Autonomous indoor navigation requires a robot to estimate its pose, represent traversable space, select a route and repeatedly generate feasible motion. These functions interact through a feedback system: localization supplies pose, costmaps express geometric constraints, a global planner supplies a reference path, and a local controller responds to nearby observations.
+This report specifies and evaluates the classical-navigation contribution to
+Robot Aplus, a differential-drive indoor robot developed with ROS~2 Jazzy and
+Navigation2. It connects motion and localization models, occupancy and
+configuration-space representations, Dijkstra/A* global planning, and RPP,
+DWB and MPPI local control to the inspected software configuration. Its
+engineering purpose is to establish an interpretable classical baseline and
+the evidence required for a later comparison with reinforcement learning.
 
-This report develops the theoretical foundations of Robot Aplus navigation using ROS~2 Jazzy and Navigation2. It begins with the system architecture, AMCL and SLAM operating modes, and behavior-tree coordination of planning, tracking and recovery. Subsequent chapters explain coordinate transformations, differential-drive motion, localization, occupancy grids, configuration space, Dijkstra/A* search and local control using RPP, DWB and MPPI.
+The empirical planner analysis uses the project's archived paired requests on
+280 held-out routes in 28 static Open, Indoor and Narrow worlds. Both NavFn
+planners return valid paths for all 8,400 measured test requests per planner.
+A* has lower route-median planning time on 246 routes and processes fewer
+distinct cells on all 280 routes in a separate instrumented campaign.
+The median within-route reductions are 31.68\% in planning time and 67.72\% in
+distinct processed cells. Path length and centerline clearance exhibit
+environment-dependent trade-offs, supporting a conditional A* choice without
+establishing improved robot motion or universal superiority.
 
-Each topic follows the same order: physical or algorithmic meaning, mathematical formulation, illustration or worked example, and the corresponding ROS~2 configuration. Native LaTeX diagrams use the document's fonts and show weighted graph search, footprint geometry, particle filtering, geometric tracking and successive robot poses. Configuration values are linked through compact citations to pinned software sources and a source-location appendix.
+The uploaded world files are checked against the archived experimental
+inputs. Controller-selection criteria use independent arrival, contact,
+settling, tracking and execution measurements. The tuning note reports
+outcomes from earlier controller configurations; its unavailable raw archives
+leave those observations awaiting independent verification. The inspected
+source now includes the V2 DWB and RPP settings. Their performance requires
+a fresh benchmark with frozen inputs and configurations. Recovering old
+records could verify historical claims but would not replace this evaluation.
+The report concludes with the evidence needed to qualify the current
+controller configuration and perform a common-task Nav2--DRL comparison.
 
-The experimental chapter uses six unchanged figures from the repository's Dijkstra/A* archive. It explains their metrics, aggregation and limitations while distinguishing recorded planner outputs from mathematical illustrations and the separate local-controller protocol.
+\noindent\textbf{Keywords:} mobile robot navigation; ROS~2; Navigation2; AMCL;
+SLAM; costmap; Dijkstra; A*; DWB; RPP; MPPI.
 
-\noindent\textbf{Keywords:} mobile robot navigation; ROS~2; Navigation2; AMCL; SLAM; costmap; Dijkstra; A*; DWB; RPP; MPPI.
-
+\clearpage
 \section*{Scope and Reading Guide}
 \addcontentsline{toc}{section}{Scope and Reading Guide}
-The report addresses Khang's navigation contribution to Robot Aplus. The inspected implementation is commit \code{ddce1b0ed8390a645def5406ff3a14fa1de36df5} of \code{khangn/dev/navigation}. PPO and SAC belong to the broader project and appear here where information access, command ownership and evaluation conditions affect the classical-navigation baseline.
+The inspected implementation is commit
+\code{818ec3e} of \code{khangn/dev/navigation}. The shared manuscript is
+integrated with report \code{main} at \code{fecce8a4}. The precise revisions
+and source locations are recorded in Appendix~\ref{khang:appendix}.
+PPO and SAC belong to the broader project and appear here where their
+information access and evaluation conditions affect the classical baseline.
 
-\begin{table}[htbp]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}X@{}}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}p{0.16\textwidth}X@{}}
 \toprule
 Location & Main question\\
 \midrule
-Chapter 1 & How do localization, maps, planning, control and behavior-tree coordination work together?\\
-Chapter 2 & How are robot pose, motion, sensing, AMCL and SLAM modeled?\\
+Chapter 1 & What are the navigation objectives, requirements, alternatives and system relationships?\\
+Chapter 2 & How are motion, sensing, AMCL and SLAM modeled?\\
 Chapter 3 & How do occupancy, footprint geometry and layered costmaps represent traversable space?\\
 Chapter 4 & How do Dijkstra and A* find a route, and how does NavFn realize them?\\
-Chapter 5 & How do RPP, DWB and MPPI produce motion, and what do the Aplus settings control?\\
-Chapter 6 & What do the original benchmark figures establish, and how is controller execution evaluated separately?\\
-Appendices & Where are the configuration details, exact source locations and advanced NavFn notes?\\
+Chapter 5 & How do local controllers produce motion, and what do the configured parameters control?\\
+Chapter 6 & Which environments and methods support the results, and which decisions still need benchmark validation?\\
+Chapter 7 & Which objectives are supported, and what evidence must the next evaluation deliver?\\
+Appendices & Where are configuration details, exact source locations and advanced NavFn notes?\\
 \bottomrule
 \end{tabularx}
-\end{table}
+\end{center}
 
-The theory is supported by \emph{Principles of Robot Autonomy}, original algorithm papers and official ROS~2/Nav2 documentation and source code~\cite{khang_autonomy,khang_nav2}. Earlier project explanations guide the choice of examples, while technical references support the formulas and software interpretation. Within each topic, implementation details follow the theory rather than interrupting its derivation.
+Within each topic, physical meaning and formulas precede the illustration and
+ROS~2 interpretation. The theoretical sources include \emph{Principles of
+Robot Autonomy}, the original algorithm papers and official ROS/Nav2 sources.
+The detailed derivations complement the concise navigation sections in the
+shared project manuscript~\cite{khang_autonomy,khang_nav2}.
 
-The diagram captions briefly identify what is shown. Their interpretation, assumptions and source attribution appear in the surrounding prose. Numerical examples state their inputs and do not represent measured Robot Aplus performance. The six benchmark PDFs are original archive assets; their source paths and checksums are preserved.
-
-The inspected controller evidence includes profiles and an evaluation protocol. A declared trial count describes the study design, and a parameter value describes an implementation choice. Neither establishes completed motion results or a controller ranking without the corresponding execution records.
+Three evidence categories are used consistently. \emph{Verified archived
+measurements} have inspectable inputs and records checked under a stated
+procedure. \emph{Reported observations} are attributed to a project account
+whose supporting execution records are not yet available. \emph{Required
+benchmarks} specify tests that must precede a stronger conclusion. Software
+configuration is inspected separately from measured performance. Mathematical
+figures illustrate declared geometry or algorithms; the six empirical planner
+figures are unchanged archive assets.

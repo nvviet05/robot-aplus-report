@@ -1,4 +1,4 @@
-\section{Environment Representation and Configuration Space}
+\section{Environment Representation and Costmaps}
 \label{khang:costmaps}
 
 \subsection{From Range Observations to Occupancy Grids}
@@ -128,6 +128,9 @@ $0.025$~m/cell by increasing each image dimension fourfold.
 \sourcecite{khang_project_20}{\srcfile{src/robot_aplus_navigation/tools/local_controller/prepare.py}{22}{56}}
 The selected map profile therefore matters when interpreting the
 resolution settings below.
+
+The three relevant settings are therefore $0.05$~m for the default map, $0.10$~m for the archived global-planner benchmark, and $0.025$~m for newly prepared controller campaigns. The supplied world audit confirms the global benchmark's actual map files; an older controller campaign retains its frozen inputs and must be identified from its own manifest.\cite{khang_world_audit}
+Reducing the cell size changes both the represented obstacle boundaries and the discrete search problem. A comparison intended to isolate a controller should therefore hold the input geometry, loaded map and stored path fixed, rather than identifying experiments only by a shared world name.
 
 \subsection{Footprints and Configuration-Space Obstacles}
 
@@ -374,6 +377,8 @@ with special handling of unknown values. Consequently, clearing a
 sensor-derived mark does not necessarily remove a wall supplied by the
 static map~\cite{khang_obstacle}.
 
+The longer clearing range permits a valid ray to remove stale sensor marks beyond the marking interval; it does not provide observations behind an occluding obstacle. These settings are useful only when scan times and transforms remain compatible and the relevant region has been observed. Demonstrating reliable response to a newly appearing or moving obstacle requires a benchmark that records observation age, obstacle motion, controller response and contact outcomes. The static-world planning results do not establish that behavior.
+
 \subsection{Inflation and the Preference for Clearance}
 
 Inflation converts distance from obstacles into a spatial cost field.
@@ -447,6 +452,9 @@ $d=0.30$~m and $92$ at $d=0.50$~m.
 The influence radius expresses a clearance preference; it is not a
 requirement to keep the body $0.70$~m from every wall.
 
+\paragraph{Design rationale and remaining validation.}
+The footprint, padding and inflation field are complementary: the polygon describes body extent, padding enlarges the collision-checking boundary, and inflation assigns a clearance preference to otherwise usable space. Their combination explains the design structurally, but it does not establish that $0.01$~m padding or a $0.70$~m influence radius is optimal. Justifying those values empirically requires sensitivity trials across passage widths and turning geometries, measuring contact events, body clearance and completion with the same localization and speed settings. The available global results measure planned centerline geometry; they cannot validate the physical safety margin of the rotating body.
+
 \subsection{Global Maps, Rolling Local Windows, and New Obstacles}
 
 A global costmap supports route selection across the environment.
@@ -512,11 +520,11 @@ Active layers & Static, Obstacle, Inflation & Obstacle, Inflation\\
 Primary role & Route selection across the environment & Evaluation of motion near the robot\\
 \bottomrule
 \end{tabularx}
-\caption[Global and local costmap configuration]{Parameters declared in \code{nav2_params.yaml}. The global costmap's runtime dimensions and resolution also depend on the loaded map.}
+\caption{Global and local costmap configuration.}
 \label{khang:tab:costmaps}
 \end{table}
 
-Table~\ref{khang:tab:costmaps} summarizes the two parameter groups.
+Table~\ref{khang:tab:costmaps} summarizes the two parameter groups in \code{nav2_params.yaml}. The global costmap's runtime dimensions and resolution also depend on the loaded map.
 \sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{184}}
 The local window contains $120\times120=14\,400$ cells at its
 configured resolution. Its origin shifts within \code{odom}; its axes
