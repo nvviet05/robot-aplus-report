@@ -24,13 +24,7 @@ AMCL supplies the global alignment between the map and odometry frames in known-
 Figure~\ref{fig:aplus-tf-capture} shows the observed chain \texttt{map} $\to$ \texttt{odom} $\to$ \texttt{base\_footprint} $\to$ \texttt{base\_link}, with wheel, LiDAR and rear-support frames below the base link. The two dynamic parent links report approximately $10.4$ and $50.6$~Hz over the captured observation interval. The displayed $10{,}000$~Hz values and zero buffer lengths for static links are tool-reporting artifacts, not measured physical update rates. A single captured tree establishes frame connectivity at that time; it does not establish localization accuracy or continuous transform availability.
 }{}
 
-\paragraph{Wheel motion and odometry.}
-Let $\omega_R$ and $\omega_L$ denote the right and left wheel angular velocities, $r$ the wheel radius and $L$ the wheel separation. Assuming ideal rolling without lateral slip, the body linear speed and yaw rate are
-\begin{align}
- v &= \frac{r}{2}(\omega_R+\omega_L),\\[2pt]
- \Omega &= \frac{r}{L}(\omega_R-\omega_L).
-\end{align}
-Over a short interval $\Delta t$ with constant $\Omega$, the yaw changes by $\Omega\Delta t$. Unequal effective wheel radii, slip and contact disturbances introduce odometry drift. Scan-based global localization can correct this drift when the map and current observations sufficiently constrain the pose, but it does not eliminate uncertainty.
+The wheel-motion relations and discrete odometry update are defined in Section~\ref{sec:diffdrive-kinematics}. In the TF chain, the odometry source provides continuous local motion while scan-based localization corrects global alignment when the map and observations constrain the pose.
 
 \begin{table}[htbp]
 \centering\small

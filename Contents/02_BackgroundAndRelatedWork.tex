@@ -6,12 +6,59 @@ The study connects differential-drive robotics, classical navigation and continu
 A navigation system estimates robot state, represents free and occupied space, chooses a route and applies feedback control. Its observable behavior depends on localization, sensing, control and the timing of their interaction.
 
 \subsubsection{Differential-Drive Motion}
-For wheel radius $r$, track width $L$ and left/right wheel rates $\omega_L,\omega_R$, ideal planar motion satisfies
-\begin{equation}
-v=\frac{r}{2}(\omega_L+\omega_R),\qquad
-\Omega=\frac{r}{L}(\omega_R-\omega_L).
-\end{equation}
-The inverse relations are $\omega_L=(v-\Omega L/2)/r$ and $\omega_R=(v+\Omega L/2)/r$. These equations assume rolling without slip. The body convention is $+X$ forward, $+Y$ left and positive yaw counterclockwise about $+Z$.
+\label{sec:diffdrive-kinematics}
+The platform has two independently driven wheels. Let $r$ denote the wheel radius, $L$ the separation between the wheel centres, and $\omega_L,\omega_R$ the left and right wheel angular velocities. The body frame uses $+X$ forward, $+Y$ left and positive yaw counterclockwise about $+Z$. The ideal kinematic model assumes rigid wheels rolling without slip~\cite{khang_autonomy}.
+
+\paragraph{Forward kinematics.}
+The tangential velocities of the two wheels are
+\begin{align}
+ v_L &= r\omega_L,\\
+ v_R &= r\omega_R.
+\end{align}
+The forward speed $v$ of the axle midpoint is the average of the two wheel speeds. The yaw rate $\Omega$ is their difference divided by the wheel separation:
+\begin{align}
+ v &= \frac{r}{2}(\omega_L+\omega_R),\label{eq:aplus-forward-v}\\[3pt]
+ \Omega &= \frac{r}{L}(\omega_R-\omega_L).\label{eq:aplus-forward-yaw}
+\end{align}
+When both wheels have the same velocity, the robot travels straight. When their velocities differ, the robot follows a circular arc with signed radius $R=v/\Omega$ for $\Omega\ne0$. Equal and opposite wheel velocities produce in-place rotation.
+
+\paragraph{Inverse kinematics.}
+Given a desired body command $(v,\Omega)$, the wheel velocities required by the ideal model are obtained by solving Equations~\eqref{eq:aplus-forward-v} and~\eqref{eq:aplus-forward-yaw}:
+\begin{align}
+ \omega_L &= \frac{v-\frac{L}{2}\Omega}{r},\\[3pt]
+ \omega_R &= \frac{v+\frac{L}{2}\Omega}{r}.
+\end{align}
+This is the conversion from a planar velocity request to the two wheel-rate targets; actuator saturation and acceleration limits are separate constraints.
+
+\paragraph{Odometry integration.}
+Let $(x_k,y_k,\theta_k)$ be the estimated pose in a fixed local reference frame at time $t_k$. If $v_k$ and $\Omega_k$ are approximately constant over a short interval $\Delta t$, a first-order discrete update is
+\begin{align}
+ x_{k+1} &= x_k+v_k\cos\theta_k\,\Delta t,\\
+ y_{k+1} &= y_k+v_k\sin\theta_k\,\Delta t,\\
+ \theta_{k+1} &= \operatorname{wrap}(\theta_k+\Omega_k\Delta t).
+\end{align}
+Here $\operatorname{wrap}$ places the angle in a consistent $2\pi$ interval. This Euler update is an explanatory discretization, not a claim that the Gazebo DiffDrive plugin implements that particular integration rule. A finite curved motion can instead be integrated as a constant-twist arc. Accumulated wheel slip, timing and geometric calibration errors cause dead-reckoning drift; global localization can correct map alignment without replacing the locally continuous odometry estimate.
+
+\paragraph{Mapping to Robot Aplus.}
+The simulation description supplies the geometry used by Gazebo DiffDrive. Table~\ref{tab:diffdrive-geometry-foundation} relates the ideal quantities to the model. A body command is interpreted by the drive plugin, whereas odometry and TF convey state estimates back to the navigation loop.
+
+\begin{table}[H]
+\centering\small
+\caption{Differential-drive geometry of the simulated Aplus prototype.}
+\label{tab:diffdrive-geometry-foundation}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Quantity & Model value & Meaning\\
+\midrule
+Wheel radius $r$ & $0.065$ m & Converts angular wheel rate to tangential speed\\
+Wheel separation $L$ & $0.290$ m & Determines yaw rate for a wheel-speed difference\\
+Motion command & $(v,\Omega)$ & Forward speed and yaw rate requested at the body\\
+Odometry & \texttt{/odom} & Estimated local motion feedback; not ground truth\\
+\bottomrule
+\end{tabularx}
+\end{table}
+The geometric values describe the simulation prototype, not a measured calibration of the physical robot~\cite{khang_source}.
 
 \subsubsection{Odometry, Coordinate Frames and State Estimation}
 Wheel odometry integrates estimated displacement and heading and can drift under slip or parameter error. The map, odometry, body and sensor frames serve different purposes. A goal and robot pose must be expressed in a common frame before relative distance and bearing are computed. Simulator ground truth is suitable for evaluation, but supplying it to one policy as hidden state would change the comparison.

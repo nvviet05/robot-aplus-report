@@ -1,3 +1,9 @@
+# Typography and theory organization revision
+
+The joint manuscript retains the same original experiment plots and source data. The differential-drive discussion separates forward/inverse kinematics and odometry, the controller settings and structural properties are tabulated, Pure Pursuit has separate aligned equations, and the reset/step figure has top-aligned headings. The observation figure keeps the original geometry, while replacing its annotation panel with native LaTeX and explaining the range and diagonal normalization constants. The cover uses the existing institutional information with a lighter academic layout. Full PDF compilation and visual QA are required for this revision.
+
+---
+
 # Screenshot and typesetting revision — 2026-12-14
 
 The five user-supplied captures (TF tree, Gazebo indoor environment, AMCL, RViz A* navigation, Gazebo LiDAR) have been integrated and rendered in a local 18-page review proof together with the vertical TikZ pipeline, destination-frame superscript/source-frame subscript notation, displayed wheel kinematics, and parameter-per-row controller table.
