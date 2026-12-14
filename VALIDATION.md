@@ -1,3 +1,13 @@
+# Integration revision status — 2026-12-14
+
+**Source revision after the 106-page export.** Chapter 2 has deeper TF, localization/SLAM, occupancy/costmap and controller explanations plus a TikZ Nav2 dataflow. Chapter 4 has a new, detailed classical-integration subsection and interface/configuration tables. Chapter 3 motion constraints have been rewritten as a compact table with a protected heading/page break. All modifications target the existing single team manuscript `main.tex`; Viết's PPO/SAC findings remain in their original modules.
+
+**Evidence status.** The added theory is sourced from the project GitHub and named academic/official references. It does not add Gazebo trials. The existing Dijkstra/A* comparison is still the supported planner evidence; local-controller V2 performance and a common Nav2–DRL benchmark remain unverified. Real screenshots are requested in `Contributors/Khang/GAZEBO_CAPTURE_GUIDE.md`.
+
+**Validation already performed.** The five added LaTeX modules were compiled together in a standalone 12-page proof using pdfLaTeX, twice, with no overfull boxes and references resolving in that proof. Their new TikZ flow figure and tables were visually reviewed. The earlier 106-page team PDF predates this source revision; **full-project `main.tex` compilation and visual validation, plus placement of real Gazebo screenshots, are still pending**. Do not describe that older export as the compiled output of the current source.
+
+---
+
 # Integrated team report validation — 2026-12-14
 
 ## Deliverable

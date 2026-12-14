@@ -41,6 +41,6 @@ See [the navigation module guide](Contributors/Khang/README.md), [requirements t
 
 ## Additional Navigation detail and Gazebo imagery
 The shared Chapter 2 and Chapter 4 content is being extended using
-\`Contributors/Khang/navigation_*_depth.tex\` modules; the standalone Khang report is not the submission.
+`Contributors/Khang/navigation_*_depth.tex` modules; the standalone Khang report is not the submission.
 Screenshots must be taken from real Gazebo/RViz runs, not generated illustrations.
-See \`Contributors/Khang/GAZEBO_CAPTURE_GUIDE.md\` for the exact views needed and the configuration information to attach.
+See `Contributors/Khang/GAZEBO_CAPTURE_GUIDE.md` for the exact views needed and the configuration information to attach.

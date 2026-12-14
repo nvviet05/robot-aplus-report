@@ -1,6 +1,6 @@
 # Requested Gazebo/RViz screenshots for the integrated report
 
-The report remains one team manuscript (\`main.tex\`). Do not use synthetic Gazebo screenshots.
+The report remains one team manuscript (`main.tex`). Do not use synthetic Gazebo screenshots.
 
 1. **Gazebo overview of an Indoor or Narrow world**. Show the actual Robot Aplus chassis, walls/opening and static obstacles. Include the world name or SDF path used.
 2. **RViz navigation overview**. Show the global occupancy map, robot footprint, global NavFn path, goal marker and robot pose in the same image. Include which planner profile was launched.
