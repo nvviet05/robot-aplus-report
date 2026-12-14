@@ -1,15 +1,36 @@
 % Localized additions to the integrated report foundations. Avoid repeating the baseline derivation.
 \paragraph{Transform composition and the navigation estimate.}
-The global route is expressed in the map frame, while smoothly changing wheel odometry is usually expressed in \texttt{odom}. Nav2 needs their relationship to compare the moving robot with a fixed route. Let $T_A^B$ map coordinates from frame $B$ into frame $A$. Then
+The global route is expressed in the map frame, while smooth wheel odometry is expressed in the odometry frame. To compare the current robot position with a fixed reference path, Nav2 requires their coordinate relationship. In the notation \( {}^{A}\!T_{B} \), the superscript identifies the destination frame $A$ and the subscript identifies the source frame $B$. The homogeneous transformation from the robot base into the map frame is
 \begin{equation}
- T_{\mathrm{map}}^{\mathrm{base}}=
- T_{\mathrm{map}}^{\mathrm{odom}}
- T_{\mathrm{odom}}^{\mathrm{base}},\qquad
- p_{\mathrm{map}}=T_{\mathrm{map}}^{\mathrm{base}}p_{\mathrm{base}}.
+ {}^{\mathrm{map}}\!T_{\mathrm{base}}
+ = {}^{\mathrm{map}}\!T_{\mathrm{odom}}
+   {}^{\mathrm{odom}}\!T_{\mathrm{base}}.
+ \label{eq:nav-tf-chain}
 \end{equation}
-AMCL estimates the slowly corrected map-to-odometry relationship, whereas the odometry source supplies local body motion. They are not competing publishers of the same transform. A laser sample acquired at time $t_s$ should be transformed using the pose appropriate to that sample, not silently replaced by an arbitrary later pose. Frame consistency and temporal validity are prerequisites for comparing planned and executed paths~\cite{khang_rep105,khang_autonomy}.
+A point in the robot base frame can then be expressed in map coordinates:
+\begin{equation}
+ p_{\mathrm{map}} = {}^{\mathrm{map}}\!T_{\mathrm{base}}\,p_{\mathrm{base}}.
+ \label{eq:nav-point-transform}
+\end{equation}
+AMCL supplies the global alignment between the map and odometry frames in known-map mode. The odometry source provides locally continuous body motion. Sensor observations must be transformed using the corresponding measurement timestamp rather than an arbitrary later pose~\cite{khang_rep105,khang_autonomy}.
 
-For angular wheel velocities $\omega_R,\omega_L$, wheel radius $r$ and track width $L$, the forward kinematics in Section~\ref{sec:mobile-robot-navigation} yield $v=r(\omega_R+\omega_L)/2$ and $\Omega=r(\omega_R-\omega_L)/L$. With a short interval $\Delta t$, an ideal arc updates yaw by $\Omega\Delta t$. The wheel estimate can drift due to unequal wheel radii, slip or contact disturbances. AMCL corrects global alignment when the observed scan meaningfully constrains the pose; it does not eliminate uncertainty every time a sensor message arrives.
+\IfFileExists{Contributors/Khang/figures/captures/tf_tree.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=.45\textheight,keepaspectratio]{Contributors/Khang/figures/captures/tf_tree.png}
+\caption{Robot Aplus TF tree captured using \texttt{view\_frames}.}
+\label{fig:aplus-tf-capture}
+\end{figure}
+Figure~\ref{fig:aplus-tf-capture} shows the observed chain \texttt{map} $\to$ \texttt{odom} $\to$ \texttt{base\_footprint} $\to$ \texttt{base\_link}, with wheel, LiDAR and rear-support frames below the base link. The two dynamic parent links report approximately $10.4$ and $50.6$~Hz over the captured observation interval. The displayed $10{,}000$~Hz values and zero buffer lengths for static links are tool-reporting artifacts, not measured physical update rates. A single captured tree establishes frame connectivity at that time; it does not establish localization accuracy or continuous transform availability.
+}{}
+
+\paragraph{Wheel motion and odometry.}
+Let $\omega_R$ and $\omega_L$ denote the right and left wheel angular velocities, $r$ the wheel radius and $L$ the wheel separation. Assuming ideal rolling without lateral slip, the body linear speed and yaw rate are
+\begin{align}
+ v &= \frac{r}{2}(\omega_R+\omega_L),\\[2pt]
+ \Omega &= \frac{r}{L}(\omega_R-\omega_L).
+\end{align}
+Over a short interval $\Delta t$ with constant $\Omega$, the yaw changes by $\Omega\Delta t$. Unequal effective wheel radii, slip and contact disturbances introduce odometry drift. Scan-based global localization can correct this drift when the map and current observations sufficiently constrain the pose, but it does not eliminate uncertainty.
 
 \begin{table}[htbp]
 \centering\small
@@ -34,6 +55,16 @@ The particle weights approximate a posterior conditioned on the supplied occupan
  N_{\mathrm{eff}}=\frac{1}{\sum_{i=1}^N(w_t^{(i)})^2}
 \end{equation}
 can summarize weight concentration for normalized particles; it is not a direct measurement of physical localization error. Highly symmetric corridors can preserve multiple plausible modes. A final experimental comparison should therefore evaluate estimated pose against Gazebo ground truth under its declared timing rule, rather than equating particle count or covariance with measured accuracy~\cite{khang_autonomy,khang_amcl}.
+
+\IfFileExists{Contributors/Khang/figures/captures/amcl_localization.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=.82\linewidth,keepaspectratio]{Contributors/Khang/figures/captures/amcl_localization.png}
+\caption{AMCL particle hypotheses displayed in RViz.}
+\label{fig:aplus-amcl-capture}
+\end{figure}
+In Figure~\ref{fig:aplus-amcl-capture}, the red particle cloud represents alternative pose hypotheses on an occupancy map. Its concentration illustrates the estimated belief rather than a set of robot trajectories. Localization error cannot be inferred without a synchronized ground-truth pose. The figure is cropped from the supplied capture to exclude the surrounding presentation slide.
+}{}
 
 \paragraph{SLAM and loop-closure constraints.}
 Where a consistent prior map is unavailable, SLAM Toolbox estimates a map and a pose graph together. A typical graph objective penalizes disagreement between measured relative transformations $z_{ij}$ and predicted relative transformations between poses $q_i,q_j$:

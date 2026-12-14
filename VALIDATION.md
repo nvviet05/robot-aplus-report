@@ -1,3 +1,13 @@
+# Screenshot and typesetting revision — 2026-12-14
+
+The five user-supplied captures (TF tree, Gazebo indoor environment, AMCL, RViz A* navigation, Gazebo LiDAR) have been integrated and rendered in a local 18-page review proof together with the vertical TikZ pipeline, destination-frame superscript/source-frame subscript notation, displayed wheel kinematics, and parameter-per-row controller table.
+
+**Important build status:** the connector can edit repository text but does not have a local-file binary upload action. The matching PNG assets are delivered in the accompanying local patch ZIP, to be extracted into the repository at `Contributors/Khang/figures/captures/`. The source uses conditional includes so an older checkout still compiles without the new images. The full repository checkout and full `main.tex` build with the supplied PNGs remain to be verified. The earlier 106-page PDF is not the current integrated PDF.
+
+Screenshots illustrate software operation and the supplied scene; they are not controller benchmark records. No new V2 performance result is claimed.
+
+---
+
 # Integration revision status — 2026-12-14
 
 **Source revision after the 106-page export.** Chapter 2 has deeper TF, localization/SLAM, occupancy/costmap and controller explanations plus a TikZ Nav2 dataflow. Chapter 4 has a new, detailed classical-integration subsection and interface/configuration tables. Chapter 3 motion constraints have been rewritten as a compact table with a protected heading/page break. All modifications target the existing single team manuscript `main.tex`; Viết's PPO/SAC findings remain in their original modules.

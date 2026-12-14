@@ -4,6 +4,29 @@
 
 The classical pipeline is a coordinated ROS~2 application, not an isolated call to NavFn. Figure~\ref{fig:nav-pipeline-deep} and the component theory in Sections~\ref{sec:classical-navigation} and~\ref{sec:local-motion-control} explain why navigation requires a valid map, a live pose estimate, a consistent obstacle representation and an executable command path. This section traces those requirements through the inspected Aplus configuration. A declared parameter documents the selected setting; it is not a substitute for a measured controller or end-to-end result~\cite{khang_source}.
 
+\subsubsection{Gazebo Environment and Range Sensing}
+The indoor simulator scene contains partition walls, openings and box obstacles. The robot navigates through the free space between them. The planar LiDAR provides range measurements for map-based localization and obstacle costmap updates. A sensor's full simulated range is not the same as the range selected by the obstacle layer or the numerical RL observation model.
+
+\IfFileExists{Contributors/Khang/figures/captures/gazebo_overview.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=.94\linewidth]{Contributors/Khang/figures/captures/gazebo_overview.png}
+\caption{Robot Aplus in the Gazebo indoor environment.}
+\label{fig:aplus-gazebo-overview}
+\end{figure}
+Figure~\ref{fig:aplus-gazebo-overview} shows the supplied simulator scene and robot. The internal walls divide the environment into connected passages, illustrating the need for a global route rather than straight-line motion toward the goal.
+}{}
+
+\IfFileExists{Contributors/Khang/figures/captures/gazebo_lidar.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=.94\linewidth]{Contributors/Khang/figures/captures/gazebo_lidar.png}
+\caption{Gazebo visualization of planar LiDAR rays.}
+\label{fig:aplus-gazebo-lidar}
+\end{figure}
+Figure~\ref{fig:aplus-gazebo-lidar} illustrates visibility and occlusion: rays terminate at visible surfaces, while partitions hide portions of the environment. The Gazebo display shows a sensor range from $0.08$ to $10.0$~m. In the inspected navigation profile, the obstacle layer instead limits marking to $2.5$~m and raytracing to $3.0$~m. These limits determine which scan observations contribute to the costmap; they do not alter the LiDAR's underlying measurement range. The capture illustrates sensing geometry, not detection accuracy or a collision-avoidance result~\cite{khang_source}.
+}{}
+
 \subsubsection{Node Interfaces and Responsibility Boundaries}
 \label{sec:nav-node-interfaces}
 The task interface receives a pose goal. The Behavior Tree navigator coordinates planning and following actions while monitoring their status. The planner builds a route in the global frame, and a controller converts that path into a time-varying velocity request using the robot's latest state and local obstacle representation. Map, odometry and sensor topics provide state rather than commands. The downstream processing chain can change or reject the request before wheel actuation. The separation is important for failure analysis: a valid \texttt{ComputePathToPose} result does not establish that \texttt{FollowPath} ran or that the final Gazebo pose reached the goal.
@@ -77,6 +100,16 @@ Obstacle scan & \texttt{/scan} marking and clearing & New objects affect local c
 
 An obstacle in front of a wall may be marked by LiDAR while the region behind it remains unknown. Raytracing cannot legitimately clear unseen space. The global route may therefore remain unchanged until a higher-level replan is requested or the global grid incorporates the new information. This is why the same obstacle can produce a local controller intervention before any global path change. The behavior of a specific unexpected-obstacle run requires synchronized RViz/costmap imagery and command/pose logs; no such new test is implied by these diagrams.
 
+\IfFileExists{Contributors/Khang/figures/captures/rviz_navigation.png}{%
+\begin{figure}[H]
+\centering
+\includegraphics[width=.94\linewidth]{Contributors/Khang/figures/captures/rviz_navigation.png}
+\caption{RViz navigation view with the A* global path and rolling local costmap.}
+\label{fig:aplus-rviz-navigation}
+\end{figure}
+In Figure~\ref{fig:aplus-rviz-navigation}, the black cells represent mapped obstacles, and the colored costmap overlays show graded obstacle costs around observed geometry. The blue curve is the displayed A* reference path, the orange outline indicates the robot footprint, and the red arrow marks the goal pose. The local-path display is also enabled. The controller uses the reference path and updated nearby costs to determine the next velocity request. This is a snapshot of the navigation interface, not a completed-trial trace: it does not by itself establish successful arrival, collision clearance or a ranking of controllers.
+}{}
+
 \subsubsection{Global Planning and Conditional A* Selection}
 \label{sec:nav-planner-implementation-deep}
 Three NavFn plugin identifiers expose the implementation's search alternatives. \texttt{GridBased} and \texttt{Dijkstra} use Dijkstra potential expansion; \texttt{AStar} enables heuristic guidance. The general navigation launch retains Dijkstra as its default, while the stored-path controller study requests \texttt{AStar} to produce one fixed reference route per case. These are different invocation contexts, not a source contradiction.
@@ -87,20 +120,28 @@ The recorded planner study compares matched starts and goals on 28 retained stat
 \label{sec:nav-controller-implementation-deep}
 The source makes DWB the default follow-path plugin and offers RPP and MPPI profiles. Table~\ref{tab:nav-current-control-profiles} records settings that control materially different behavior. A profile's expected computational load and tracking quality cannot be ranked solely from parameter counts: the same path, world, robot, endpoint rule and sampling conditions must be retained for a fair benchmark.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering\small
-\caption{Controller configurations examined in the current source revision.}
+\caption{Selected controller parameters in the V2 navigation profile.}
 \label{tab:nav-current-control-profiles}
-\begin{tabularx}{\linewidth}{@{}p{.18\linewidth}p{.35\linewidth}X@{}}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}*{3}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
-Controller & Configuration relevant to theory & Qualification status\\
+Parameter & DWB & RPP & MPPI\\
 \midrule
-DWB & $12\times1\times23$ samples; $1.4$~s horizon; forward $v\leq0.25$~m/s; oscillation angular reset $0.8$~rad & Default profile; current-setting completion, accuracy and runtime require new trials\\
-RPP & $0.60$~m lookahead; $0.25$~m/s desired speed; stateful final rotation; heading angular speed $0.30$~rad/s & Revised V2 setting; historical tuning does not directly validate this profile\\
-MPPI & $2,000$ samples; $56$ prediction steps of $0.05$~s; temperature $0.3$; forward/reverse candidate speed bounds $\pm0.25$~m/s & Computational demand and applied-command agreement require measured trial data\\
+Linear velocity & $0$ to $0.25$ m/s & Desired $0.25$ m/s & $\pm0.25$ m/s\\
+Prediction horizon & $1.4$ s & --- & $2.8$ s\\
+Sampling & $12\times1\times23$ & --- & $2{,}000$ rollouts\\
+Prediction steps & --- & --- & $56$ at $0.05$ s\\
+Lookahead distance & --- & $0.60$ m & ---\\
+Final rotation mode & --- & Stateful & ---\\
+Heading rotation speed & --- & $0.30$ rad/s & ---\\
+Oscillation reset angle & $0.8$ rad & --- & ---\\
+Temperature & --- & --- & $0.3$\\
 \bottomrule
 \end{tabularx}
 \end{table}
+The dash indicates that the row is not directly applicable or is not reported for that controller. The RPP value is a desired speed, not a symmetric search interval. DWB remains the configured default. RPP and DWB have revised V2 settings; the current performance of all three profiles requires a new matched benchmark.
 
 The command chain proceeds from controller request through smoothing and monitoring into the drive system. The smoother applies declared acceleration and velocity bounds; Collision Monitor checks scan-based stop and approach regions. Either can alter the nominal controller command. Evaluation therefore needs controller-request, smoothed/final-command and measured pose/contact traces. Publishing a bounded \texttt{Twist} is not a physical speed validation. A recovery action can clear a costmap layer, wait or request a new route under the Behavior Tree, but a controller-only stored-path trial intentionally disables those higher-level task interventions to isolate local tracking.
 
@@ -124,5 +165,5 @@ Goal proximity & Decelerate, align and satisfy goal checker & Estimated pose and
 \paragraph{Separation of established results and required benchmarks.}
 The archived Dijkstra/A* data are sufficiently structured to support the bounded planner conclusion above. The controller tuning note contains development summaries from earlier configurations, not the raw data necessary to verify the new V2 RPP and DWB configurations. The current controller-selection protocol specifies completion, contact, settled pose, path error, smoothness, oscillation, runtime and resource measurements on common stored paths. It must be run again and should preserve all attempted trials and configuration hashes. Similarly, an eventual Nav2--PPO/SAC comparison must fix a single goal, velocity envelope, stop criterion and command chain; different experimental profiles cannot be pooled as if identical~\cite{khang_source}.
 
-\paragraph{Gazebo evidence to add after capture.}
-Real Gazebo and RViz screenshots are needed to illustrate the existing environment and the live interfaces, without implying a new benchmark. A scene overview should show the robot and the Indoor or Narrow world; an RViz view should show map, global path, robot footprint and rolling local costmap; and a localization view should show AMCL particle hypotheses or active TF. Optional before/after snapshots of an unexpected obstacle should be included only if that specific simulation has actually been executed. Screenshots must carry world identity, controller profile and source/configuration revision. No rendered schematic in this report is labelled as a measured Gazebo screenshot.
+\paragraph{Scope of the visual evidence.}
+The supplied Gazebo, RViz and TF captures illustrate scene geometry, range sensing, frame connectivity, localization and the navigation interface. They are not substituted for the benchmark archive. The exact world identifiers, launch arguments and controller configuration hashes associated with these captures have not been supplied; therefore the figures are not used as proof of a particular V2 performance result. The Dijkstra/A* archive remains the quantitative planner evidence, while the revised controller configurations require new matched trials.

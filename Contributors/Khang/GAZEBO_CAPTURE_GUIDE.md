@@ -1,13 +1,11 @@
-# Requested Gazebo/RViz screenshots for the integrated report
+# Supplied simulator and navigation captures
 
-The report remains one team manuscript (`main.tex`). Do not use synthetic Gazebo screenshots.
+Five captures have been supplied by the team and included in the local review proof. Use the assets delivered in the accompanying patch ZIP, retaining the following relative names:
 
-1. **Gazebo overview of an Indoor or Narrow world**. Show the actual Robot Aplus chassis, walls/opening and static obstacles. Include the world name or SDF path used.
-2. **RViz navigation overview**. Show the global occupancy map, robot footprint, global NavFn path, goal marker and robot pose in the same image. Include which planner profile was launched.
-3. **RViz local costmap with LiDAR**. Enable the rolling local costmap and scan display; capture it while the robot is navigating. Note whether the screenshot is DWB, RPP or MPPI, and confirm the topic paths / TF frames.
-4. **AMCL / localization evidence**. Capture the AMCL particle cloud (or an RViz TF visualization) on a known map. If you use SLAM instead, supply the SLAM mapping view and explicitly label it differently from AMCL.
-5. **Optional only if actually executed**: matched before/after frames for a newly appearing obstacle, with the same start/goal and controller. A true behavior claim additionally needs timestamped scan, command and pose/contact logs. Two images alone do not prove success.
+- `Contributors/Khang/figures/captures/tf_tree.png`: TF tree, Chapter 2.
+- `Contributors/Khang/figures/captures/amcl_localization.png`: AMCL particle cloud, Chapter 2 (cropped from the supplied slide).
+- `Contributors/Khang/figures/captures/gazebo_overview.png`: indoor world, Chapter 4.
+- `Contributors/Khang/figures/captures/gazebo_lidar.png`: visible range rays, Chapter 4.
+- `Contributors/Khang/figures/captures/rviz_navigation.png`: A* global path, local costmap and goal, Chapter 4.
 
-Capture without windows overlapping the scene, use native resolution, do not manually edit robot motion, and send the source/configuration revision or launch command used. The report will use short factual captions, with interpretation in the body text.
-
-Until real captures are supplied, the manuscript contains only mathematical TikZ diagrams and the original recorded benchmark figures. It must not claim new Gazebo trials.
+The source includes each capture only if its file exists. The actual capture binaries need to be copied from the patch ZIP into the repository. Do not label these screenshots as new completed benchmark trials. World identifier, launch arguments and controller revision for the captures are not yet independently recorded.

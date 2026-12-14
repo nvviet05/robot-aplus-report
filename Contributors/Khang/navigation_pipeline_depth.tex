@@ -4,38 +4,56 @@ Classical navigation is not a single planner that reads a map and directly drive
 
 \begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[>=Stealth,font=\footnotesize,
- stage/.style={draw,rounded corners=1.5pt,align=center,text width=3.70cm,
- minimum height=0.88cm,inner sep=5pt},
- data/.style={stage,fill=blue!4},
- plan/.style={stage,fill=gray!7},
- move/.style={stage,fill=green!5}]
-\node[data] (sensor) at (0,0) {LiDAR / odometry\\\texttt{/scan}, \texttt{/odom}};
-\node[data] (pose) at (5,0) {Localization / TF\\AMCL or SLAM};
-\node[data] (cost) at (10,0) {Costmap layers\\static / obstacle / inflation};
-\node[plan] (bt) at (0,-2) {Behavior Tree\\replanning and recovery};
-\node[plan] (planner) at (5,-2) {NavFn global planner\\reference path};
-\node[plan] (ctrl) at (10,-2) {Controller Server\\RPP, DWB or MPPI};
-\node[move] (smooth) at (0,-4.2) {Velocity Smoother\\rate-limited commands};
-\node[move] (monitor) at (5,-4.2) {Collision Monitor\\sensor-based stop};
-\node[move] (drive) at (10,-4.2) {Gazebo DiffDrive\\robot motion / feedback};
-\draw[->,thick] (sensor)--(pose);
-\draw[->,thick] (pose)--(cost);
-\draw[->,thick] (pose)--(planner);
-\draw[->,thick] (bt)--(planner);
-\draw[->,thick] (planner)--(ctrl);
-\draw[->,thick] (cost)--(ctrl);
-\draw[->,thick] (ctrl.south)--++(0,-.42)-| (smooth.north);
-\draw[->,thick] (smooth)--(monitor);
-\draw[->,thick] (monitor)--(drive);
-\draw[->,densely dashed,gray!70!black] (drive.east)--++(.52,0)
- --++(0,5.23)-| (sensor.north);
+\begin{tikzpicture}[>=Stealth,font=\small,
+  box/.style={draw=black!65,rounded corners=1pt,align=center,
+    minimum height=10mm,text width=4.5cm,inner sep=3pt},
+  side/.style={box,text width=3.4cm,font=\footnotesize},
+  data/.style={->,thick},task/.style={->,dashed,black!65},
+  edgelabel/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[box,fill=blue!3,text width=7.5cm] (input) at (0,0)
+ {\textbf{Environmental and motion information}\\[-1pt]
+  Occupancy map, LiDAR scan, odometry};
+\node[side,fill=gray!4] (gc) at (-4.65,-1.85)
+ {\textbf{Global costmap}\\Static + obstacle\\+ inflation};
+\node[box,fill=gray!4] (loc) at (0,-1.85)
+ {\textbf{Localization / TF}\\AMCL or SLAM};
+\node[side,fill=gray!4] (lc) at (4.65,-1.85)
+ {\textbf{Local costmap}\\Obstacle + inflation};
+\node[box,fill=gray!4] (pl) at (0,-3.65)
+ {\textbf{Global planning}\\NavFn: Dijkstra or A*};
+\node[side,draw=black!60,dashed] (bt) at (-4.65,-4.55)
+ {\textbf{Behavior Tree}\\Goal, replan, recovery};
+\node[box,fill=gray!4] (ct) at (0,-5.45)
+ {\textbf{Local control}\\DWB, RPP or MPPI};
+\node[box,fill=green!4] (vs) at (0,-7.0) {Velocity Smoother};
+\node[box,fill=green!4] (cm) at (0,-8.35) {Collision Monitor};
+\node[box,fill=green!4] (dr) at (0,-9.70) {Gazebo DiffDrive};
+\coordinate (split) at (0,-.85);
+\draw[thick] (input.south)--(split);
+\draw[data] (split)--(loc.north);
+\draw[data] (split)-|(gc.north);
+\draw[data] (split)-|(lc.north);
+\draw[data] (gc.south)|-(pl.west);
+\draw[data] (loc)--node[edgelabel,right]{pose}(pl);
+\draw[data] (pl)--node[edgelabel,right]{path}(ct);
+\draw[data] (lc.south)|-(ct.east);
+\draw[data] (ct)--node[edgelabel,right]{$v,\omega$}(vs);
+\draw[data] (vs)--(cm);
+\draw[data] (cm)--(dr);
+\draw[task] (bt.north east)--++(.35,0)|-(pl.south west);
+\draw[task] (bt.south east)--++(.35,0)|-(ct.west);
+\draw[data,black!65] (loc.east)--++(.52,0)|-
+  node[edgelabel,pos=.66,above]{pose} (ct.north east);
+\draw[data,black!65] (input.east)--++(2.92,0)--++(0,-8.35)|-(cm.east);
+\node[edgelabel,rotate=90] at (6.55,-6.55) {scan};
+\draw[task] (dr.west)--++(-4.58,0)--++(0,10.50)-|(input.north west);
+\node[edgelabel,rotate=90] at (-6.96,-7.05) {new observations};
 \end{tikzpicture}
-\caption{Classical Navigation2 data, coordination and command flow.}
+\caption{Top-down architecture of the classical navigation loop.}
 \label{fig:nav-pipeline-deep}
 \end{figure}
 
-The diagram is architectural, not a claim that every node runs at one common frequency or in one process. The dashed return denotes refreshed measurements, not a direct ground-truth control input. The Behavior Tree can request another plan or recovery action; it does not compute the controller's velocity itself. The costmaps and pose estimates are updated at their own rates, and control may run several times before a fresh scan arrives. Thus a local controller must tolerate revisiting a partially unchanged local observation while odometry and control state progress~\cite{khang_bt,khang_source}.
+The central column shows the planning and command sequence; the side branches supply the global and local obstacle representations. The global costmap uses the map, scan and frame transforms, while the rolling local costmap uses scan and transforms without a static layer. Localization provides pose feedback to both planning and local control. The monitor also receives scan information directly. The Behavior Tree supervises task actions and can request a new plan or recovery; it does not calculate the controller velocity. The dashed outer return denotes refreshed observations of the moving robot. The diagram is a functional overview of asynchronous components rather than a literal ROS topic graph. The costmaps and pose estimates are updated at their own rates, and control may run several times before a fresh scan arrives. Thus a local controller must tolerate revisiting a partially unchanged local observation while odometry and control state progress~\cite{khang_bt,khang_source}.
 
 \begin{table}[htbp]
 \centering\small
