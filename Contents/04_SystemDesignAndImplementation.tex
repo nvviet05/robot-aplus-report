@@ -401,6 +401,8 @@ The plugin checks prior expiry before accepting a new command, so a late command
 
 The external abort helper uses a same-boot monotonic heartbeat (configured 250 ms), wall deadline or explicit trigger and calls the native E-stop service directly, independently of policy inference and the ROS command bridge. A service acknowledgement proves latch processing, not that velocity is already zero. Ground-truth and odometry stopping measurements remain necessary. A plugin inside a blocked Gazebo server also cannot guarantee execution while the entire server is stalled; its update-gap logic detects the gap when execution resumes.
 
+The timestamped-command qualification profile additionally checks the age of the last accepted supervisor command against a 140~ms deadline, using the shared host monotonic clock and boot identity. The watchdog checks expiry before accepting a replacement and before applying motion. The 300~ms receive-time lease and 250~ms independent heartbeat abort remain fallbacks.
+
 The observed-stop limit is 0.85~s. Measured physical stopping, rather than command or service acknowledgement alone, determines whether this requirement is met.
 
 \subsection{Measurement Interfaces, Team Boundaries and Design Implications}
