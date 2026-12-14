@@ -23,6 +23,20 @@ jobs:
           pdfinfo main.pdf
           pdftotext -f 2 -l 2 main.pdf abstract.txt
           grep -q 'Keywords:' abstract.txt
+          pdftotext -f 3 -l 3 main.pdf toc-start.txt
+          grep -q '^Contents
+          name="Robot_Aplus_Report_${GITHUB_SHA:0:7}"
+          cp main.pdf "$name.pdf"
+          echo "artifact=$name" >> "$GITHUB_OUTPUT"
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.compile.outputs.artifact }}
+          path: |
+            ${{ steps.compile.outputs.artifact }}.pdf
+            main.log
+          if-no-files-found: error
+ toc-start.txt
           name="Robot_Aplus_Report_${GITHUB_SHA:0:7}"
           cp main.pdf "$name.pdf"
           echo "artifact=$name" >> "$GITHUB_OUTPUT"
