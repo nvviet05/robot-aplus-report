@@ -119,24 +119,13 @@ The deployed 11D input uses eight range samples, normalized goal distance and th
 A discrete menu of velocity pairs would simplify action enumeration and some policy implementations. The choice of bins would also determine attainable speeds and turning radii. The retained continuous two-value output can express intermediate linear and angular requests within the decoder and supervision envelopes. Its behavior therefore depends on the interpretation of normalized actions, scaling and slew limits. Section~\ref{sec:adapter} documents these constraints. Neither action representation establishes robustness to geometry or feedback shifts on its own.
 
 \paragraph{Command routing.}
-A direct inference-to-drive bridge has fewer interfaces but couples command continuity to worker health. The selected architecture gives the supervisor sole ownership of the final ROS command and places a separate command lease at the simulator. This allows a handled invalid prediction to produce a zero candidate and permits an independent stop after a silent worker failure. It also adds discovery, freshness and scheduling dependencies. The stationary and scheduled-stop observations in Section~\ref{sec:stationary-scheduled-results} test parts of this design. Loaded pivot characterization and moving bridge-fault qualification remain separate requirements.
+A direct inference-to-drive bridge has fewer interfaces but couples command continuity to worker health. The selected architecture gives the supervisor sole ownership of the final ROS command and places a separate command lease at the simulator. This allows a handled invalid prediction to produce a zero candidate and permits an independent stop after a silent worker failure. It also adds discovery, freshness and scheduling dependencies. The stationary and scheduled-stop observations in Section~\ref{sec:stationary-scheduled-results} test parts of this design. Loaded braking and moving bridge-loss evidence are reported separately in Chapter~6; qualification remains configuration-specific.
 
 
 
 \subsubsection{Nav2 Planning and Control Choices}
 \label{sec:navigation-design-decisions}
-The Nav2 stack supplies map-based planning and local feedback control on the robot platform. Its design choices complement the learned-policy interfaces described above. Chapter~2 develops the governing principles and their ROS~2 configuration; this section explains how those choices support component evaluation and the eventual comparison of complete navigation methods.
-
-\paragraph{Mapping, localization and obstacle representation.}
-The known-map controller trials use AMCL feedback, while planner-only requests use a fixed localization transform to isolate path computation. SLAM supports the alternative task of constructing or refining a map. Section~\ref{sec:nav-localization} explains these operating modes. The footprint, padding and inflation settings in Section~\ref{sec:nav-costmaps} connect the robot's finite geometry to path feasibility and obstacle costs. Their selected values define a reproducible configuration; a geometry and parameter sensitivity study would be needed to establish their optimality~\cite{khang_source}.
-
-\paragraph{Global planner.}
-The NavFn comparison supports A* for efficient route construction on the tested maps, with Dijkstra retained as the reference. Section~\ref{sec:nav-global-planning} gives the search principles and configuration, and Section~\ref{sec:nav-results} presents the timing, search-effort and geometric trade-offs. The controller protocol requests \texttt{AStar} to generate one reference path for all local controllers. The general navigation launch retains \texttt{GridBased}, which selects Dijkstra. These invocation choices are recorded explicitly so that the planner used in each experiment is clear~\cite{khang_source}.
-
-\paragraph{Local controller and command processing.}
-RPP, DWB and MPPI provide the controller alternatives developed in Section~\ref{khang:joint-local-control}. Their different tracking and optimization mechanisms motivate comparisons of completion, endpoint error, tracking, oscillation, smoothness and computation. DWB is the launch default; the revised controller profiles still require the benchmark in Section~\ref{sec:nav-controller-selection} before a final choice can be supported~\cite{khang_source}.
-
-The command-processing chain in Section~\ref{khang:joint-command-execution} remains part of the evaluated configuration. Smoothing and collision monitoring affect the applied command downstream of local control. The experiments therefore retain requested commands, applied commands and measured robot motion; a command bound alone cannot establish physical speed or stopping performance~\cite{khang_source}.
+Known-map AMCL, explicit footprint costs and a fixed A* reference path allow component-specific comparisons. The current launch default DWB is not a proven winner; RPP and MPPI remain alternatives. Chapters~5--6 distinguish planner evidence, controller qualification and system-level performance. The interfaces and settings below support these comparisons~\cite{khang_source}.
 
 \input{Contributors/Khang/navigation_implementation_depth}
 \subsection{Numerical Environment Architecture and Episode State}
@@ -413,13 +402,8 @@ Periodic save cadence & 50,000 transitions & 50,000 transitions\\
 
 Adam was confirmed from the archived Stable-Baselines3 2.9.2 source and optimizer states. Unrecorded settings are not inferred.
 
-\paragraph{Vectorization and reproducibility.}
-\texttt{make\_vec\_env} wraps environments with Monitor and DummyVecEnv. Eight PPO copies are stepped sequentially in one process. Algorithm seeding and environment seed assignment occur before learning. The validation environment cycles through 30 fixed cases, ten per category. Callback frequencies are divided by the environment count so the global cadence remains 10,000 transitions for validation and 50,000 for saving. PPO finishes complete rollouts, explaining its 704-transition overshoot.
-
-\paragraph{Selection and outputs.}
-EvalCallback performs deterministic validation and saves \texttt{best\_model.zip} when mean validation reward improves. It does not select on final test success. The script separately writes \texttt{final\_model.zip} at the end of the budget. The main retained cohort uses final models; best-validation selection and the later short-budget search are separate experiments.
-
-Training logs record episode outcomes and returns; periodic validation and checkpoint archives document model selection and learning progress. Reloaded final checkpoints reproduced deterministic actions on 64 probe observations. Historical test CSVs lack contemporaneous checkpoint hashes, limiting verification of original evaluation-time byte identity. Exact SAC training continuation also requires replay and optimizer state.
+\paragraph{Training and selection.}
+Monitor and DummyVecEnv step eight PPO copies sequentially in one process, with algorithm and environment seeding before learning. Validation cycles through 30 fixed cases, ten per category; callbacks account for vectorization to preserve the global cadence in Table~\ref{tab:training}. Complete PPO rollouts explain the 704-transition overshoot. EvalCallback selects the best validation reward; the main test cohort uses final checkpoints, not best-validation selection or the short-budget search. Reloaded final policies reproduced deterministic actions on 64 probe observations. Historical CSVs lack evaluation-time checkpoint hashes; exact SAC continuation needs replay and optimizer state.
 
 \subsection{ROS Observation Adapter and Frozen Inference}
 \label{sec:adapter}

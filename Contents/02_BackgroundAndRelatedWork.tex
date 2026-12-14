@@ -39,26 +39,7 @@ Let $(x_k,y_k,\theta_k)$ be the estimated pose in a fixed local reference frame 
 \end{align}
 Here $\operatorname{wrap}$ places the angle in a consistent $2\pi$ interval. This Euler update is an explanatory discretization, not a claim that the Gazebo DiffDrive plugin implements that particular integration rule. A finite curved motion can instead be integrated as a constant-twist arc. Accumulated wheel slip, timing and geometric calibration errors cause dead-reckoning drift; global localization can correct map alignment without replacing the locally continuous odometry estimate.
 
-\paragraph{Mapping to Robot Aplus.}
-The simulation description supplies the geometry used by Gazebo DiffDrive. Table~\ref{tab:diffdrive-geometry-foundation} relates the ideal quantities to the model. A body command is interpreted by the drive plugin, whereas odometry and TF convey state estimates back to the navigation loop.
-
-\begin{table}[H]
-\centering\small
-\caption{Differential-drive geometry of the simulated Aplus prototype.}
-\label{tab:diffdrive-geometry-foundation}
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\linewidth}{@{}l l X@{}}
-\toprule
-Quantity & Model value & Meaning\\
-\midrule
-Wheel radius $r$ & $0.065$ m & Converts angular wheel rate to tangential speed\\
-Wheel separation $L$ & $0.290$ m & Determines yaw rate for a wheel-speed difference\\
-Motion command & $(v,\Omega)$ & Forward speed and yaw rate requested at the body\\
-Odometry & \texttt{/odom} & Estimated local motion feedback; not ground truth\\
-\bottomrule
-\end{tabularx}
-\end{table}
-The geometric values describe the simulation prototype, not a measured calibration of the physical robot~\cite{khang_source}.
+The Gazebo prototype uses $r=0.065$~m and $L=0.290$~m. DiffDrive interprets body commands and publishes estimated \texttt{/odom}; these are model dimensions, not physical calibration~\cite{khang_source}.
 
 \subsubsection{Odometry, Coordinate Frames and State Estimation}
 Wheel odometry integrates estimated displacement and heading and can drift under slip or parameter error. The map, odometry, body and sensor frames serve different purposes. A goal and robot pose must be expressed in a common frame before relative distance and bearing are computed. Simulator ground truth is suitable for evaluation, but supplying it to one policy as hidden state would change the comparison.
@@ -141,7 +122,7 @@ Generalized advantage estimation combines temporal-difference residuals~\cite{sc
 \]
 True terminal states remove the bootstrap value. Time-limit truncation requires separate handling to avoid confusing an administrative horizon with a terminal state. The parameter $\lambda$ controls the estimator's effective horizon and its bias--variance trade-off.
 
-The actor maximizes its surrogate while the value branch fits return targets. Fresh rollouts then replace the batch. The retained Aplus runs use eight environments with 256 steps each: 2,048 transitions per rollout, ten optimization epochs and minibatches of 256. These are recorded experiment settings, not universal PPO recommendations.
+The actor maximizes the surrogate while the value branch fits return targets. Fresh rollouts replace the batch; the retained settings are in Table~\ref{tab:training}.
 
 \subsubsection{Soft Actor-Critic (SAC)}
 SAC samples transitions from a replay buffer and combines reward with policy entropy~\cite{haarnoja2018sac,haarnoja2018applications}:
@@ -164,7 +145,7 @@ L_\pi=\mathbb E\left[\alpha\log\pi_\theta(a\mid o)
 The minimum counters optimistic value estimates; it does not certify obstacle clearance. Targets update by
 $\bar\phi_i\leftarrow(1-\tau)\bar\phi_i+\tau\phi_i$.
 
-A squashed Gaussian parameterization supplies bounded actions, with a corresponding change-of-variables correction in the log probability. Automatic temperature adaptation adjusts the entropy incentive toward a target~\cite{haarnoja2018applications}. Retained metadata records target entropy $-2$, replay capacity 300,000 and learning beginning after 5,000 transitions.
+A squashed Gaussian parameterization supplies bounded actions, with a corresponding change-of-variables correction in the log probability. Automatic temperature adaptation adjusts the entropy incentive toward a target~\cite{haarnoja2018applications}. The retained settings are in Table~\ref{tab:training}.
 
 Replay permits experience reuse but makes behavior depend on the replay distribution and update schedule. A policy archive supports inference without its original replay buffer; exact continuation of training requires additional state.
 
@@ -198,19 +179,7 @@ Numerical-to-Gazebo transfer changes collision geometry, range discretization, s
 \subsection{Related Studies}
 The literature connects observation design, navigation behavior and evaluation. The following studies clarify what the compact Aplus policy retains and what its present experiments do not address.
 
-Tai et al.~\cite{tai2017mapless} use ten range samples, the previous two-dimensional velocity and a two-dimensional relative target, giving a 14D input to an asynchronous DDPG controller. They evaluate simulated and real navigation tasks and report that the learned controller can traverse altered environments, while some trajectories remain less smooth and narrow routes can require recovery behavior. Aplus instead uses eight full-circle directions and three goal features, omits previous action, and compares PPO with SAC. The shared motivation is compact mapless sensing; the observation, optimizer and evaluation protocol differ.
-
-Dobrevski and Sko\v{c}aj~\cite{dobrevski2021mapless} provide a particularly close training-to-simulator comparison. Their policy receives 30 grouped laser ranges and goal bearing and distance, and selects from discrete turning-angle and speed choices. They train A2C feed-forward and recurrent variants in a custom 2D simulator, then evaluate in Gazebo and on a TurtleBot. Their results show why sensor representation, navigation task and evaluation protocol must be described together: the study uses denser range input and discrete controls, and its Gazebo comparison includes a map-based navigation stack.
-
-Long et al.~\cite{long2018decentralized} learn decentralized, sensor-level collision avoidance for multi-robot teams with a policy-gradient method and multi-scenario, multi-stage training. The policy maps sensor measurements to movement-velocity commands and is evaluated in simulated teams, including a 100-robot case. Aplus instead studies one robot navigating toward explicit goals in static scenes. The comparison is useful for sensing and generalization design, but the task and evaluation populations are not interchangeable.
-
-Everett et al.~\cite{everett2018dynamic} use an LSTM representation to handle a variable number of other dynamic agents. This addresses a different representational problem from fixed-ray local sensing. It illustrates that learned navigation inputs should match the structure of the task. The current Aplus experiments contain neither tracked-agent inputs nor a dynamic-agent benchmark, so their results cannot support pedestrian-navigation claims.
-
-PPO and SAC supply general optimization methods~\cite{schulman2017ppo,haarnoja2018sac}. Their continuous-control results motivate algorithm selection, but do not answer whether this navigation observation can expose a narrow opening. The project's category-based results address that application question.
-
-Nav2 provides a modular classical reference~\cite{macenski2020nav2}. Its map and localization access differs from the network's compact input. Comparisons must disclose that information difference while controlling robot geometry, scenarios and evaluation rules.
-
-Anderson et al.~\cite{anderson2018evaluation} emphasize explicit task definitions, generalization and navigation evaluation measures. This motivates examining path efficiency as well as success and defining the scenario population. Statistical guidance for deep RL further motivates seed-level reporting and cautious ranking from small experiment sets~\cite{agarwal2021statistics}.
+Table~\ref{tab:related-navigation-studies} compares compact mapless policies with multi-agent and recurrent approaches. Tai et al.\ use a 14D input and DDPG; Dobrevski and Sko\v{c}aj study discrete A2C control with 30 range bins and transfer from 2D to Gazebo and TurtleBot. Their task definitions and interfaces differ from Aplus. PPO/SAC motivate the optimizer comparison, not a claim of adequate narrow-passage sensing~\cite{tai2017mapless,dobrevski2021mapless,schulman2017ppo,haarnoja2018sac}. Nav2 supplies a map-based reference; navigation evaluation and deep-RL statistical guidance motivate path-efficiency metrics, fixed scenarios and seed-level reporting~\cite{macenski2020nav2,anderson2018evaluation,agarwal2021statistics}.
 
 \begin{table}[H]\centering\small
 \setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.18}
