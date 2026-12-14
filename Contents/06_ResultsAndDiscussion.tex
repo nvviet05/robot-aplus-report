@@ -85,8 +85,8 @@ The six extended runs contain 13,899 completed training-episode records and 120 
 
 At the last recorded periodic validation (200,000 transitions), mean success is $67.8\%$ for PPO and $83.3\%$ for SAC. The budget-end checkpoints achieve $69.1\%$ and $76.0\%$ on the separate test cohort. PPO's final archive contains 200,704 transitions, so its last periodic validation is not a separate evaluation of that final archive. Differences across these cohorts and checkpoints do not establish overfitting. The training sample budgets differ by only $0.352\%$, but update counts and computational effort are not equivalent.
 
-\subsection{Week 10 Configuration Study}
-The Week 10 tuning screen was a separate, shorter experiment from the extended-training cohort above. It screened five named candidates per algorithm on 30 validation scenarios with 8,192 transitions per candidate. Its selection score was success rate minus one half of collision rate. The recorded rule selected the highest-scoring non-baseline candidate, breaking ties by lower collision rate and then trial number; it was a predefined candidate screen, not an exhaustive or broad Bayesian search.
+\subsection{Hyperparameter Optimization Results}
+The short-budget hyperparameter screen was a separate, shorter experiment from the extended-training cohort above. It screened five named candidates per algorithm on 30 validation scenarios with 8,192 transitions per candidate. Its selection score was success rate minus one half of collision rate. The recorded rule selected the highest-scoring non-baseline candidate, breaking ties by lower collision rate and then trial number; it was a predefined candidate screen, not an exhaustive or broad Bayesian search.
 
 \input{Images/generated_search_trials.tex}
 
@@ -95,7 +95,7 @@ The selected PPO candidate changed the rollout length to 128 steps per environme
 \input{Images/generated_matched_confirmation.tex}
 
 \begin{samepage}
-The matched confirmation records also show why aggregate changes need seed-level context. SAC's collision rate changed by $-6$, $+10$ and $-10$ percentage points for seeds 201, 202 and 203, respectively. The mean reduction therefore masks a deterioration for one seed. The retained trial, selection and aggregate confirmation files support this table; the full external Week 10 model and per-episode bundle was not found at the checked locations, limiting independent episode-level reanalysis.\par
+The matched confirmation records also show why aggregate changes need seed-level context. SAC's collision rate changed by $-6$, $+10$ and $-10$ percentage points for seeds 201, 202 and 203, respectively. The mean reduction therefore masks a deterioration for one seed. The retained trial, selection and aggregate confirmation files support this table; the full external model and per-episode bundle for this tuning study was not found at the checked locations, limiting independent episode-level reanalysis.\par
 \end{samepage}
 
 \subsection{Policy Behavior and Failure Analysis}
