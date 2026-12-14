@@ -31,6 +31,12 @@ A powered fixed-chassis trial verified wheel response under restraint. A later f
 \end{tabularx}
 \end{table}
 
+The project evidence index for these results comprises the scheduled-braking receipt
+(\nolinkurl{b1b_guarded_rotation_prearm_schedule.GU4DP3}), the bridge-loss receipt and native trace
+(\nolinkurl{b1b_guarded_bridge_loss.z8Y5iD}), and the Open validation captures
+(\nolinkurl{c1_stamped_validation.kleHxE}, \nolinkurl{c1_open_sac_cpu_isolation.zrXcpX},
+\nolinkurl{c1_open_sac_callback_timing.cK1nmJ}). These records are retained in the engineering repository's \nolinkurl{ai/evidence} collection.
+
 \subsection{Achievements against release requirements}
 \begin{table}[H]
 \centering\small
@@ -49,7 +55,7 @@ Three drive-disabled stop-source controls passed on the guarded fixture. The mat
 Fault containment during motion &
 A historical attempt missed its 600~ms window and a separate pivot was interrupted by its guard. Under the revised 900~ms protocol, the measured bridge-loss response met the stop, dwell and residual-yaw limits. The original live verifier failure is retained. This finding is specific to the early detector and tested configuration.\\
 Qualified navigation and held-out comparison &
-Three historical functional Open pilots establish feasibility on that case. PPO also passed on the timestamped-command profile. SAC freshness interruptions leave the six-combination validation matrix incomplete. None of the 598 planned held-out entries has run.\\
+Three historical functional Open pilots establish feasibility on that case. PPO and SAC also completed Open validation in separate timestamped-command runs. The successful SAC run used timing instrumentation. The six-combination validation matrix remains incomplete. None of the 598 planned held-out entries has run.\\
 \bottomrule
 \end{tabularx}
 \end{table}
