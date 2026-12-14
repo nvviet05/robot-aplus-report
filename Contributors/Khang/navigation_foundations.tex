@@ -1,306 +1,134 @@
 \subsubsection{Navigation Architecture and Behavior-Tree Coordination}
-\label{sec:nav-architecture}
-\label{khang:shared-theory}
+\label{sec:nav-architecture}\label{khang:shared-theory}
+Nav2 separates pose estimation, obstacle representation, global route construction and local feedback control. A path describes geometry; a trajectory additionally describes motion in time. The behavior tree coordinates planning, execution and recovery through action statuses. Local avoidance changes motion around nearby obstacles, whereas replanning changes the reference route; clearing a costmap changes its representation, not the physical scene~\cite{macenski2020nav2,khang_bt}. Figure~\ref{fig:nav-pipeline-deep} summarizes the feedback loop. The implemented interfaces and operating modes appear in Chapter~4.
 
-The differential-drive model and coordinate conventions introduced in
-Section~\ref{sec:mobile-robot-navigation} provide the physical basis for both
-classical and learned control. Classical navigation adds an explicit map,
-state estimation and a reference path. A path describes a geometric route;
-a trajectory additionally specifies motion along that route over time.
-The global planner determines connectivity across the environment, while
-the local controller repeatedly chooses motion using the estimated robot
-state, the path and nearby obstacles. Sensors observe the resulting motion
-and environment, closing the feedback loop~\cite{macenski2020nav2}.
-\input{Contributors/Khang/navigation_pipeline_depth}
-
-A behavior tree coordinates these components at task level. Its nodes
-return \emph{running}, \emph{success} or \emph{failure}; control nodes use
-those outcomes to continue, retry or change the active action. Replanning
-computes another route when the previous path becomes unsuitable or a new
-goal is received. Recovery addresses a failed action, for example by
-clearing stale costmap observations, waiting, turning or backing up. Clearing
-a costmap changes the representation available to the planner or controller;
-it does not remove a physical obstruction. Likewise, local avoidance cannot
-replace global replanning when reaching the goal requires another
-corridor~\cite{khang_bt}.
-
-\paragraph{ROS 2 realization.}
-The Aplus navigation stack exposes \texttt{NavigateToPose} for the coordinated
-task and \texttt{FollowPath} for path execution. Its default navigation tree
-pipelines planning and control, with a $1$~Hz rate controller around repeated
-planning. The controller server is configured at $20$~Hz. These rates govern
-different decisions: a controller can update several commands while following
-the same global path. The configured
-\texttt{expected\_planner\_frequency} is a duration-warning threshold, not
-the replanning scheduler. The smoother and Collision Monitor subsequently
-process the requested velocity before it reaches the drive model. Their
-effects are developed with the local controllers in
-Section~\ref{sec:local-motion-control}~\cite{khang_source,khang_bt}.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  box/.style={draw=black!65,rounded corners=1pt,align=center,
+    minimum height=10mm,text width=4.5cm,inner sep=3pt},
+  side/.style={box,text width=3.4cm,font=\footnotesize},
+  data/.style={->,thick},task/.style={->,dashed,black!65},
+  edgelabel/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[box,fill=blue!3,text width=7.5cm] (input) at (0,0)
+ {\textbf{Environmental and motion information}\\[-1pt]
+  Occupancy map, LiDAR scan, odometry};
+\node[side,fill=gray!4] (gc) at (-4.65,-1.85)
+ {\textbf{Global costmap}\\Static + obstacle\\+ inflation};
+\node[box,fill=gray!4] (loc) at (0,-1.85)
+ {\textbf{Localization / TF}\\AMCL or SLAM};
+\node[side,fill=gray!4] (lc) at (4.65,-1.85)
+ {\textbf{Local costmap}\\Obstacle + inflation};
+\node[box,fill=gray!4] (pl) at (0,-3.65)
+ {\textbf{Global planning}\\NavFn: Dijkstra or A*};
+\node[side,draw=black!60,dashed] (bt) at (-4.65,-4.55)
+ {\textbf{Behavior Tree}\\Goal, replan, recovery};
+\node[box,fill=gray!4] (ct) at (0,-5.45)
+ {\textbf{Local control}\\DWB, RPP or MPPI};
+\node[box,fill=green!4] (vs) at (0,-7.0) {Velocity Smoother};
+\node[box,fill=green!4] (cm) at (0,-8.35) {Collision Monitor};
+\node[box,fill=green!4] (dr) at (0,-9.70) {Gazebo DiffDrive};
+\coordinate (split) at (0,-.85);
+\draw[thick] (input.south)--(split);
+\draw[data] (split)--(loc.north);
+\draw[data] (split)-|(gc.north);
+\draw[data] (split)-|(lc.north);
+\draw[data] (gc.south)|-(pl.west);
+\draw[data] (loc)--node[edgelabel,right]{pose}(pl);
+\draw[data] (pl)--node[edgelabel,right]{path}(ct);
+\draw[data] (lc.south)|-(ct.east);
+\draw[data] (ct)--node[edgelabel,right]{$v,\omega$}(vs);
+\draw[data] (vs)--(cm);
+\draw[data] (cm)--(dr);
+\draw[task] (bt.north east)--++(.35,0)|-(pl.south west);
+\draw[task] (bt.south east)--++(.35,0)|-(ct.west);
+\draw[data,black!65] (loc.east)--++(.52,0)|-
+  node[edgelabel,pos=.66,above]{pose} (ct.north east);
+\draw[data,black!65] (input.east)--++(2.92,0)--++(0,-8.35)|-(cm.east);
+\node[edgelabel,rotate=90] at (6.55,-6.55) {scan};
+\draw[task] (dr.west)--++(-4.58,0)--++(0,10.50)-|(input.north west);
+\node[edgelabel,rotate=90] at (-6.96,-7.05) {new observations};
+\end{tikzpicture}
+\caption{Top-down architecture of the classical navigation loop.}
+\label{fig:nav-pipeline-deep}
+\end{figure}
 
 \subsubsection{AMCL Localization and SLAM Mapping}
 \label{sec:nav-localization}
-
-\paragraph{Localization as a recursive estimation problem.}
-With a known map $m$, localization estimates the pose
-$q_t=(x_t,y_t,\theta_t)^\top$ from motion information and observations.
-Let $\mathbf d_t$ denote an odometry increment, $\mathbf z_t$ a laser scan,
-and $\operatorname{bel}_{t-1}(q)$ the preceding pose distribution. A Bayes
-filter first predicts motion and then incorporates the new scan:
+For pose $q=(x,y,\theta)^\top$, odometry increment $\mathbf d_t$, scan $\mathbf z_t$ and known map $m$, a Bayes filter predicts and updates the pose belief~\cite{khang_autonomy}:
 \begin{align}
- \overline{\operatorname{bel}}_t(q)
- &=\int p(q\mid q',\mathbf d_t)
-          \operatorname{bel}_{t-1}(q')\,dq',\\
- \operatorname{bel}_t(q)
- &=\eta\,p(\mathbf z_t\mid q,m)
-          \overline{\operatorname{bel}}_t(q).
+ \overline{\operatorname{bel}}_t(q)&=\int p(q\mid q',\mathbf d_t)
+ \operatorname{bel}_{t-1}(q')\,dq',\\
+ \operatorname{bel}_t(q)&=\eta\,p(\mathbf z_t\mid q,m)
+ \overline{\operatorname{bel}}_t(q).
  \label{eq:nav-bayes-update}
 \end{align}
-The motion model describes uncertain displacement; the measurement model
-describes how well a pose explains the scan in the map. The normalizing
-constant $\eta$ makes the posterior integrate to one. Odometry thus predicts
-where the robot may have moved, while mapped observations constrain where
-it is likely to be~\cite{khang_autonomy}.
-
-Adaptive Monte Carlo Localization (AMCL) approximates this distribution by
-weighted pose particles. In a bootstrap particle-filter interpretation,
-particle $j$ is propagated through the motion model and weighted by the
-observation likelihood:
+Here $\eta$ normalizes the posterior. AMCL represents the belief with weighted pose particles. Motion propagates hypotheses, scan likelihood assigns weights, and resampling favors compatible poses:
 \begin{align}
  \bar q_t^{(j)}&\sim p(q_t\mid q_{t-1}^{(j)},\mathbf d_t),\\
- \widetilde w_t^{(j)}&=w_{t-1}^{(j)}
-       p(\mathbf z_t\mid\bar q_t^{(j)},m),
- &w_t^{(j)}&=\frac{\widetilde w_t^{(j)}}{
-                   \sum_i\widetilde w_t^{(i)}}.
+ \widetilde w_t^{(j)}&=w_{t-1}^{(j)}p(\mathbf z_t\mid\bar q_t^{(j)},m),\\
+ w_t^{(j)}&=\frac{\widetilde w_t^{(j)}}{\sum_i\widetilde w_t^{(i)}}.
 \end{align}
-Resampling draws the next population according to these normalized weights;
-repeated draws may select the same pose. The adaptive mechanism changes the
-number of particles within configured bounds. A likelihood-field sensor
-model evaluates scan endpoints using their distances from mapped obstacles,
-so a pose that aligns many returns with walls receives stronger support.
-These probabilistic principles explain the estimator without treating each
-particle as a physical robot~\cite{khang_amcl,khang_autonomy}.
+The likelihood-field model uses distances from scan endpoints to mapped obstacles. Adaptive sampling changes particle count within configured bounds. Symmetry or incorrect motion and sensor models can preserve ambiguous poses; particle concentration, including $N_{\mathrm{eff}}=1/\sum_i(w_t^{(i)})^2$, is not a measured localization error~\cite{khang_amcl,khang_autonomy}.
 
-The motion and measurement models determine how uncertainty evolves.
-An unrealistically narrow motion model can discard plausible poses after
-wheel slip; an excessively broad model spreads computation over unlikely
-poses. Similarly, a scan model that assumes very small range error can
-strongly penalize modest map mismatch. Increasing particle count cannot
-by itself correct an inaccurate sensor model or resolve an environment
-whose visible geometry remains ambiguous~\cite{khang_autonomy}.
-
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \input{Contributors/Khang/navigation/figures/tikz/amcl_particle_cycle.tex}
 \caption{Prediction, scan weighting and resampling of pose hypotheses.}
 \label{fig:nav-amcl-cycle}
 \end{figure}
 
-Figure~\ref{fig:nav-amcl-cycle} illustrates two pose modes in a symmetric
-environment. The same forward odometry increment moves each candidate along
-its own heading. Scan weighting favors compatible candidates, but symmetry
-can preserve both modes after resampling. Larger dots indicate greater
-relative weight; the drawing supplies no numerical likelihoods or measured
-localization error. Its repeated poses visualize sampling, rather than
-motion trajectories~\cite{khang_amcl}.
-
-\paragraph{Joint mapping and localization.}
-Simultaneous Localization and Mapping (SLAM) estimates an unknown map
-together with the robot's motion, represented by the joint posterior
+In the homogeneous-transform notation \( {}^{A}\!T_B \), $A$ is the destination frame and $B$ the source. Global map correction composes with locally continuous odometry~\cite{khang_rep105}:
+\begin{align}
+ {}^{\mathrm{map}}\!T_{\mathrm{base}}&=
+ {}^{\mathrm{map}}\!T_{\mathrm{odom}}\,
+ {}^{\mathrm{odom}}\!T_{\mathrm{base}},\label{eq:nav-tf-chain}\\
+ p_{\mathrm{map}}&={}^{\mathrm{map}}\!T_{\mathrm{base}}p_{\mathrm{base}}.
+ \label{eq:nav-point-transform}
+\end{align}
+Transforms must correspond to the measurement timestamp. In contrast to known-map AMCL, SLAM estimates the joint posterior $p(q_{0:t},m\mid\mathbf z_{1:t},\mathbf d_{1:t})$. A pose-graph formulation optimizes relative constraints,
 \begin{equation}
- p(q_{0:t},m\mid\mathbf z_{1:t},\mathbf d_{1:t}).
+ \min_{q_1,\ldots,q_N}\sum_{(i,j)\in\mathcal E}
+ \left\|\operatorname{Log}\left(z_{ij}^{-1}(q_i^{-1}q_j)\right)\right\|_{\Omega_{ij}}^2.
 \end{equation}
-In a graph-based formulation, poses form nodes and relative-motion or
-scan-matching constraints form edges. A recognized revisit introduces a
-loop-closure constraint, allowing optimization to distribute accumulated
-inconsistency across the trajectory. It does not require two revisited poses
-to have identical coordinates. The resulting map can subsequently support
-known-map localization. SLAM Toolbox supplies scan matching, pose-graph
-optimization and loop closing for this role~\cite{khang_slam}.
+Loop closure adds constraints between recognized revisits and can reduce drift, but incorrect associations remain possible. SLAM Toolbox provides mapping through scan matching and pose-graph optimization~\cite{khang_slam,khang_autonomy}.
 
-\paragraph{ROS 2 realization.}
-AMCL uses a differential-drive motion model
-(\texttt{Differential\allowbreak Motion\allowbreak Model}) in the Aplus known-map mode,
-with a \texttt{likelihood\_field} laser model and $500$--$2000$ particles. It declares \texttt{max\_beams=72} and
-motion-update thresholds of $0.04$~m and $0.06$~rad; these thresholds are
-movement conditions, not update frequencies. AMCL provides the global
-\texttt{map}-to-\texttt{odom} correction while odometry retains local
-continuity. The alternative mapping mode launches synchronous SLAM Toolbox
-with \texttt{mode=mapping}, $0.05$~m map resolution and loop closing enabled,
-in place of the static-map AMCL mode. Both consume the robot's scan and
-odometry information, but estimate different unknowns: AMCL conditions on
-a supplied map, whereas SLAM also updates the map~\cite{khang_source,khang_rep105}.
-
-\input{Contributors/Khang/navigation_theory_depth}
 \subsubsection{Footprints, Configuration Space and Layered Costmaps}
 \label{sec:nav-costmaps}
+For body footprint $\mathcal F$, position $\mathbf t$, heading $\theta$ and obstacles $\mathcal O$, the occupied region, free configurations and forbidden reference-point set are
+\begin{align}
+ \mathcal R(q)&=\mathbf t+R(\theta)\mathcal F,\\
+ \mathcal C_{\mathrm{free}}&=\{q:\mathcal R(q)\cap\mathcal O=\varnothing\},\\
+ \mathcal C_{\mathrm{obs}}(\theta)&=\mathcal O\oplus[-R(\theta)\mathcal F].
+\end{align}
+The Minkowski sum expresses collision at a given orientation. A centerline or inscribed circle alone cannot establish clearance of a noncircular swept body~\cite{khang_autonomy,khang_costmap}.
 
-\paragraph{Finite-body collision geometry.}
-A collision-free reference point does not guarantee a collision-free robot.
-Let $\mathcal F\subset\mathbb R^2$ be the footprint in the body frame,
-$\mathbf t=(x,y)^\top$ its position and $R(\theta)$ its planar rotation.
-At pose $q$, the occupied region and free configurations are
-\begin{equation}
- \mathcal R(q)=\mathbf t+R(\theta)\mathcal F,
- \qquad
- \mathcal C_{\mathrm{free}}=
- \{q:\mathcal R(q)\cap\mathcal O=\varnothing\},
-\end{equation}
-where $\mathcal O$ denotes environmental obstacles. At a fixed orientation,
-the equivalent forbidden set of reference-point positions is
-\begin{equation}
- \mathcal C_{\mathrm{obs}}(\theta)
-   =\mathcal O\oplus[-R(\theta)\mathcal F].
-\end{equation}
-Here $\oplus$ is the Minkowski sum. Reflecting the footprint follows from
-the collision relation $\mathbf t+R(\theta)\mathbf p=\mathbf o$.
-For a noncircular body, the forbidden set changes with heading; an aligned
-robot may fit through an opening that its rotating corners cannot clear.
-Collision checking must therefore consider the swept body between poses,
-not only the endpoints of a centerline~\cite{khang_autonomy}.
-
-Padding enlarges the geometry used for checking. The inscribed radius
-$r_{\mathrm{in}}$ is the smallest distance from the body origin to its
-boundary; the circumscribed radius $r_{\mathrm{out}}$ reaches the farthest
-point. These circles bound the footprint but do not describe all of its
-orientation-dependent clearances. In particular, an inscribed circle omits
-the corners~\cite{khang_costmap}.
-
-\paragraph{Occupancy, observations and traversal cost.}
-An occupancy map represents evidence about free and occupied cells.
-A costmap additionally expresses how desirable those cells are for
-navigation. A static layer supplies mapped structure; an obstacle layer
-marks detected endpoints and clears outdated marks along observed free-space
-rays. An inflation layer assigns a graded clearance preference. Outside
-the inscribed region, its exponential form is
+Occupancy evidence can be expressed as log odds $\ell_t=\log[p_t/(1-p_t)]$; an inverse sensor update adds its observation log odds minus the prior. Navigation cost is different: a static layer represents mapped structure, an obstacle layer marks returns and clears observed free rays, and inflation encourages separation from obstacles. Outside the inscribed radius $r_{\mathrm{in}}$, inflation takes the form
 \begin{equation}
  C_{\mathrm{infl}}(d)=C_0\exp[-k(d-r_{\mathrm{in}})],
- \qquad r_{\mathrm{in}}<d\le R_{\mathrm{infl}},
+ \quad r_{\mathrm{in}}<d\le R_{\mathrm{infl}}.
 \end{equation}
-where $d$ is obstacle distance, $k>0$ controls decay and
-$R_{\mathrm{infl}}$ limits the influence; $C_0$ sets the cost scale at the
-start of the exponential region. Nav2 also assigns explicit lethal,
-inscribed and unknown categories and quantizes finite costs. Inflation cost
-is therefore not an occupancy probability. Increasing its influence radius
-extends the clearance preference; it does not make every cell within that
-radius forbidden~\cite{khang_occupancy,khang_costmap,khang_inflation}.
+Cost is quantized with separate lethal, inscribed and unknown categories. Inflation is not an occupancy probability or a uniformly forbidden radius. Finer cells increase grid size approximately as $WH/\rho^2$ and cannot resolve occluded geometry~\cite{khang_occupancy,khang_costmap,khang_inflation}.
 
-Grid resolution links these representations to physical dimensions. For
-cell width $\rho$, a rectangle of width $W$ and height $H$ contains
-approximately $WH/\rho^2$ cells. Halving the cell width therefore quadruples
-the grid size. Finer cells can represent smaller openings, but neither
-increase the accuracy of the original observations nor remove the need
-to check the full footprint. A loaded occupancy map's resolution and
-the controller's trajectory-sampling interval describe different
-discretizations~\cite{khang_costmap,khang_occupancy}.
-
-\paragraph{ROS 2 realization.}
-Both Aplus costmaps declare the eight-vertex convex footprint shown in
-Figure~\ref{fig:nav-footprint}. Its vertices are the independent sign
-combinations of $(\pm0.170,\pm0.120)$ and $(\pm0.065,\pm0.155)$, in metres.
-They represent the deck and wheel extent in the body plane. The raw polygon
-has $r_{\mathrm{in}}=0.155$~m and
-$r_{\mathrm{out}}\simeq0.2081$~m~\cite{khang_source}.
-
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \input{Contributors/Khang/navigation/figures/tikz/footprint_geometry.tex}
 \caption{Aplus footprint and centered radii before and after padding.}
 \label{fig:nav-footprint}
 \end{figure}
 
-The configured \texttt{footprint\_padding} is $0.01$~m. Nav2 applies this
-value according to each vertex coordinate's sign, producing
-$(0.180,0.130)$ and $(0.075,0.165)$~m in the first quadrant and their
-reflections. This coordinate-wise operation differs from an ideal rounded
-offset. The resulting radii are $0.165$~m and approximately $0.2220$~m.
-Both panels retain the same scale, making the geometric margin visible.
-The inflation parameters are \texttt{inflation\_radius=0.70} and
-\texttt{cost\_scaling\_factor=3.0}: the polygon defines body extent, padding
-enlarges that boundary, and inflation expresses an additional preference
-for clearance~\cite{khang_source,khang_costmap,khang_inflation}.
+Figure~\ref{fig:nav-footprint} shows the eight-vertex Aplus footprint. Its raw vertices are the independent sign combinations of $(0.170,0.120)$ and $(0.065,0.155)$~m; the inscribed and circumscribed radii are $0.155$ and approximately $0.2081$~m. Coordinate-wise padding of $0.01$~m gives vertices $(0.180,0.130)$ and $(0.075,0.165)$ and radii $0.165$ and approximately $0.2220$~m. This differs from an ideal rounded offset~\cite{khang_source,khang_costmap}. Chapter~4 records the grid and scan settings.
 
-The local costmap is a $6\times6$~m rolling window in \texttt{odom}, with
-$0.05$~m cells and obstacle and inflation layers. Its axes remain aligned
-with \texttt{odom} as the origin moves with the robot. The global costmap
-uses \texttt{map} and adds a static layer; its loaded map determines the
-global grid. Both obstacle layers use \texttt{/scan}, marking within
-$0.08$--$2.5$~m and raytracing within $0.08$--$3.0$~m. Longer clearing rays
-can remove stale observations, but provide no information behind an
-occluding object. These representations connect global route selection
-to the local controller's immediate collision and clearance
-decisions~\cite{khang_source,khang_costmap}.
-
-\input{Contributors/Khang/navigation_costmap_depth}
 \subsubsection{Global Planning with Dijkstra and A*}
 \label{sec:nav-global-planning}
-
-\paragraph{Graph cost and relaxation.}
-Represent traversable space by a graph $G=(V,E)$ with nonnegative edge costs
-$c(u,v)$. A path $\mathcal P=(p_0,\ldots,p_N)$ minimizes
+For a graph with nonnegative edge costs $c(u,v)$, a minimum-cost path $\mathcal P=(p_0,\ldots,p_N)$ minimizes
 \begin{equation}
  J(\mathcal P)=\sum_{i=0}^{N-1}c(p_i,p_{i+1}).
 \end{equation}
-Distance-only costs favor short graph paths; obstacle-proximity penalties
-can favor a longer route with more clearance. Optimality is consequently
-relative to the represented transitions and their costs. Dijkstra
-stores in $g(n)$ the lowest start-to-vertex cost discovered so far.
-It initializes $g(S)=0$ and all other tentative costs to infinity, then
-processes the unsettled vertex with smallest $g$. For each outgoing edge,
-it performs the relaxation
+Dijkstra initializes $g(S)=0$, processes the unsettled vertex with smallest tentative cost and relaxes neighboring costs:
 \begin{equation}
  g(v)\leftarrow\min\{g(v),g(u)+c(u,v)\}.
 \end{equation}
-An improvement records $u$ as the predecessor of $v$, enabling reconstruction
-of the route when the goal is settled~\cite{khang_dijkstra}.
+A* orders search by $f(n)=g(n)+h(n)$. Admissibility requires $0\le h(n)\le h^*(n)$; consistency requires $h(u)\le c(u,v)+h(v)$. With $h=0$ the priority reduces to Dijkstra's. Predecessors reconstruct the path; optimality depends on the represented transitions and costs~\cite{khang_dijkstra,khang_astar}.
 
-\begin{figure}[H]
-\centering
-\input{Contributors/Khang/navigation/figures/tikz/dijkstra_worked_graph.tex}
-\caption{Directed graph illustrating successive shortest-path improvements.}
-\label{fig:nav-dijkstra-graph}
-\end{figure}
-
-In Figure~\ref{fig:nav-dijkstra-graph}, processing $S$ first gives
-$g(A)=2$ and $g(B)=5$. Processing $A$ improves $g(B)$ to $3$ and discovers
-$g(C)=6$. Processing $B$ then improves $g(C)$ to $4$ and discovers
-$g(G)=10$. Finally, $C$ improves the goal cost to $7$. The reconstructed
-route is $S\to A\to B\to C\to G$, with cost $2+1+1+3=7$.
-These abstract teaching costs show why search must not stop when the goal
-is first discovered: its first tentative cost was $10$~\cite{khang_dijkstra}.
-
-\paragraph{Heuristic guidance.}
-A* orders the queue using
-\begin{equation}
- f(n)=g(n)+h(n),
-\end{equation}
-where $h(n)$ estimates the remaining cost. An admissible heuristic satisfies
-$0\le h(n)\le h^*(n)$, where $h^*$ is the true minimum remaining cost.
-Consistency additionally requires $h(u)\le c(u,v)+h(v)$ for every edge;
-this supports the usual implementation without reopening settled vertices.
-With $h=0$, the priority reduces to Dijkstra's. The heuristic must use the
-same units and movement assumptions as the edge costs. For example,
-Euclidean distance is a lower bound when every transition costs at least
-its Euclidean length. A wall may lengthen the feasible route without
-invalidating that lower bound. Heuristic guidance changes search order;
-it does not permit motion through the wall~\cite{khang_astar}.
-
-For example, tentative values $g(A)=2$, $h(A)=4$ give $f(A)=6$, whereas
-$g(B)=5$, $h(B)=3$ give $f(B)=8$. A* processes $A$ first even though
-$B$ has a smaller estimate of the remaining cost. This illustrates
-why using only $h$ would describe greedy goal-directed search rather than
-A*: the cost already incurred remains part of the decision~\cite{khang_astar}.
-
-\paragraph{ROS 2 realization.}
-Aplus selects \texttt{nav2\_navfn\_planner::NavfnPlanner} through three
-plugin identifiers. \texttt{GridBased} and \texttt{Dijkstra} set
-\texttt{use\_astar=false}; \texttt{AStar} sets it to \texttt{true}.
-NavFn propagates a potential through the costmap and extracts a path from
-that field, so the small graph explains the search principles rather than
-reproducing every internal update. Each profile declares a $0.05$~m planner
-goal tolerance, distinct from the controller's arrival test. Unknown-space
-traversal is disabled for the static-map mode and enabled by the SLAM launch
-rewrite. Allowing unknown cells makes routes through incompletely observed
-space possible; those cells have not thereby been observed as free.
-The returned path supplies geometric guidance, while the footprint,
-observations and motion limits determine how the robot executes it in
-Section~\ref{sec:local-motion-control}~\cite{khang_source,khang_navfn}.
+NavFn propagates a costmap potential and extracts a path, rather than implementing every step of a textbook graph example. It exposes Dijkstra and A* alternatives. A valid geometric route does not establish executed motion, clearance or arrival. Chapters~4--6 present the actual plugin selection and comparison~\cite{khang_navfn,khang_source}.
