@@ -25,14 +25,13 @@ The navigation profile runs the Controller Server nominally at $20$~Hz, or $0.05
 \subsubsection{Pure Pursuit and Regulated Pure Pursuit}
 \label{khang:joint-rpp}
 
-Pure Pursuit selects a lookahead point $P_L=(x_L,y_L)$ in the robot frame. Its distance and bearing are $L_d=\sqrt{x_L^2+y_L^2}$ and $\alpha=\operatorname{atan2}(y_L,x_L)$. Place the robot at the origin with its forward direction along $x_B$. A circle tangent to this direction has centre $(0,R)$, where $R$ is a signed turning radius. Requiring the circle to pass through $P_L$ gives the aligned derivation
+Pure Pursuit selects a lookahead point $P_L=(x_L,y_L)$ in the robot frame. Its distance and bearing are $L_d=\sqrt{x_L^2+y_L^2}$ and $\alpha=\operatorname{atan2}(y_L,x_L)$. Place the robot at the origin with its forward direction along $x_B$. A circle tangent to this direction has centre $(0,R)$, where $R$ is a signed turning radius. Requiring the circle to pass through $P_L$ gives the following derivation:
 \begin{align}
- x_L^2+(y_L-R)^2&=R^2,\\
- x_L^2+y_L^2&=2Ry_L,\\
- R&=\frac{L_d^2}{2y_L}
-   =\frac{L_d}{2\sin\alpha},\\
- \kappa&=\frac{1}{R}=\frac{2y_L}{L_d^2},\\[3pt]
- \omega&=v\kappa.
+ &x_L^2+(y_L-R)^2=R^2,\\
+ &x_L^2+y_L^2=2Ry_L,\\
+ &R=\frac{L_d^2}{2y_L}=\frac{L_d}{2\sin\alpha},\\
+ &\kappa=\frac{1}{R}=\frac{2y_L}{L_d^2},\\
+ &\omega=v\kappa.
  \label{khang:joint-pursuit-law}
 \end{align}
 For $y_L=0$, curvature is zero and the command is straight motion; computing an infinite radius is unnecessary. The sign of $y_L$ determines the turn direction. Curvature comes from geometry, while the chosen speed determines how quickly the robot traverses that curve~\cite{khang_rpp}.
