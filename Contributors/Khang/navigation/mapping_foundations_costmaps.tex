@@ -1,0 +1,343 @@
+% Implementation mapping for Sections 1 and 2; include within the
+% report's later ROS 2 / Aplus implementation section.
+\subsection{Aplus Geometry, Sensors, and Coordinate Frames}
+\label{khang:mapping-foundations-costmaps}
+
+The following mapping connects the preceding theory to the inspected
+Aplus source revision. Values describe that configuration, rather than
+measured runtime performance. The model places the body reference at
+the midpoint of the driven-wheel axle, with wheel radius
+$r=0.065$~m and separation $L=0.290$~m. Wheel centers are at
+$y=\pm L/2$, and the declared joint axes follow the sign convention used
+in Equations~\eqref{khang:eq:forward-drive} and
+\eqref{khang:eq:inverse-drive}.
+\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{4}{13}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{119}{124}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{180}{182}
+
+The Gazebo DiffDrive plugin uses the same geometric parameters.
+It configures odometry publication at 50~Hz and publishes the
+\code{odom}--\code{base_footprint} transform.
+\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{47}{57}
+This is the implementation of the local motion estimate described in
+Section~\ref{khang:odometry}; the simulator's model pose is a separate
+quantity when used as an evaluation reference.
+
+The model places \code{base_link} $0.065$~m above
+\code{base_footprint}. The fixed LiDAR offset relative to
+\code{base_link} is
+$z=0.100+0.010/2+0.040/2=0.125$~m, giving a nominal height of
+$0.190$~m above the footprint plane. The frames share planar position
+and yaw in the nominal configuration, but differ in height.
+\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{14}{25}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{127}{134}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{210}{214}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+ frame/.style={draw,rounded corners=2pt,minimum width=2.5cm,
+               minimum height=0.64cm,align=center}]
+ \node[frame] (map) at (0,0) {\texttt{map}};
+ \node[frame] (odom) at (0,-1.10) {\texttt{odom}};
+ \node[frame] (foot) at (0,-2.20) {\texttt{base\_footprint}};
+ \node[frame] (base) at (0,-3.30) {\texttt{base\_link}};
+ \node[frame] (left) at (-3.4,-4.65) {\texttt{left\_wheel\_link}};
+ \node[frame] (lidar) at (0,-4.65) {\texttt{lidar\_link}};
+ \node[frame] (right) at (3.4,-4.65) {\texttt{right\_wheel\_link}};
+ \draw[->] (map) -- node[right,xshift=2mm]{AMCL or SLAM Toolbox} (odom);
+ \draw[->] (odom) -- node[right,xshift=2mm]{DiffDrive via bridge} (foot);
+ \draw[->] (foot) -- node[right,xshift=2mm]{URDF: $z=0.065$ m} (base);
+ \draw[->] (base) -- node[right,xshift=1mm]{fixed} (lidar);
+ \draw[->] (base) -- (left);
+ \draw[->] (base) -- (right);
+ \node[align=center,font=\footnotesize] at (0,-5.45)
+ {URDF transforms are published by \texttt{robot\_state\_publisher};\\
+ wheel angles are obtained from \texttt{/joint\_states}.};
+\end{tikzpicture}
+\caption[TF tree for Aplus navigation]{Principal TF tree and transform
+authorities. Edges represent coordinate relationships; arrows do not
+represent the flow of velocity commands.}
+\label{khang:fig:tf-tree}
+\end{figure}
+
+The simulation launch starts \code{robot_state_publisher}, while the
+bridge transfers TF and joint states from Gazebo.
+\srcfile{src/robot_aplus_simulation/launch/simulation.launch.py}{45}{53}\textsuperscript{,}\srcfile{src/robot_aplus_simulation/config/bridge.yaml}{11}{20}
+Each transform has one authority: the selected localization component
+owns \code{map}--\code{odom}, DiffDrive supplies the odometry transform,
+and the robot model supplies the body and sensor relationships.
+This realizes the distinction between global correction and continuous
+local motion in Equation~\eqref{khang:eq:map-odom}.
+
+The \code{gpu_lidar} sensor declares 360 samples over $[-\pi,\pi]$,
+an output frequency of 10~Hz, a range of $0.08$--$10$~m, and range
+\code{resolution=0.01}. Endpoint reconstruction uses the angle metadata
+in each scan rather than assuming exactly one degree per index.
+The sensor block contains no separate \code{noise} declaration.
+\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{22}{43}
+
+\subsection{ROS 2 Interfaces, Timing, and Lifecycle}
+\label{khang:ros-contract}
+
+ROS 2 expresses the mathematical components through nodes and typed
+interfaces. A node is a logical software unit; multiple nodes can share
+one process~\cite{khang_ros2}. Topics carry streams such as scans and
+odometry, services support request--response exchanges, and actions
+provide goals, feedback, results, and cancellation for longer
+operations~\cite{khang_ros_actions}. Aplus distinguishes planning-only
+requests to \code{ComputePathToPose} from full navigation, which loads a
+controller under the \code{FollowPath} identifier.
+\srcfile{src/robot_aplus_navigation/README.md}{15}{28}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{34}{40}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Interfaces declared in the simulation bridge.}
+\label{khang:tab:bridge-foundation}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+ROS topic & ROS message type & Direction and purpose\\
+\midrule
+\code{/cmd_vel} & \code{geometry_msgs/msg/Twist} & ROS $\rightarrow$ Gazebo: body velocity command\\
+\code{/odom} & \code{nav_msgs/msg/Odometry} & Gazebo $\rightarrow$ ROS: odometry\\
+\code{/tf} & \code{tf2_msgs/msg/TFMessage} & Gazebo $\rightarrow$ ROS: kinematic transforms\\
+\code{/joint_states} & \code{sensor_msgs/msg/JointState} & Gazebo $\rightarrow$ ROS: joint states\\
+\code{/clock} & \code{rosgraph_msgs/msg/Clock} & Gazebo $\rightarrow$ ROS: simulation time\\
+\code{/scan} & \code{sensor_msgs/msg/LaserScan} & Gazebo $\rightarrow$ ROS: LiDAR scans\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The bridge declarations in Table~\ref{khang:tab:bridge-foundation}
+define the simulator interfaces.
+\srcfile{src/robot_aplus_simulation/config/bridge.yaml}{1}{30}
+In particular, the velocity command crossing this boundary is
+\code{geometry_msgs/msg/Twist}. Matching topic names alone is
+insufficient if the publishers and subscribers use different message
+types.
+
+Quality of Service governs reliability, retained history, and
+compatibility between endpoints. Reliable delivery supports
+retransmission, best-effort delivery offers fewer delivery guarantees,
+and transient-local durability can retain samples for later
+subscribers~\cite{khang_ros_qos}. These policies distinguish a
+communication mismatch from dropped samples or delayed processing.
+
+The navigation launch defaults to \code{use_sim_time=true}; the
+simulation launch also enables simulated time for the bridge and robot
+state publisher.
+\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{91}{101}\textsuperscript{,}\srcfile{src/robot_aplus_simulation/launch/simulation.launch.py}{32}{49}
+ROS time then follows \code{/clock}~\cite{khang_ros_time}.
+Scan timestamps and TF must refer to compatible times, as required by
+the coordinate composition in Section~\ref{khang:frames}.
+Increasing a transform wait duration does not make a scan more recent.
+
+Managed nodes separate configuration from activation through the
+principal lifecycle sequence
+\code{Unconfigured} $\rightarrow$ \code{Inactive} $\rightarrow$
+\code{Active}~\cite{khang_ros_lifecycle}.
+The launch requests automatic transitions with \code{autostart=true}.
+\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{97}{101}
+The active lifecycle state and available input data determine readiness,
+rather than process existence alone.
+
+\subsection{AMCL and SLAM Mode Selection}
+\label{khang:localization-modes}
+
+With \code{slam=false} and \code{use_localization=true}, the launch
+starts the map server and AMCL for localization on an existing map.
+With \code{slam=true}, it starts SLAM Toolbox and disables bringup
+localization so that AMCL does not also publish the global correction.
+With localization disabled, appropriate map and TF information must be
+provided externally.
+\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{103}{114}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{162}{187}
+
+AMCL implements the particle-filter framework of
+Section~\ref{khang:amcl-theory}. Its population limits are
+\code{min_particles=500} and \code{max_particles=2000}, with
+\code{pf_err=0.05} and \code{pf_z=0.99}.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{20}{29}
+The last value is a numerical parameter in the adaptive-sampling
+formula, not a claim of 99\% localization accuracy. The Nav2
+documentation identifies $2.33$ as the normal quantile corresponding
+to 99\%~\cite{khang_amcl}.
+
+The configured motion model is \code{DifferentialMotionModel}, with
+$\alpha_1,\ldots,\alpha_4=0.01$. The source identifies these as
+simulation-odometry settings requiring refitting from hardware data.
+The observation parameters include \code{sigma_hit=0.12},
+\code{z_hit=0.5}, and \code{z_rand=0.5}.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{3}{7}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{29}{40}
+The configured \code{likelihood_field} model uses beam scores of the
+form in Equation~\eqref{khang:eq:likelihood-field}. The Jazzy
+implementation combines them with the multiplier
+$1+\sum_i\ell_i^3$ and skips maximum-range and NaN returns
+\cite{khang_amcl_impl}.
+
+The setting \code{max_beams=72} controls beam selection within the
+incoming scan. Update thresholds of $0.04$~m and $0.06$~rad regulate
+localization updates according to motion rather than imposing one
+fixed processing frequency.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{19}{22}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{34}{41}
+The parameter \code{transform_tolerance=1.0} postdates the corrective
+TF timestamp according to AMCL's publication mechanism
+\cite{khang_amcl}.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{30}{36}
+The default initial-pose values are zero; the launch supplies the
+initial-pose parameters used when \code{set_initial_pose} is enabled.
+\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{126}{145}
+This initialization must represent the intended robot/map relationship.
+
+SLAM Toolbox supplies the alternative pose-graph implementation.
+The configuration selects \code{CeresSolver},
+\code{SPARSE_NORMAL_CHOLESKY}, and
+\code{LEVENBERG_MARQUARDT}. With
+\code{ceres_loss_function=None}, the objective uses ordinary squared
+error rather than an explicitly configured robust loss.
+\srcfile{src/robot_aplus_navigation/config/slam.yaml}{1}{8}
+The launch includes \code{online_sync_launch.py} and a separately
+managed map saver.
+\srcfile{src/robot_aplus_navigation/launch/slam.launch.py}{39}{64}
+
+SLAM map resolution is $0.05$~m/cell. The configured map and TF
+publication intervals are 2~s and $0.02$~s, respectively; the
+scan-processing thresholds include $0.5$~s, $0.2$~m, and $0.2$~rad.
+\srcfile{src/robot_aplus_navigation/config/slam.yaml}{9}{36}
+Loop closure is enabled with \code{do_loop_closing=true}.
+The option \code{restamp_tf=true} affects the timestamp of the
+published correction. Publication intervals and timestamp policies
+are distinct from optimizer completion time and observation age.
+\srcfile{src/robot_aplus_navigation/config/slam.yaml}{20}{22}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/slam.yaml}{39}{46}
+
+A saved map image and YAML file support map-server/AMCL use.
+Resuming pose-graph optimization additionally requires the serialized
+\code{.posegraph}/\code{.data} pair. The launch checks these files and
+requires \code{map_start_pose} or \code{map_start_at_dock} when loading
+a graph.
+\srcfile{src/robot_aplus_navigation/launch/slam.launch.py}{16}{35}
+
+\subsection{Map Files, Footprint Geometry, and Grid Resolution}
+
+The default \code{aplus_indoor} map uses a $220\times180$-pixel image,
+resolution $0.05$~m/cell, and origin $(-5.5,-4.5,0)$, representing an
+$11\times9$~m area. Its image interpretation is
+\code{mode=trinary}, \code{negate=0},
+\code{occupied_thresh=0.65}, and \code{free_thresh=0.196}.
+\srcfile{src/robot_aplus_navigation/maps/aplus_indoor.yaml}{1}{7}
+These thresholds govern image conversion to occupancy values, rather
+than controller cost thresholds. Applying
+Equation~\eqref{khang:eq:worldgrid} places the world origin in cell
+$(110,90)$, whose center is $(0.025,0.025)$~m.
+
+The source-image resolution, a configured costmap resolution, and the
+actual resolution after loading a static map are separate quantities.
+The controller preparation tool verifies the archived $0.10$~m/cell
+maps against SDF geometry and produces new navigation images at
+$0.025$~m/cell by increasing each image dimension fourfold.
+\srcfile{src/robot_aplus_navigation/tools/local_controller/prepare.py}{22}{56}
+The selected map profile therefore matters when interpreting the
+resolution settings below.
+
+Both costmaps declare the same eight-vertex footprint.
+Its first-quadrant vertices are $(0.170,0.120)$ and
+$(0.065,0.155)$~m, with the other vertices obtained by reflection
+across the body axes. The raw polygon gives
+$r_{\mathrm{in}}=0.155$~m and
+$r_{\mathrm{out}}=\sqrt{0.170^2+0.120^2}\simeq0.2081$~m.
+Both also specify \code{footprint_padding=0.01}.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{128}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{160}
+Nav2's \code{padFootprint} applies padding according to each
+coordinate's sign. It therefore differs from the ideal rounded
+Minkowski offset introduced in Section~\ref{khang:costmaps}
+\cite{khang_footprint_source}.
+The resulting configured polygon has
+$r_{\mathrm{in}}=0.165$~m and
+$r_{\mathrm{out}}\simeq0.2220$~m.
+
+For an aligned $0.50$~m opening, the padded width of $0.33$~m leaves a
+calculated total clearance of $0.17$~m, or $0.085$~m per side when
+centered. This dimensional calculation uses the configured polygon.
+The orientation-dependent geometry explained in
+Equation~\eqref{khang:eq:projected-width} remains relevant during
+turning.
+
+\subsection{Nav2 Cost Codes and Inflation Parameters}
+
+Nav2's internal byte representation distinguishes free space ($0$),
+finite traversal costs ($1$--$252$), an inscribed inflated obstacle
+($253$), a lethal obstacle ($254$), and no information ($255$).
+These are cost categories rather than occupancy percentages
+\cite{khang_costmap,khang_inflation_source}.
+A visualization message can use a converted scale, so displayed values
+must be interpreted through the corresponding message convention.
+
+In terms of distance $d$ from an obstacle cell, the configured
+inflation mechanism corresponds to
+\begin{equation}
+ C_{\mathrm{Nav2}}(d)=
+ \begin{cases}
+ 254, & d=0,\\
+ 253, & 0<d\le r_{\mathrm{in}},\\
+ \left\lfloor252\,e^{-k(d-r_{\mathrm{in}})}\right\rfloor,
+       & r_{\mathrm{in}}<d\le R_{\mathrm{infl}},\\
+ 0, & d>R_{\mathrm{infl}}.
+ \end{cases}
+ \label{khang:eq:nav2-inflation}
+\end{equation}
+The distance and cutoff are quantized on the grid.
+This is the implementation-specific counterpart of the explanatory
+field in Equation~\eqref{khang:eq:inflation}
+\cite{khang_inflation_source,khang_inflation}.
+For the current values $k=3$~m$^{-1}$,
+$R_{\mathrm{infl}}=0.70$~m, and padded
+$r_{\mathrm{in}}=0.165$~m, the formula gives costs $168$ at
+$d=0.30$~m and $92$ at $d=0.50$~m.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{125}{128}
+The influence radius expresses a clearance preference; it is not a
+requirement to keep the body $0.70$~m from every wall.
+
+\subsection{Global and Local Costmap Realization}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.26\textwidth}XX@{}}
+\toprule
+Property & Global costmap & Local costmap\\
+\midrule
+Coordinate frame & \code{map} & \code{odom}\\
+Spatial extent & Global map extent, \code{rolling_window=false} & $6\times6$~m window, \code{rolling_window=true}\\
+Configured resolution & $0.05$~m/cell & $0.05$~m/cell\\
+Internal update rate & $1$~Hz & $10$~Hz\\
+Publication rate & $1$~Hz & $2$~Hz\\
+Active layers & Static, Obstacle, Inflation & Obstacle, Inflation\\
+Primary role & Route selection across the environment & Evaluation of motion near the robot\\
+\bottomrule
+\end{tabularx}
+\caption[Global and local costmap configuration]{Parameters declared in \code{nav2_params.yaml}. The global costmap's runtime dimensions and resolution also depend on the loaded map.}
+\label{khang:tab:costmaps}
+\end{table}
+
+Table~\ref{khang:tab:costmaps} summarizes the two parameter groups.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{184}
+The local window contains $120\times120=14\,400$ cells at its
+configured resolution. Its origin shifts within \code{odom}; its axes
+do not rotate with \code{base_link}. The global map supplies larger
+spatial context through its static layer, with
+\code{map_subscribe_transient_local=true}.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{184}
+
+Both obstacle layers use \code{/scan} with marking and clearing enabled.
+The marking interval is $0.08$--$2.5$~m and the raytracing interval is
+$0.08$--$3.0$~m. The option \code{inf_is_valid=true} enables suitable
+handling of positive infinite scan returns for free-space raytracing;
+it does not treat arbitrary invalid values as valid observations.
+\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{129}{144}
+The global layer's \code{combination_method=1} selects Max combination
+with special handling of unknown values. Consequently, clearing a
+sensor-derived mark does not necessarily remove a wall supplied by the
+static map~\cite{khang_obstacle}.
+
+The local costmap's 10~Hz update setting and 2~Hz publication setting
+have different roles: internal updates can occur more often than RViz
+receives a published image. Likewise, a controller can evaluate more
+commands than there are new sensor observations. These timing
+relationships implement the feedback loop described at the end of
+Section~\ref{khang:costmaps}; their configured rates must be
+distinguished from observed timing in an evaluation.

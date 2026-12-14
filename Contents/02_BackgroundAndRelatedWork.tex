@@ -19,16 +19,7 @@ Wheel odometry integrates estimated displacement and heading and can drift under
 A planar range scan samples rays from a particular sensor origin and height. Obstacle visibility therefore differs from the footprint used for collision checking. The policy's sparse eight-ray representation can miss obstacles between selected directions, motivating a separate all-beam collision guard. Equal observation dimensions establish interface compatibility, not equivalence of physical sensing distributions.
 
 \subsection{Classical Navigation: Nav2}
-Nav2 integrates planning, control, localization and lifecycle management in ROS 2. Its published architecture motivates a mature comparison baseline~\cite{macenski2020nav2}. Performance demonstrated elsewhere does not establish performance of the Aplus robot, maps or controller settings.
-
-\subsubsection{Path Planning and Costmaps}
-The global planner operates on a map representation, while costmaps combine geometric footprint and obstacle inflation with current observations. Feasibility depends on footprint, resolution and inflation. A route generated for a point robot is not a valid shortest-path reference for a robot with finite width.
-
-\subsubsection{Local Navigation Controllers}
-Nav2 local controllers evaluate feasible motion commands using different trajectory or control formulations. Dynamic Window Based (DWB) scores candidate trajectories with critics. The stationary Aplus integration profile described in the existing evidence collection configures MPPI with NavFn, while the historical Open pilot uses a separate RPP/NavFn profile. Khang's independent navigation branch at \texttt{ddce1b0} defaults to DWB and provides MPPI and RPP alternatives~\cite{khang_source}. These configurations describe distinct evaluation contexts; any reported Nav2 result must identify the controller, planner and configuration actually used for that run.
-
-\subsubsection{Localization Options}
-Odometry provides local continuity; map-based localization can reduce global drift. The historical policy evaluation configuration used AMCL-assisted world-goal transformation, which gives the integrated pipeline map information even though the neural network does not plan over a map. A separate stationary Nav2 fixture records an initial-frame odometry goal for the policy/safety interface and separate Nav2 localization. Neither configuration establishes a completed policy navigation benchmark.
+Nav2 coordinates localization, planning, control and lifecycle-managed components in ROS~2. The following discussion introduces the principles first, then maps them to Khang's inspected navigation profile. The shared manuscript's historical experiments retain their own configuration and evidence context~\cite{macenski2020nav2,khang_source}.
 
 \input{Contributors/Khang/navigation_theory_summary}
 

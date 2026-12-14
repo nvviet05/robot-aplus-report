@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "purpose": "Mathematical instructional diagrams for the English local-control chapter",
+  "original_drawings": true,
+  "experimental_or_benchmark_data": false,
+  "attribution": "Original drawings from the cited equations and algorithms; no source figure is copied.",
+  "source_commit_for_nav2": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+  "script": "scripts/generate_controller_diagrams.py",
+  "script_sha256": "033d638e5fdd4dca8e9ed7369d3e18b63332f136253a6afb18b0d7b5683b0961",
+  "rendering": {
+    "width_in": 6.2,
+    "png_dpi": 300,
+    "matplotlib_version": "3.10.8",
+    "numpy_version": "2.3.5",
+    "pdf": "vector with embedded TrueType fonts",
+    "font_note": "All base labels use at least 9 pt; mathematical indices follow standard typesetting."
+  },
+  "sources": {
+    "rpp": {
+      "title": "Regulated Pure Pursuit for Robot Path Tracking",
+      "authors": "Steve Macenski, Shrijit Singh, Francisco Martin, Jonatan Gines",
+      "year": 2023,
+      "url": "https://arxiv.org/abs/2305.20026",
+      "doi": "https://doi.org/10.1007/s10514-023-10097-6",
+      "inspected_copy": "arXiv:2305.20026v1, PDF pp. 2-3 Eq. (3), p. 5 Eq. (7)",
+      "inspected_pdf_sha256": "29acc8ff3cbdc039bf2c31eeb174773edf54ec979b7dfda0c3003e6caae445b6",
+      "bibitem": "khang_rpp"
+    },
+    "dwa": {
+      "title": "The Dynamic Window Approach to Collision Avoidance",
+      "authors": "Dieter Fox, Wolfram Burgard, Sebastian Thrun",
+      "year": 1997,
+      "doi": "https://doi.org/10.1109/100.580977",
+      "url": "https://www.cs.cmu.edu/~dfox/abstracts/colli-ieee.abstract.html",
+      "inspected_copy": "23-page author manuscript, PDF p. 10 Eq. (15), dynamic window",
+      "inspected_pdf_sha256": "7b398d18448ca622a4011957a57dd32714cc97c8e8f981a98722baafa7f68ff1",
+      "bibitem": "khang_dwa"
+    },
+    "dwb_generator": {
+      "title": "Nav2 DWB StandardTrajectoryGenerator",
+      "commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+      "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_plugins/src/standard_traj_generator.cpp",
+      "bibitem": "khang_dwb_generator"
+    },
+    "dwb_core": {
+      "title": "Nav2 DWBLocalPlanner: generation and critic scoring",
+      "commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+      "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_core/src/dwb_local_planner.cpp",
+      "bibitem": "khang_dwb_critics"
+    },
+    "mppi_paper": {
+      "title": "Information-Theoretic Model Predictive Control: Theory and Applications to Autonomous Driving",
+      "authors": "Grady Williams, Paul Drews, Brian Goldfain, James M. Rehg, Evangelos A. Theodorou",
+      "year": 2018,
+      "doi": "https://doi.org/10.1109/TRO.2018.2865891",
+      "url": "https://arxiv.org/abs/1707.02342",
+      "bibitem": "khang_mppi"
+    },
+    "mppi_source": {
+      "title": "Nav2 MPPI Optimizer",
+      "commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+      "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_mppi_controller/src/optimizer.cpp",
+      "inspected_functions": [
+        "evalControl",
+        "optimize",
+        "shiftControlSequence",
+        "updateControlSequence"
+      ],
+      "inspected_lines": "169-200, 241-259, 419-451",
+      "bibitem": "khang_mppi_impl"
+    },
+    "smoother": {
+      "title": "Nav2 VelocitySmoother::applyConstraints",
+      "commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+      "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_velocity_smoother/src/velocity_smoother.cpp",
+      "inspected_lines": "288-308",
+      "bibitem": "khang_smoother"
+    }
+  },
+  "figures": {
+    "pure_pursuit_geometry": {
+      "kind": "exact analytical geometry",
+      "inputs": {
+        "lookahead_distance_m": 0.6,
+        "alpha_deg": 30.0,
+        "linear_velocity_m_s": 0.2,
+        "initial_pose": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "frame": "x forward, y left, positive yaw counterclockwise"
+      },
+      "equations": [
+        "x_L=L_d*cos(alpha)",
+        "y_L=L_d*sin(alpha)",
+        "x_L^2+(y_L-R)^2=R^2",
+        "R=L_d/(2*sin(alpha))",
+        "kappa=2*y_L/L_d^2=1/R",
+        "omega=v*kappa"
+      ],
+      "derived": {
+        "x_L_m": 0.5196152422706632,
+        "y_L_m": 0.29999999999999993,
+        "R_m": 0.6000000000000001,
+        "ICC_m": [
+          0.0,
+          0.6000000000000001
+        ],
+        "curvature_m_inv": 1.6666666666666665,
+        "omega_rad_s": 0.3333333333333333
+      },
+      "sources": [
+        "rpp"
+      ],
+      "citation_keys": [
+        "khang_rpp"
+      ],
+      "caption": "Exact pure-pursuit geometry in the robot frame. The lookahead point lies on a circle tangent to the forward axis, with the lookahead distance forming its chord. For the stated teaching inputs, R=0.60 m, kappa=1.6667 m^-1, and omega=0.3333 rad/s. The drawing follows the cited geometry; it is not a recorded Aplus trajectory.",
+      "scope": "No RPP speed-regulation heuristic, tracking dynamics, or collision-check result is implied.",
+      "physical_width_in": 6.2,
+      "physical_height_in": 4.65,
+      "base_font_minimum_pt": 9,
+      "outputs": {
+        "pdf": {
+          "file": "figures/pure_pursuit_geometry.pdf",
+          "sha256": "b2083c5f321d379ac8f003826075db1e3cd6a6a7aadff99646857558974906be",
+          "bytes": 27331
+        },
+        "png": {
+          "file": "figures/pure_pursuit_geometry.png",
+          "sha256": "b09cc56a9617235b105812685cfb5025ec459c7273d84da29d8155b0e6a31552",
+          "bytes": 208712
+        }
+      }
+    },
+    "dynamic_window_example": {
+      "kind": "one-update acceleration reachability",
+      "inputs": {
+        "v_current_m_s": 0.1,
+        "omega_current_rad_s": 0.2,
+        "linear_acceleration_m_s2": 0.12,
+        "angular_acceleration_rad_s2": 0.6,
+        "update_period_s": 0.1,
+        "update_frequency_hz": 10.0,
+        "origin_of_numbers": "Explicit ROS2_Kan teaching example requested for this revision"
+      },
+      "equations": [
+        "V_d=[v_c-a_v*dt,v_c+a_v*dt] x [omega_c-a_omega*dt,omega_c+a_omega*dt]"
+      ],
+      "derived": {
+        "delta_v_m_s": 0.012,
+        "delta_omega_rad_s": 0.06,
+        "v_interval_m_s": [
+          0.08800000000000001,
+          0.112
+        ],
+        "omega_interval_rad_s": [
+          0.14,
+          0.26
+        ]
+      },
+      "sources": [
+        "dwa"
+      ],
+      "citation_keys": [
+        "khang_dwa"
+      ],
+      "caption": "One-update dynamic window for the stated teaching state and symmetric acceleration bounds. At a 10 Hz update rate, reachable linear commands lie in [0.088,0.112] m/s and angular commands in [0.14,0.26] rad/s. The rectangle represents acceleration reachability only; actuator limits and collision or stopping admissibility impose additional restrictions.",
+      "scope": "This is the classical short-interval DWA concept, not a depiction of Aplus DWB's configured StandardTrajectoryGenerator window.",
+      "physical_width_in": 6.2,
+      "physical_height_in": 4.7,
+      "base_font_minimum_pt": 9,
+      "outputs": {
+        "pdf": {
+          "file": "figures/dynamic_window_example.pdf",
+          "sha256": "ab0948370549256a7dad2d9410539f727995d6851fc1d8149b48555335780d6d",
+          "bytes": 29331
+        },
+        "png": {
+          "file": "figures/dynamic_window_example.png",
+          "sha256": "9e2009a2cc4988f5772c6282402f2d5112518c3fd341e3bfc139a08b7efb5b37",
+          "bytes": 246614
+        }
+      }
+    },
+    "dwb_rollout_principle": {
+      "kind": "analytical constant-command rollouts and exact disc collision classification",
+      "inputs": {
+        "initial_pose": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "linear_velocity_m_s": 0.25,
+        "angular_velocities_rad_s": [
+          -0.6,
+          -0.3,
+          0.0,
+          0.3,
+          0.6
+        ],
+        "horizon_s": 3.0,
+        "robot_disc_radius_m": 0.12,
+        "obstacle_center_m": [
+          0.65,
+          0.0
+        ],
+        "obstacle_disc_radius_m": 0.15,
+        "expanded_obstacle_radius_m": 0.27,
+        "origin_of_numbers": "Author-selected teaching geometry, not Aplus footprint or measurements"
+      },
+      "equations": [
+        "x(t)=v/omega*sin(omega*t), y(t)=v/omega*(1-cos(omega*t)) for omega!=0",
+        "x(t)=v*t, y(t)=0 for omega=0",
+        "clear iff min_{t in [0,T]} ||p(t)-O|| > r_robot+r_obstacle",
+        "stationary distance angles satisfy (v/omega-O_y)*sin(theta)-O_x*cos(theta)=0"
+      ],
+      "derived": {
+        "candidates": [
+          {
+            "omega_rad_s": -0.6,
+            "endpoint_m": [
+              0.40576984619924805,
+              -0.5113342061221196
+            ],
+            "minimum_center_distance_m": 0.3554156547933646,
+            "minimum_surface_clearance_m": 0.0854156547933646,
+            "time_of_minimum_s": 1.6679264384919772,
+            "geometrically_clear": true
+          },
+          {
+            "omega_rad_s": -0.3,
+            "endpoint_m": [
+              0.6527724246895694,
+              -0.31532502644111293
+            ],
+            "minimum_center_distance_m": 0.22352259083251266,
+            "minimum_surface_clearance_m": -0.046477409167487355,
+            "time_of_minimum_s": 2.2080876461105037,
+            "geometrically_clear": false
+          },
+          {
+            "omega_rad_s": 0.0,
+            "endpoint_m": [
+              0.75,
+              0.0
+            ],
+            "minimum_center_distance_m": 0.0,
+            "minimum_surface_clearance_m": -0.27,
+            "time_of_minimum_s": 2.6,
+            "geometrically_clear": false
+          },
+          {
+            "omega_rad_s": 0.3,
+            "endpoint_m": [
+              0.6527724246895694,
+              0.31532502644111293
+            ],
+            "minimum_center_distance_m": 0.22352259083251266,
+            "minimum_surface_clearance_m": -0.046477409167487355,
+            "time_of_minimum_s": 2.2080876461105037,
+            "geometrically_clear": false
+          },
+          {
+            "omega_rad_s": 0.6,
+            "endpoint_m": [
+              0.40576984619924805,
+              0.5113342061221196
+            ],
+            "minimum_center_distance_m": 0.3554156547933646,
+            "minimum_surface_clearance_m": 0.0854156547933646,
+            "time_of_minimum_s": 1.6679264384919772,
+            "geometrically_clear": true
+          }
+        ],
+        "collision_check": "Analytic extrema at endpoints and all stationary angles on the finite arc; not sample-only checking",
+        "drawn_samples_per_arc": 601,
+        "selected_best_rollout": null
+      },
+      "sources": [
+        "dwb_generator",
+        "dwb_core",
+        "dwa"
+      ],
+      "citation_keys": [
+        "khang_dwb_generator",
+        "khang_dwb_critics"
+      ],
+      "caption": "Constant-command unicycle rollouts illustrate the sampling, geometry-checking and critic-scoring principle. A disc robot of radius 0.12 m is tested against a disc obstacle of radius 0.15 m at (0.65,0) m over a 3 s horizon. The obstacle is expanded by the robot radius. Exact finite-arc distance calculations label two candidates clear and three intersecting; no critic costs, ranking, or selected best trajectory are assigned.",
+      "scope": "Geometric clearance within this finite horizon is not stopping admissibility, dynamic feasibility, or real-robot safety. Actual DWB StandardTrajectoryGenerator handles acceleration and discretization; these constant-speed arcs are an explanatory special case.",
+      "physical_width_in": 6.2,
+      "physical_height_in": 5.25,
+      "base_font_minimum_pt": 9,
+      "outputs": {
+        "pdf": {
+          "file": "figures/dwb_rollout_principle.pdf",
+          "sha256": "8b546c2a748e353b652ca4086830ac84bdc6170419e732dfd35401e67c8748d5",
+          "bytes": 34660
+        },
+        "png": {
+          "file": "figures/dwb_rollout_principle.png",
+          "sha256": "386f73661c6599926a0ee0f0b9b0aef936d649c0935e6ed447e7170e6b5e8eb6",
+          "bytes": 329924
+        }
+      }
+    },
+    "mppi_receding_horizon": {
+      "kind": "conceptual control loop and exact softmax arithmetic",
+      "inputs": {
+        "costs_S": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "temperature_lambda": 1.0,
+        "first_candidate_controls_v_m_s_omega_rad_s": [
+          [
+            0.2,
+            0.1
+          ],
+          [
+            0.15,
+            0.3
+          ],
+          [
+            0.1,
+            -0.1
+          ]
+        ],
+        "origin_of_numbers": "Explicit teaching costs and controls, not sampled ROS trajectories"
+      },
+      "equations": [
+        "rho_i=exp(-(S_i-min(S))/lambda)/sum_j exp(-(S_j-min(S))/lambda)",
+        "U_plus=sum_i rho_i*U_tilde_i",
+        "u_first_plus=sum_i rho_i*u_tilde_i_first"
+      ],
+      "derived": {
+        "unnormalized_relative_weights": [
+          1.0,
+          0.36787944117144233,
+          0.1353352832366127
+        ],
+        "normalized_weights": [
+          0.6652409557748218,
+          0.24472847105479764,
+          0.09003057317038046
+        ],
+        "sum_weights": 0.9999999999999999,
+        "first_updated_control_v_m_s_omega_rad_s": [
+          0.17876051913022203,
+          0.13093957957688343
+        ]
+      },
+      "sources": [
+        "mppi_paper",
+        "mppi_source"
+      ],
+      "citation_keys": [
+        "khang_mppi",
+        "khang_mppi_impl"
+      ],
+      "caption": "The central MPPI cycle samples control sequences, predicts states, evaluates costs, and forms a softmax-weighted control update before applying the first command and advancing the horizon. The assigned costs (1,2,3) at lambda=1 yield weights (0.6652,0.2447,0.0900); the stated candidate first commands produce (0.1788 m/s,0.1309 rad/s). This is an arithmetic teaching example, not a controller benchmark.",
+      "scope": "Diagram shows the central weighted update and receding-horizon concept. Full Nav2 MPPI adds control costs, acceleration and velocity constraints, filtering, and timing-dependent sequence handling. No complete sampled rollout or optimized real trajectory is asserted.",
+      "physical_width_in": 6.2,
+      "physical_height_in": 5.65,
+      "base_font_minimum_pt": 9,
+      "outputs": {
+        "pdf": {
+          "file": "figures/mppi_receding_horizon.pdf",
+          "sha256": "f41df1020946532637b6e796b4386218e96165cd5b624d34564043a70a69a6bc",
+          "bytes": 37040
+        },
+        "png": {
+          "file": "figures/mppi_receding_horizon.png",
+          "sha256": "bdfd49522412dbe259d65df4dee5f7994d567891ec1316cd7fb39e7609768940",
+          "bytes": 270014
+        }
+      }
+    },
+    "velocity_smoothing_principle": {
+      "kind": "analytical discrete scalar command sequence",
+      "inputs": {
+        "initial_command_m_s": 0.1,
+        "target_command_m_s": 0.25,
+        "acceleration_limit_m_s2": 0.25,
+        "update_period_s": 0.05,
+        "update_frequency_hz": 20.0,
+        "eta": 1.0,
+        "initial_sample_index": 0,
+        "origin_of_numbers": "Explicit teaching example for this revision"
+      },
+      "equations": [
+        "v_(k+1)=v_k+min(v_target-v_k,a_v*dt_s) for this increasing positive target",
+        "N=(v_target-v_0)/(a_v*dt_s)=12",
+        "T=N*dt_s=0.60 s"
+      ],
+      "derived": {
+        "per_update_increment_m_s": 0.0125,
+        "updates_to_target": 12,
+        "time_to_target_s": 0.6000000000000001,
+        "sample_times_s": [
+          0.0,
+          0.05,
+          0.1,
+          0.15000000000000002,
+          0.2,
+          0.25,
+          0.30000000000000004,
+          0.35000000000000003,
+          0.4,
+          0.45,
+          0.5,
+          0.55,
+          0.6000000000000001
+        ],
+        "sample_commands_m_s": [
+          0.1,
+          0.1125,
+          0.125,
+          0.1375,
+          0.15000000000000002,
+          0.16250000000000003,
+          0.17500000000000004,
+          0.18750000000000006,
+          0.20000000000000007,
+          0.21250000000000008,
+          0.2250000000000001,
+          0.2375000000000001,
+          0.25
+        ],
+        "display_hold_after_last_update_s": 0.76
+      },
+      "sources": [
+        "smoother"
+      ],
+      "citation_keys": [
+        "khang_smoother"
+      ],
+      "caption": "Analytical command ramp for a target change from 0.10 to 0.25 m/s with acceleration bound 0.25 m/s^2 and update period 0.05 s. Starting from k=0 at the initial command, each update adds at most 0.0125 m/s; update 12 reaches the target at 0.60 s. Steps show a held discrete command, not measured robot motion.",
+      "scope": "Positive rising target, ideal scalar rate limiter, eta=1 and no delays. Motor dynamics, closed-loop odometry feedback, transport latency, and braking behavior are outside this example.",
+      "physical_width_in": 6.2,
+      "physical_height_in": 4.35,
+      "base_font_minimum_pt": 9,
+      "outputs": {
+        "pdf": {
+          "file": "figures/velocity_smoothing_principle.pdf",
+          "sha256": "41775a7a3cfdcb0514ae1a76e8110f58f75034f98ec7f009e9cd6324ed30e726",
+          "bytes": 26127
+        },
+        "png": {
+          "file": "figures/velocity_smoothing_principle.png",
+          "sha256": "62315198c8ff9a3215760d893fd87ce1be8caab988d24ad418c8e815db427011",
+          "bytes": 198202
+        }
+      }
+    }
+  }
+}

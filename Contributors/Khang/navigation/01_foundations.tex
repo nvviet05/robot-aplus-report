@@ -1,86 +1,200 @@
-\section{Foundations of Modeling, Coordinate Frames, and Localization}
+\section{Foundations of Mobile Robot Motion and Localization}
 \label{khang:foundations}
 
-\subsection{Formulation of the Navigation Problem}
+\subsection{Pose, Path, Trajectory, and the Navigation Objective}
 \label{khang:navigation-problem}
 
-For a mobile robot operating on a plane, the configuration belongs to
-$SE(2)$ and is parameterized by $\mathbf q=(x,y,\theta)^\mathsf T$,
-where $(x,y)$ gives the position of a reference point on the robot body
-and $\theta$ denotes its heading. At the navigation level, the control
-input is $\mathbf u=(v,\omega)^\mathsf T$: longitudinal velocity and
-angular velocity about the vertical axis. The objective is to move the
-robot from its initial configuration into an acceptable region around
-the goal while respecting obstacle geometry, motion constraints, and
-imperfect sensor information. This formulation follows the unicycle
-and differential-drive models in~\cite[Sections~1.3.1--1.3.2,
-pp.~41--44]{khang_autonomy}.
+Indoor navigation begins with a geometric question: where is the robot,
+and how can its body reach a desired location without intersecting the
+environment? Motion and estimation then add two further requirements.
+The proposed movement must be achievable by the drive mechanism, and
+decisions must use an estimated pose rather than an exactly known one.
+These requirements connect the motion model, coordinate transformations,
+localization, and environment representation
+\cite[Sections~1.3.1--1.3.2, pp.~41--44]{khang_autonomy}.
 
-Three concepts must be distinguished. A \emph{path} $\gamma(s)$ describes
-configurations through a geometric parameter $s$ without specifying when
-each configuration is reached. A \emph{trajectory} $\mathbf q(t)$
-associates motion with time and must therefore be compatible with the
-robot's velocities, accelerations, and kinematics. A \emph{control law}
-generates $\mathbf u_k$ from the state estimate, reference path, and
-observations at cycle $k$. The existence of a path on a map thus resolves
-only the geometric part of the problem; successful tracking and stopping
-at the goal also depend on the controller and localization quality.
-In the Aplus source, planning-only mode calls \code{ComputePathToPose},
-whereas full navigation loads a controller under the identifier
-\code{FollowPath}.
-\srcfile{src/robot_aplus_navigation/README.md}{15}{28}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{34}{40}
+For planar motion, let $x$ and $y$ be the coordinates of a reference point
+fixed to the robot body, and let $\theta$ be the body's heading relative
+to a fixed reference axis. The configuration belongs to $SE(2)$, the
+group of planar rigid-body transformations, and is parameterized by
+\begin{equation}
+ \mathbf q=(x,y,\theta)^\mathsf T.
+\end{equation}
+Positions are expressed in metres and angles in radians. An angle such as
+$45^\circ$ is therefore $\pi/4$~rad. The body reference point will be
+chosen at the midpoint of the driven-wheel axle, so that the geometric
+pose and the differential-drive equations describe the same point.
 
-Let $\mathcal R(\mathbf q)$ denote the region occupied by the robot and
-$\mathcal O(t)$ the obstacle set at time $t$. A necessary geometric
-condition is
-$\mathcal R(\mathbf q(t))\cap\mathcal O(t)=\varnothing$.
-In an implementation, this condition is evaluated using a discrete
-representation and an estimated state. Map resolution, latency, and
-localization error consequently affect the clearance margin required
-for reliable operation.
+A \emph{path} specifies where the robot should pass. Writing it as
+$\gamma(s)$, with geometric parameter $s\in[0,1]$, does not specify a
+travel time. A \emph{trajectory} specifies where the robot should be at
+each time: $\mathbf q(t)=\gamma(s(t))$, where the function $s(t)$
+describes progress along the path. The same path can therefore be
+traversed quickly, slowly, or with intermediate stops. Its geometric
+existence does not establish whether a particular timing satisfies the
+robot's velocity and acceleration limits.
+
+A \emph{control policy} chooses a command from the information available
+at each control cycle. Let $\hat{\mathbf q}_k$ be the estimated pose at
+cycle $k$, $\mathbf z_k$ the current sensor observations, and
+$\mathbf u_k=(v_k,\omega_k)^\mathsf T$ the commanded longitudinal and yaw
+velocities. A policy may be written abstractly as
+$\mathbf u_k=\pi(\hat{\mathbf q}_k,\gamma,\mathbf z_k)$.
+This notation emphasizes feedback: the command can change when the
+robot deviates from the path or observes an obstacle, even if the
+reference path itself has not yet changed.
+
+Let $\mathcal R(\mathbf q)$ be the region occupied by the robot at pose
+$\mathbf q$, and let $\mathcal O(t)$ be the obstacle set at time $t$.
+Collision-free motion requires
+\begin{equation}
+ \mathcal R(\mathbf q(t))\cap\mathcal O(t)=\varnothing
+ \quad\text{throughout the motion}.
+\end{equation}
+A goal is usually a small acceptable region around a desired pose,
+rather than one mathematical point that must be reached exactly.
+Navigation therefore seeks a feasible trajectory into that region,
+while the feedback policy continually corrects the actual movement.
+Section~\ref{khang:costmaps} develops the geometric representation of
+these constraints.
+
+\subsection{Coordinate Frames and the Meaning of a Pose}
+\label{khang:frames}
+
+A coordinate frame consists of an origin and oriented axes. A point in
+space is a geometric object; its coordinates depend on the frame used
+to describe it. For the robot body, a right-handed convention takes
+$+X$ forward, $+Y$ left, and $+Z$ upward. Positive yaw is counterclockwise
+when viewed from above~\cite{khang_rep103}. Thus, a point directly in
+front of the robot has a positive body-frame $X$ coordinate even when
+the robot is facing a different direction in the room.
+
+Let $ {}^{B}\mathbf p$ denote a point expressed in frame $B$ and
+$ {}^{A}\mathbf p$ the same point expressed in frame $A$.
+The matrix $ {}^{A}R_B$ describes the orientation of $B$ relative to $A$,
+and $ {}^{A}\mathbf t_B$ is the position of the origin of $B$ expressed
+in $A$. Coordinate conversion is
+\begin{equation}
+ {}^{A}\mathbf p
+ ={}^{A}R_B\,{}^{B}\mathbf p+{}^{A}\mathbf t_B,
+ \qquad
+ {}^{A}T_B=
+ \begin{bmatrix}
+ {}^{A}R_B&{}^{A}\mathbf t_B\\
+ \mathbf0^\mathsf T&1
+ \end{bmatrix}.
+ \label{khang:eq:transform}
+\end{equation}
+Rotation first expresses the displacement from the origin of $B$ using
+the axes of $A$; translation then locates that displacement relative to
+the origin of $A$. The homogeneous matrix $ {}^{A}T_B$ collects these two
+parts. With $\bar{\mathbf p}=(\mathbf p^\mathsf T,1)^\mathsf T$ denoting
+homogeneous coordinates, the same relation is
+$ {}^{A}\bar{\mathbf p}={}^{A}T_B\,{}^{B}\bar{\mathbf p}$.
+The matrix has size $3\times3$ for planar points and $4\times4$ for
+three-dimensional points.
+
+For a planar heading $\theta$, the rotation matrix is
+\begin{equation}
+ R(\theta)=
+ \begin{bmatrix}
+ \cos\theta&-\sin\theta\\
+ \sin\theta&\cos\theta
+ \end{bmatrix}.
+ \label{khang:eq:planar-rotation}
+\end{equation}
+Consider the mathematical example of a body pose
+$(x,y,\theta)=(1,2,\pi/4)$ relative to a world frame. A point
+$0.6$~m directly in front of the body origin has body coordinates
+$(0.6,0)^\mathsf T$. Its world coordinates are
+\begin{equation}
+ \begin{bmatrix}x_p\\y_p\end{bmatrix}
+ =
+ R(\pi/4)\begin{bmatrix}0.6\\0\end{bmatrix}
+ +\begin{bmatrix}1\\2\end{bmatrix}
+ =
+ \begin{bmatrix}1+0.6/\sqrt2\\2+0.6/\sqrt2\end{bmatrix}
+ \simeq
+ \begin{bmatrix}1.4243\\2.4243\end{bmatrix}\mathrm m.
+\end{equation}
+Here $x_p,y_p$ are the world coordinates of the point. The pose
+$(1,2,\pi/4)$ describes a state, not a history of operations. It does not
+tell us whether the robot rotated before translating, translated before
+rotating, or followed a curved route. The algebra used to express a
+point must therefore be distinguished from the physical sequence by
+which the robot reached its pose.
+
+Transformations can be composed when the intermediate frames match.
+For frames $A,B,C$,
+$ {}^{A}T_C={}^{A}T_B\,{}^{B}T_C$.
+This relation is central to sensing: a range endpoint expressed in a
+sensor frame is first related to the body and then to the world.
+The inverse transformation reverses the coordinate conversion,
+$ {}^{B}T_A=({}^{A}T_B)^{-1}$.
+For a moving robot, all transformations in such a chain must describe
+compatible observation times; otherwise the calculation combines
+geometries that never existed simultaneously.
 
 \subsection{Differential-Drive Kinematics}
 \label{khang:differential-drive}
 
-The Aplus model specifies a wheel radius of $r=0.065$~m and a wheel
-separation of $L=0.290$~m, with the left and right wheel centers at
-$y=\pm L/2$. Both wheel rotation axes point along the body's $+Y$ axis;
-the positive rotation convention makes equal positive wheel speeds
-produce forward motion along $+X$. These are prototype dimensions
-declared in Xacro, rather than measurements of the physical hardware.
-\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{4}{13}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{119}{124}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{180}{182}
-
-Under the assumption of rolling without slipping, the tangential wheel
-velocities are $v_L=r\dot\phi_L$ and $v_R=r\dot\phi_R$. The translational
-velocity at the midpoint of the wheel axle and the body's angular
-velocity satisfy
+Consider two independently driven wheels with equal radius $r$ and
+separation $L$. Their centers lie at $y=+L/2$ and $y=-L/2$ in the body
+frame. Let $\phi_L,\phi_R$ be their angular positions, with positive
+rates chosen to produce forward rolling. Under the no-slip assumption,
+the tangential velocities are
+$v_L=r\dot\phi_L$ and $v_R=r\dot\phi_R$.
+If $v$ is the forward velocity of the axle midpoint and $\omega$ is the
+body's yaw rate, rigid-body motion gives
+$v_L=v-\omega L/2$ and $v_R=v+\omega L/2$.
+Adding and subtracting these relations yields the forward kinematics
 \begin{equation}
  v=\frac{r}{2}(\dot\phi_R+\dot\phi_L),\qquad
  \omega=\frac{r}{L}(\dot\phi_R-\dot\phi_L).
  \label{khang:eq:forward-drive}
 \end{equation}
-The inverse relations, which convert a body velocity command into wheel
-angular velocities, are
+The average wheel speed controls translation; the difference controls
+turning. Solving for the wheel rates gives the inverse kinematics
 \begin{equation}
  \dot\phi_L=\frac{v-\omega L/2}{r},\qquad
  \dot\phi_R=\frac{v+\omega L/2}{r}.
  \label{khang:eq:inverse-drive}
 \end{equation}
-These expressions follow from rigid-body kinematics: the velocities of
-two points on the same body differ by the rotational contribution
-about the body axis~\cite[Section~1.3.2, pp.~42--44]{khang_autonomy}.
+These equations provide the link between a desired body motion and the
+wheel motion that produces it
+\cite[Section~1.3.2, pp.~42--44]{khang_autonomy}.
 
-For example, an illustrative command of $v=0.20$~m/s and
-$\omega=0.40$~rad/s gives
-$\dot\phi_L\approx2.185$~rad/s and
-$\dot\phi_R\approx3.969$~rad/s with the specified geometry.
-The faster right wheel produces a left-turning arc with radius
-$R=v/\omega=0.50$~m. If the left wheel is stationary, then $R=L/2$:
-the instantaneous center of rotation lies at the left wheel's contact
-point under ideal rolling. These values are calculated from the model
-and are not measured motion results.
+As an illustrative calculation, suppose $r=0.065$~m, $L=0.290$~m,
+$v=0.20$~m/s, and $\omega=0.40$~rad/s. Then
+\begin{equation}
+ \dot\phi_L=\frac{0.20-0.40(0.290)/2}{0.065}
+ \simeq2.185~\mathrm{rad/s},\qquad
+ \dot\phi_R\simeq3.969~\mathrm{rad/s}.
+\end{equation}
+The right wheel moves faster, so the robot turns left under the stated
+axis convention. This example is a calculation under an ideal model;
+its purpose is to make the signs and units explicit.
 
-Expressed in world coordinates, the model becomes
+When $\omega\ne0$, define the signed turning radius $R=v/\omega$.
+The instantaneous center of curvature lies at $(0,R)$ in the body
+frame. In world coordinates its position is
+\begin{equation}
+ x_{\mathrm{ICC}}=x-R\sin\theta,\qquad
+ y_{\mathrm{ICC}}=y+R\cos\theta,
+ \label{khang:eq:icc}
+\end{equation}
+where $x_{\mathrm{ICC}},y_{\mathrm{ICC}}$ denote the instantaneous
+center coordinates. In the numerical example, $R=0.50$~m.
+If the left wheel is stationary and the right wheel rolls forward,
+$v=v_R/2$ and $\omega=v_R/L$, so $R=L/2$.
+The robot pivots about the left wheel's contact point. If the wheels
+move at equal speeds, $\omega=0$ and the motion is straight. Equal
+speeds with opposite signs instead give $v=0$, producing an in-place
+turn about the axle midpoint. These three cases follow from the same
+kinematic model rather than requiring separate motion rules.
+
+To express body motion in the world frame, rotate the forward velocity
+by $\theta$. The resulting model is
 \begin{equation}
  \dot{\mathbf q}=
  \begin{bmatrix}
@@ -88,19 +202,21 @@ Expressed in world coordinates, the model becomes
  \sin\theta&0\\
  0&1
  \end{bmatrix}
- \begin{bmatrix}v\\\omega\end{bmatrix},\qquad
+ \begin{bmatrix}v\\\omega\end{bmatrix},
+ \qquad
  -\sin\theta\,\dot x+\cos\theta\,\dot y=0.
  \label{khang:eq:unicycle}
 \end{equation}
-The second relation states that the robot cannot have an instantaneous
-lateral velocity. It can nevertheless reach a laterally displaced
-position through a sequence of forward motions and turns. The
-nonholonomic constraint restricts the instantaneous velocity direction,
-rather than prohibiting every net lateral displacement
+Thus $\dot x=v\cos\theta$, $\dot y=v\sin\theta$, and
+$\dot\theta=\omega$. The final relation expresses zero instantaneous
+lateral velocity. This nonholonomic constraint limits the direction of
+motion at each instant, but the robot can still reach a laterally
+displaced position through successive forward motions and turns
 \cite[Section~1.2.3, pp.~33--34]{khang_autonomy}.
 
-When $v,\omega$ remain constant over $\Delta t$ and $\omega\ne0$, exact
-integration of the planar model yields
+Let $\Delta t$ be an integration interval, and let the subscript $k$
+denote its starting sample. For constant $v,\omega$ over that interval
+and $\omega\ne0$, exact integration gives
 \begin{align}
  x_{k+1}&=x_k+\frac{v}{\omega}
  [\sin(\theta_k+\omega\Delta t)-\sin\theta_k],\\
@@ -109,385 +225,271 @@ integration of the planar model yields
  \theta_{k+1}&=\theta_k+\omega\Delta t.
  \label{khang:eq:arc-integration}
 \end{align}
-In the limit $\omega\rightarrow0$, this reduces to straight-line motion:
+The straight-line limit is
 $\Delta x=v\Delta t\cos\theta_k$ and
-$\Delta y=v\Delta t\sin\theta_k$. The expressions clarify why an
-excessively large time step in trajectory prediction can distort an
-approximated arc and miss collision regions between sampled poses.
+$\Delta y=v\Delta t\sin\theta_k$ as $\omega\rightarrow0$.
+For the illustrative command above, starting at $(0,0,0)$ for
+$\Delta t=0.5$~s gives $(x,y,\theta)\simeq(0.0993,0.0100,0.20)$.
+A first-order update using only the initial heading would instead give
+$(0.1000,0,0.20)$. The difference explains why a trajectory predictor
+must account for turning and why collision checks must cover the
+motion between sampled poses. These equations describe geometry and
+velocity; wheel slip, available traction, and actuator acceleration
+place additional limits on physical execution.
 
-\subsection{Odometry and Error Accumulation}
+\subsection{Wheel Odometry and Accumulated Uncertainty}
 \label{khang:odometry}
 
-Given wheel angle increments $\Delta\phi_L,\Delta\phi_R$, define
+Odometry reverses the use of the kinematic model: observed wheel motion
+is integrated to estimate body motion. Let
+$\Delta\phi_L,\Delta\phi_R$ be wheel-angle increments over one interval.
+The corresponding midpoint travel $\Delta s$ and heading increment
+$\Delta\theta$ are
 \begin{equation}
  \Delta s=\frac{r}{2}(\Delta\phi_R+\Delta\phi_L),\qquad
  \Delta\theta=\frac{r}{L}(\Delta\phi_R-\Delta\phi_L).
 \end{equation}
-A commonly used midpoint integration approximation is
+A midpoint approximation updates position using
 $\Delta x=\Delta s\cos(\theta_k+\Delta\theta/2)$ and
 $\Delta y=\Delta s\sin(\theta_k+\Delta\theta/2)$.
-Its accuracy depends on the integration step and the validity of the
-rolling assumptions. Wheel-radius mismatch, slip, and wheel-angle errors
-accumulate across successive updates. Odometry therefore supplies
-relative motion suitable for short-term control, but does not by itself
-establish a global reference free from drift~\cite{khang_rep105}.
+The intermediate heading improves on projecting the entire displacement
+along the initial heading. Accuracy still depends on how well the
+sampled wheel increments represent the actual motion.
 
-A probabilistic model can be written as
-$\mathbf q_{k+1}=f(\mathbf q_k,\Delta\boldsymbol\phi_k)+\boldsymbol\eta_k$.
-Linearization about the current estimate gives the covariance
-propagation relation
+Odometry is relative to an initial reference and accumulates errors
+from wheel dimensions, angular measurements, slip, and numerical
+integration. Heading error is especially influential because it changes
+the direction of all subsequent displacement. As a simple calculation,
+a heading bias $\delta\theta$ over a straight travel distance $d$ gives
+a lateral displacement $d\sin\delta\theta\simeq d\,\delta\theta$ for
+small angles. With $d=5$~m and $\delta\theta=1^\circ$, the displacement
+is about $0.0873$~m. A modest angular error can therefore become a
+substantial position error after travelling across a room.
+
+A probabilistic description makes this accumulation explicit.
+Let $\Delta\boldsymbol\phi_k$ collect the two wheel increments,
+$\mathbf w_k$ denote zero-mean perturbations independent of the previous
+pose error, and
+$\mathbf q_{k+1}=f(\mathbf q_k,\Delta\boldsymbol\phi_k,\mathbf w_k)$
+be the motion update. Let $P_k$ be the covariance of the pose error and
+$Q_k$ the covariance of $\mathbf w_k$. Linearizing $f$ about the current
+estimate gives
 \begin{equation}
  P_{k+1}\approx F_kP_kF_k^\mathsf T+G_kQ_kG_k^\mathsf T,
  \label{khang:eq:covariance}
 \end{equation}
-where $F_k$ and $G_k$ are the Jacobians with respect to the state and
-noise, and $Q_k$ represents input uncertainty. This relation explains
-the need to combine odometry with environmental observations; it does
-not imply that Aplus implements a separate extended Kalman filter.
+where $F_k$ and $G_k$ are the Jacobians of $f$ with respect to the pose
+and perturbation, respectively. The first term propagates existing
+uncertainty; the second adds uncertainty from the new motion.
+Environmental observations are needed to constrain this drift
+\cite[Section~12.3.1, pp.~307--309]{khang_autonomy}.
 
-In the inspected branch, the Gazebo DiffDrive plugin configures an
-odometry publication frequency of 50~Hz and publishes a transform with
-parent frame \code{odom} and child frame \code{base_footprint}.
-The plugin uses the same $r,L$ values as the Xacro model, avoiding
-inconsistent geometric parameters across the two descriptions.
-\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{47}{57}
-Odometry must still be distinguished from the simulator's model pose
-used as an evaluation reference. The existence of an odometry topic
-alone establishes neither its accuracy nor successful path tracking.
-
-\subsection{Coordinate Transformations and TF Authorities}
-\label{khang:frames}
-
-REP-103 specifies a right-handed body frame with $+X$ forward, $+Y$ left,
-and $+Z$ upward; positive yaw is counterclockwise when viewed from
-above~\cite{khang_rep103}. The notation
-$ {}^{A}T_B$ denotes the coordinate transformation from frame $B$ to
-frame $A$:
-\begin{equation}
- {}^{A}T_B=
- \begin{bmatrix}{}^{A}R_B&{}^{A}\mathbf t_B\\
-                 \mathbf0^\mathsf T&1\end{bmatrix},\qquad
- {}^{A}\mathbf p={}^{A}R_B\,{}^{B}\mathbf p+{}^{A}\mathbf t_B.
- \label{khang:eq:transform}
-\end{equation}
-Here, $ {}^{A}\mathbf t_B$ is the position of the origin of $B$ expressed
-in $A$, while the rotation matrix changes the coordinate representation
-of a vector's direction. A coordinate transformation does not prescribe
-an order of robot motions. For example, the pose $(1,2,\pi/4)$ describes
-a current position and heading. A point $0.6$~m forward of the body
-origin has world coordinates $(1+0.6/\sqrt2,\;2+0.6/\sqrt2)$~m.
-The pose alone does not reveal whether the robot previously rotated
-before translating or translated before rotating.
-
-REP-105 assigns complementary roles to two reference frames.
-\code{odom} provides local pose continuity while allowing drift;
-\code{map} provides a global reference whose corrections can introduce
-discontinuities when localization receives new information.
-The two requirements are connected through
+Two reference frames are consequently useful. A locally continuous
+odometry frame supports smooth short-term control, while a global map
+frame permits corrections from recognizable environmental structure.
+Let $ {}^{map}T_{base}$ and $ {}^{odom}T_{base}$ describe the same body
+frame at the same time. Their relationship is
 \begin{equation}
  {}^{map}T_{odom}
- ={}^{map}T_{base}\bigl({}^{odom}T_{base}\bigr)^{-1},
+ ={}^{map}T_{base}\bigl({}^{odom}T_{base}\bigr)^{-1}.
  \label{khang:eq:map-odom}
 \end{equation}
-using the same body frame $base$ and corresponding timestamps.
-The localization component estimates the global pose but publishes
-the \code{map}--\code{odom} correction, allowing the odometry source to
-retain authority over local motion~\cite{khang_rep105}.
+A global correction can change the relationship between the references
+without forcing the local odometry history to become discontinuous.
+This is the distinction formalized by REP-105~\cite{khang_rep105}.
 
-\begin{figure}[htbp]
-\centering
-\begin{tikzpicture}[font=\small,
- frame/.style={draw,rounded corners=2pt,minimum width=2.5cm,
-               minimum height=0.64cm,align=center}]
- \node[frame] (map) at (0,0) {\texttt{map}};
- \node[frame] (odom) at (0,-1.10) {\texttt{odom}};
- \node[frame] (foot) at (0,-2.20) {\texttt{base\_footprint}};
- \node[frame] (base) at (0,-3.30) {\texttt{base\_link}};
- \node[frame] (left) at (-3.4,-4.65) {\texttt{left\_wheel\_link}};
- \node[frame] (lidar) at (0,-4.65) {\texttt{lidar\_link}};
- \node[frame] (right) at (3.4,-4.65) {\texttt{right\_wheel\_link}};
- \draw[->] (map) -- node[right,xshift=2mm]{AMCL or SLAM Toolbox} (odom);
- \draw[->] (odom) -- node[right,xshift=2mm]{DiffDrive via bridge} (foot);
- \draw[->] (foot) -- node[right,xshift=2mm]{URDF: $z=0.065$ m} (base);
- \draw[->] (base) -- node[right,xshift=1mm]{fixed} (lidar);
- \draw[->] (base) -- (left);
- \draw[->] (base) -- (right);
- \node[align=center,font=\footnotesize] at (0,-5.45)
- {URDF transforms are published by \texttt{robot\_state\_publisher};\\
- wheel angles are obtained from \texttt{/joint\_states}.};
-\end{tikzpicture}
-\caption[TF tree for Aplus navigation]{Principal TF tree and transform
-authorities. Edges represent coordinate relationships; arrows do not
-represent the flow of velocity commands.}
-\label{khang:fig:tf-tree}
-\end{figure}
-
-In the Xacro model, \code{base_link} lies at the midpoint of the wheel
-axle, $0.065$~m above \code{base_footprint}. The LiDAR is fixed at
-$z=0.100+0.010/2+0.040/2=0.125$~m relative to
-\code{base_link}, giving a nominal height of $0.190$~m above the
-footprint plane. These frames share the same $XY$ projection and yaw
-in the planar configuration, but their origins do not coincide in
-three-dimensional space.
-\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{14}{25}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{127}{134}\textsuperscript{,}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{210}{214}
-The simulation launch starts \code{robot_state_publisher}, while the
-bridge transfers TF and joint states from Gazebo to ROS.
-\srcfile{src/robot_aplus_simulation/launch/simulation.launch.py}{45}{53}\textsuperscript{,}\srcfile{src/robot_aplus_simulation/config/bridge.yaml}{11}{20}
-Each TF edge should have a single authority. Running AMCL and SLAM
-concurrently with both publishing \code{map}--\code{odom} removes the
-unique authority required for a consistent localization relationship.
-
-\subsection{ROS 2 Communication, Time, and Lifecycle}
-\label{khang:ros-contract}
-
-ROS 2 organizes functionality into nodes and data-exchange interfaces.
-A node is a logical software unit, and multiple nodes can share a
-process. This modular structure allows the localization algorithm or
-controller to be replaced while retaining the interfaces to sensors
-and actuators~\cite{khang_ros2}. Topics support continuous data streams;
-services represent request--response interactions; actions add goals,
-progress feedback, results, and cancellation requests for long-running
-tasks~\cite{khang_ros_actions}.
-
-\begin{table}[htbp]
-\centering\small
-\caption{Interfaces declared in the simulation bridge.}
-\label{khang:tab:bridge-foundation}
-\begin{tabularx}{\linewidth}{@{}l l X@{}}
-\toprule
-ROS topic & ROS message type & Direction and purpose\\
-\midrule
-\code{/cmd_vel} & \code{geometry_msgs/msg/Twist} & ROS $\rightarrow$ Gazebo: body velocity command\\
-\code{/odom} & \code{nav_msgs/msg/Odometry} & Gazebo $\rightarrow$ ROS: odometry\\
-\code{/tf} & \code{tf2_msgs/msg/TFMessage} & Gazebo $\rightarrow$ ROS: kinematic transforms\\
-\code{/joint_states} & \code{sensor_msgs/msg/JointState} & Gazebo $\rightarrow$ ROS: joint states\\
-\code{/clock} & \code{rosgraph_msgs/msg/Clock} & Gazebo $\rightarrow$ ROS: simulation time\\
-\code{/scan} & \code{sensor_msgs/msg/LaserScan} & Gazebo $\rightarrow$ ROS: LiDAR scans\\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Table~\ref{khang:tab:bridge-foundation} describes the static configuration,
-rather than a snapshot of active communication endpoints.
-\srcfile{src/robot_aplus_simulation/config/bridge.yaml}{1}{30}
-The command message at this interface is \code{Twist}; components on
-both sides must agree on the data type for commands to be received.
-
-Quality of Service (QoS) governs history storage, reliability, and the
-retention of samples for subscribers that join later. \emph{Reliable}
-communication supports retransmission; \emph{best effort} delivers
-samples with fewer delivery guarantees; \emph{transient local}
-durability allows a publisher to retain historical data according to
-its configured policy. Publishers and subscribers require compatible
-QoS settings to communicate~\cite{khang_ros_qos}. Topic names and message
-types in a bridge configuration do not fully determine the effective
-QoS. An investigation of missing scans should distinguish incompatible
-endpoints, samples lost in communication, and delayed callback
-processing, since these conditions have different causes.
-
-With \code{use_sim_time=true}, nodes obtain ROS time from
-\code{/clock} instead of following the normal progression of system
-time~\cite{khang_ros_time}. The navigation launch enables this option by
-default, and the simulation launch also enables it for the bridge and
-robot state publisher.
-\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{91}{101}\textsuperscript{,}\srcfile{src/robot_aplus_simulation/launch/simulation.launch.py}{32}{49}
-A scan must be transformed using TF at the appropriate observation
-time. Applying the latest pose to an older scan can displace obstacles
-when the robot is turning; increasing the TF wait duration does not
-make the scan more recent.
-
-The lifecycle model separates initialization, configuration, and
-operation. Its principal activation sequence is
-\code{Unconfigured} $\rightarrow$ \code{Inactive} $\rightarrow$
-\code{Active}. A running process alone therefore does not establish
-that navigation functionality is ready~\cite{khang_ros_lifecycle}.
-The launch setting \code{autostart=true} requests automatic state
-transitions; actual readiness still requires inspection of lifecycle
-states and input data.
-\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{97}{101}
-
-\subsection{LiDAR Observation Model}
+\subsection{Planar LiDAR Measurements}
 \label{khang:lidar-model}
 
-For a planar scan, beam $i$ has angle
-$\alpha_i=\alpha_{\min}+i\Delta\alpha$ and measured range $z_i$.
-A general observation model is
-$z_i=h_i(\mathbf q,\mathcal O)+\epsilon_i$,
-where $h_i$ gives the range to the nearest intersection between the
-beam and the environment, and $\epsilon_i$ represents measurement
-error. The reflection point in the LiDAR frame is
+A planar LiDAR scan consists of ranges along known directions in the
+sensor frame. For beam index $i$, let $\alpha_{\min}$ be the starting
+angle, $\Delta\alpha$ the angular increment, and
+$\alpha_i=\alpha_{\min}+i\Delta\alpha$ the beam angle.
+Let $z_i$ be the measured range. A basic observation model is
+$z_i=h_i(\mathbf q,\mathcal O)+\epsilon_i$, where $h_i$ predicts the
+distance to the first surface intersected by that beam and $\epsilon_i$
+represents measurement error. Occlusion matters: the return describes
+the first visible surface, not every object along the direction.
+
+Using three-dimensional coordinates for the sensor mounting, the beam
+endpoint and its map coordinates are
 \begin{equation}
  {}^{lidar}\mathbf p_i=
  \begin{bmatrix}z_i\cos\alpha_i\\z_i\sin\alpha_i\\0\end{bmatrix},
  \qquad
  {}^{map}\bar{\mathbf p}_i=
  {}^{map}T_{base}\,{}^{base}T_{lidar}\,
- {}^{lidar}\bar{\mathbf p}_i ,
+ {}^{lidar}\bar{\mathbf p}_i .
  \label{khang:eq:laser-endpoint}
 \end{equation}
-where the overbar denotes homogeneous coordinates. This relationship
-directly connects sensor mounting geometry, localization, and obstacle
-position. An error in any of these components changes the endpoint
-inserted into the map.
+The fixed mounting transform $ {}^{base}T_{lidar}$ locates the sensor on
+the body; the estimated transform $ {}^{map}T_{base}$ locates the body in
+the environment. This is a direct application of the coordinate
+composition developed earlier.
 
-The Aplus \code{gpu_lidar} sensor is configured with 360 samples over
-$[-\pi,\pi]$, an output frequency of 10~Hz, a measurement range of
-$0.08$--$10$~m, and a range \code{resolution} of $0.01$~m.
-The sensor block declares no separate \code{noise} model; this does not
-establish that the simulation fully represents real LiDAR errors.
-\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{22}{43}
-Endpoint reconstruction must use the angular parameters in the
-message instead of assuming that each index corresponds to exactly
-one degree. A horizontal scan plane also imposes an observability
-limit: an obstacle below the plane or hidden behind another surface
-may produce no return even when it can collide with the robot body.
+For an illustrative sensor located at the body origin with aligned
+axes, a range of $2$~m at angle $\pi/6$ gives the body-frame endpoint
+$(\sqrt3,1)$~m. If the body is at $(1,2,\pi/4)$, the map endpoint is
+approximately $(1.5176,3.9319)$~m. The range alone is therefore
+insufficient to locate the observed surface in the room; sensor
+orientation and robot pose are equally necessary.
 
-\subsection{Probabilistic Localization and AMCL}
+Measurement uncertainty and localization uncertainty act together.
+A small heading perturbation $\delta\theta$ changes a distant endpoint
+laterally by approximately $z_i\delta\theta$. At a range of $3$~m, a
+one-degree heading error contributes about $0.0524$~m of endpoint
+displacement. Moreover, a horizontal scan cannot observe an obstacle
+entirely below its plane, and an occluded region remains unobserved.
+These geometric properties motivate both probabilistic localization
+and the explicit distinction between free and unknown map space.
+
+\subsection{Bayesian Localization and Adaptive Particle Filtering}
 \label{khang:amcl-theory}
 
-Given a known map $m$, localization estimates the distribution
-$b_t(\mathbf q)=p(\mathbf q_t\mid z_{1:t},u_{1:t},m)$.
-The Bayes filter separates motion prediction from observation-based
-correction:
+Localization estimates the pose from motion information and observations
+of a known map. Let $m$ denote that map, $\mathbf z_t$ the scan at update
+$t$, and $\mathbf d_t$ the odometry increment used for prediction.
+The notation $\mathbf z_{1:t}$ and $\mathbf d_{1:t}$ collects all such
+information through update $t$. The belief
+$b_t(\mathbf q)=p(\mathbf q_t=\mathbf q\mid
+\mathbf z_{1:t},\mathbf d_{1:t},m)$ is a probability density over pose.
+
+Let $\bar b_t$ be the predicted belief before using the current scan,
+and let $\eta$ be a constant that normalizes the updated density.
+The Bayes filter is
 \begin{align}
- \bar b_t(\mathbf q)&=\int p(\mathbf q\mid\mathbf q',u_t)
-                         b_{t-1}(\mathbf q')\,d\mathbf q',\\
- b_t(\mathbf q)&=\eta\,p(z_t\mid\mathbf q,m)\bar b_t(\mathbf q).
+ \bar b_t(\mathbf q)&=\int
+ p(\mathbf q\mid\mathbf q',\mathbf d_t)
+ b_{t-1}(\mathbf q')\,d\mathbf q',\\
+ b_t(\mathbf q)&=\eta\,
+ p(\mathbf z_t\mid\mathbf q,m)\bar b_t(\mathbf q).
  \label{khang:eq:bayes-localization}
 \end{align}
-For odometry-based localization, $u_t$ denotes incremental motion
-information and need not be the \code{/cmd_vel} command.
-Monte Carlo Localization represents the distribution using weighted
-particles
-$\{(\mathbf q_t^{(j)},w_t^{(j)})\}_{j=1}^{N_t}$:
-sample the motion model, score scan consistency, normalize the weights,
-and resample~\cite[Section~12.4.2, pp.~319--321; Section~13.6,
-pp.~339--340]{khang_autonomy}.
+The integration variable $\mathbf q'$ represents a possible previous
+pose. Prediction spreads each previous hypothesis according to the
+motion model; correction gives more weight to hypotheses whose predicted
+observations agree with the scan. Motion and observation have distinct
+roles: odometry explains how the robot may have moved, while the map
+explains what it should see from each candidate pose
+\cite[Section~13.6, pp.~339--340]{khang_autonomy}.
 
-In the likelihood-field model, each pose hypothesis transforms scan
-endpoints into the map and evaluates their distances $d_i$ from the
-nearest occupied cells. In the Jazzy AMCL source, the score for an
-individual beam takes the form
+Monte Carlo Localization approximates the belief by $N_t$ particles
+$\{(\mathbf q_t^{(j)},w_t^{(j)})\}_{j=1}^{N_t}$.
+Particle $j$ has a candidate pose $\mathbf q_t^{(j)}$ and a nonnegative
+weight $w_t^{(j)}$, with the weights summing to one.
+A basic particle-filter cycle samples a new pose from the motion model,
+weights that pose using the scan likelihood, normalizes all weights, and
+resamples. Resampling assigns more particles to hypotheses with greater
+support, while motion uncertainty allows the population to spread again
+\cite[Section~12.4.2, pp.~319--321]{khang_autonomy}.
+
+For a simplified two-hypothesis example, suppose the prior assigns
+equal probability to two possible poses and a discrete observation has
+likelihoods $0.8$ and $0.2$ under those poses. Their unnormalized
+posterior weights are $0.5(0.8)=0.4$ and $0.5(0.2)=0.1$.
+After normalization, the weights become $0.8$ and $0.2$.
+The observation changes the relative support for the hypotheses; it
+does not mechanically move every hypothesis to the same position.
+
+A likelihood field scores a pose by transforming scan endpoints into
+the map and measuring how closely they match occupied structure.
+For endpoint $i$, let $d_i$ be its distance to the nearest occupied
+cell, $\sigma_{\mathrm{hit}}>0$ a distance scale, and
+$r_{\max}>0$ the maximum modeled range. With coefficients
+$z_{\mathrm{hit}}$ and $z_{\mathrm{rand}}$ controlling the
+map-consistency contribution and uniform background contribution, a
+practical beam score is
 \begin{equation}
  \ell_i=z_{\mathrm{hit}}
-        \exp\!\left(-\frac{d_i^2}{2\sigma_{\mathrm{hit}}^2}\right)
-        +\frac{z_{\mathrm{rand}}}{r_{\max}}.
+ \exp\!\left(-\frac{d_i^2}{2\sigma_{\mathrm{hit}}^2}\right)
+ +\frac{z_{\mathrm{rand}}}{r_{\max}}.
  \label{khang:eq:likelihood-field}
 \end{equation}
-Endpoints close to mapped structures receive higher scores.
-The Bayesian formulation must be distinguished from the numerical
-combination used in the implementation: the Jazzy
-\code{LikelihoodFieldModel} updates particle weights using the factor
-$1+\sum_i\ell_i^3$ and ignores maximum-range and NaN returns, rather
-than directly multiplying the probabilities of all beams
-\cite{khang_amcl_impl}.
+Here $\ell_i$ is a relative measurement score. The exponential rewards
+endpoints near mapped obstacles, while the background term limits the
+effect of imperfect agreement~\cite{khang_amcl_impl}.
+For the illustrative scale $\sigma_{\mathrm{hit}}=0.10$~m, the
+exponential is $1$ at $d_i=0$, about $0.607$ at $0.10$~m, and about
+$0.135$ at $0.20$~m. Increasing the scale makes the score less sensitive
+to a given endpoint displacement.
 
-AMCL adjusts its particle population through adaptive sampling.
-KLD-sampling allocates more samples when representing the pose
-distribution requires more regions of the state space
-\cite{khang_kld}. Aplus sets \code{min_particles=500},
-\code{max_particles=2000}, \code{pf_err=0.05}, and
-\code{pf_z=0.99}. The last value is a parameter in the population
-adjustment formula and cannot be interpreted directly as a guarantee
-of 99\% localization accuracy. The Nav2 documentation identifies
-$2.33$ as the corresponding 99th percentile of the standard normal
-distribution.
-\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{20}{29}
-\cite{khang_amcl}
+Adaptive Monte Carlo Localization changes the number of particles
+according to the complexity of the current belief. A concentrated belief
+needs fewer samples than one spread over many possible locations.
+KLD-sampling formalizes this idea by bounding an approximation error in
+the represented distribution~\cite{khang_kld}. Let $b>1$ be the number
+of occupied bins in discretized pose space, $\varepsilon>0$ the desired
+Kullback--Leibler divergence bound, and $1-\delta$ the confidence level with $0<\delta<1$.
+If $z_{1-\delta}$ is the corresponding standard-normal quantile, an
+approximate required sample count is
+\begin{equation}
+ N_{\mathrm{req}}\approx
+ \frac{b-1}{2\varepsilon}
+ \left[
+ 1-\frac{2}{9(b-1)}
+ +z_{1-\delta}\sqrt{\frac{2}{9(b-1)}}
+ \right]^3.
+ \label{khang:eq:kld-sampling}
+\end{equation}
+The expression links computational effort to the spread of the belief.
+Its statistical bound concerns approximation of a distribution; it is
+not a position tolerance in metres or a probability that the physical
+robot is correctly localized.
 
-The configuration selects \code{DifferentialMotionModel}, sets all
-four coefficients $\alpha_1,\ldots,\alpha_4$ to $0.01$, and uses
-\code{sigma_hit=0.12}, \code{z_hit=0.5}, and \code{z_rand=0.5}.
-These settings target simulated odometry; the source comments
-explicitly call for recalibration using hardware data.
-\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{3}{7}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{29}{40}
-The setting \code{max_beams=72} controls beam sampling within a scan;
-it does not reduce the LiDAR message itself to 72 elements.
-Motion thresholds of $0.04$~m and $0.06$~rad regulate localization
-updates and do not specify a fixed processing frequency.
-\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{19}{22}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{34}{41}
-
-The AMCL parameter \code{transform_tolerance=1.0} postdates the
-corrective TF timestamp; it does not establish that a scan one second
-old remains suitable for obstacle avoidance~\cite{khang_amcl}.
-\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{30}{36}
-Similarly, \code{set_initial_pose=true} with a default zero pose
-supplies an initial hypothesis. If the robot position or map origin
-changes, that hypothesis must be set accordingly; a value in YAML
-does not independently verify the actual position.
-\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{126}{145}
-
-\subsection{SLAM Toolbox and Pose-Graph Optimization}
+\subsection{Simultaneous Localization and Mapping}
 \label{khang:slam-theory}
 
-SLAM extends localization by jointly estimating motion and the map.
-In a graph formulation, each vertex $X_i\in SE(2)$ represents a pose,
-and an edge between $i,j$ represents a relative-motion observation
-$Z_{ij}$ obtained from odometry or scan matching.
-A representative optimization problem is
+When a reliable map is not yet available, the robot must estimate its
+motion and the environment together. This is simultaneous localization
+and mapping, or SLAM. The difficulty is coupled: placing a scan in the
+map requires a pose estimate, while using the map to improve the pose
+requires previously placed observations. Repeated observations provide
+constraints that can reduce the uncertainty accumulated during motion.
+
+In pose-graph SLAM, each vertex $X_i\in SE(2)$ represents a robot pose as
+a homogeneous transformation. An edge $(i,j)$ in the edge set
+$\mathcal E$ represents a relative-pose observation $Z_{ij}$ from
+odometry or scan matching. The predicted relative pose is $X_i^{-1}X_j$.
+Define the residual vector
+$\mathbf e_{ij}=\operatorname{Log}(Z_{ij}^{-1}X_i^{-1}X_j)$, where
+$\operatorname{Log}$ maps the relative transformation error into two
+translation coordinates and one angular coordinate. With information matrix
+$\Omega_{ij}$ weighting that residual and loss function $\psi$ governing
+its penalty, the optimization problem is
 \begin{equation}
  \min_{\{X_i\}}\sum_{(i,j)\in\mathcal E}
- \rho\!\left(\mathbf e_{ij}^{\mathsf T}
+ \psi\!\left(\mathbf e_{ij}^{\mathsf T}
                   \Omega_{ij}\mathbf e_{ij}\right),\qquad
  \mathbf e_{ij}=\operatorname{Log}
-       \!\left(Z_{ij}^{-1}X_i^{-1}X_j\right),
+       \!\left(Z_{ij}^{-1}X_i^{-1}X_j\right).
  \label{khang:eq:pose-graph}
 \end{equation}
-where $\Omega_{ij}$ is an information matrix and $\rho$ is a loss
-function. One pose must be fixed or constrained by a prior to establish
-the global reference. Loop-closure constraints connect observations of
-the same area and redistribute accumulated error. An incorrect loop
-closure can instead distort the entire map
+For a nonnegative scalar argument $s$, choosing $\psi(s)=s$ gives
+weighted least squares. A robust loss grows more
+slowly for large residuals and reduces their influence. The information
+matrix expresses the confidence and relative units of translation and
+rotation constraints. For example, a scalar translation residual of
+$0.10$~m contributes $(0.10/0.05)^2=4$ when its standard deviation is
+$0.05$~m, but only $(0.10/0.20)^2=0.25$ when the standard deviation is
+$0.20$~m. The same geometric mismatch should have different influence
+when the measurement precision differs.
+
+At least one pose must be fixed or constrained by a prior, because
+relative measurements alone do not determine a global origin.
+A loop closure adds a constraint between observations of a previously
+visited area. Optimization can then distribute the accumulated mismatch
+across the pose sequence rather than correcting only the latest pose
 \cite[Section~14.7, pp.~374--377]{khang_autonomy}.
+The validity of the correspondence is essential: a mistaken association
+between similar-looking corridors introduces a geometrically
+inconsistent constraint. SLAM Toolbox is one implementation of this
+pose-graph approach, using LiDAR scans and odometry to construct and
+optimize the graph~\cite{khang_slam}.
 
-SLAM Toolbox uses LiDAR scans and odometry to construct, optimize, and
-store a pose graph~\cite{khang_slam}. Aplus selects
-\code{CeresSolver}, \code{SPARSE_NORMAL_CHOLESKY}, and
-\code{LEVENBERG_MARQUARDT}. The setting
-\code{ceres_loss_function=None} specifies no robust loss such as Huber.
-Equation~(\ref{khang:eq:pose-graph}) is therefore a general formulation,
-while the current loss selection corresponds to ordinary squared
-error.
-\srcfile{src/robot_aplus_navigation/config/slam.yaml}{1}{8}
-The launch loads \code{online_sync_launch.py}, the synchronous SLAM
-variant, together with a map saver managed through its own lifecycle.
-\srcfile{src/robot_aplus_navigation/launch/slam.launch.py}{39}{64}
-
-The map resolution is $0.05$~m/cell, the map publication interval is
-2~s, and the TF publication interval is $0.02$~s.
-These are configured output intervals, not evidence that optimization
-completes at 50~Hz. Scan-processing thresholds include a minimum time
-interval of $0.5$~s, a translation of $0.2$~m, and a heading change
-of $0.2$~rad.
-\srcfile{src/robot_aplus_navigation/config/slam.yaml}{9}{36}
-The setting \code{do_loop_closing=true} enables consideration of loop
-closures; returning to an earlier position does not itself prove that
-a constraint has been accepted. Likewise, \code{restamp_tf=true}
-affects the timestamp of the published correction and does not replace
-the need to inspect scan age.
-\srcfile{src/robot_aplus_navigation/config/slam.yaml}{20}{22}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/slam.yaml}{39}{46}
-
-\subsection{The Two Localization Modes in Aplus}
-\label{khang:localization-modes}
-
-With \code{slam=false} and \code{use_localization=true}, the launch
-requests localization on an existing map through the map server and
-AMCL. With \code{slam=true}, the launch group starts SLAM Toolbox and
-disables bringup localization to avoid starting an additional AMCL
-instance. Setting \code{use_localization=false} requires the system to
-receive suitable map and TF information from an external component;
-the option does not remove the need for localization.
-\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{103}{114}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{162}{187}
-
-The map image and YAML file saved from SLAM are sufficient for the map
-server and AMCL, whereas resuming optimization of a mapping session
-requires the serialized graph. The source checks for the
-\code{.posegraph}/\code{.data} file pair and requires
-\code{map_start_pose} or \code{map_start_at_dock} when reloading the graph.
-\srcfile{src/robot_aplus_navigation/launch/slam.launch.py}{16}{35}
-This distinction affects experimental reproducibility: localization
-against a fixed map and simultaneous mapping and navigation have
-different information available, so each reported result must identify
-the mode used. The models and parameters described above establish
-the design basis. Localization accuracy, loop-closure quality, and
-physical behavior still require evidence from the corresponding run.
+Localization against an existing map and simultaneous mapping solve
+different estimation problems. In the first, the map is a reference;
+in the second, its geometry is also being estimated. Both produce the
+pose information needed to place sensor observations and evaluate
+candidate robot motions. The next chapter develops the occupancy and
+cost representations that connect these estimates to path planning and
+collision checking.

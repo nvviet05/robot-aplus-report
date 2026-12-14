@@ -37,7 +37,7 @@ Progress checker & $0.15$~m or $0.30$~rad; $10$~s & \code{nav2_params.yaml}, lin
 DWB & $v_x\in[0,0.25]$~m/s; $|\omega|\le0.7$~rad/s; $T=1.4$~s & \code{config/controllers/dwb.yaml}.\\
 RPP & Desired speed $0.25$~m/s; lookahead $0.6$~m; rotation $0.22$~rad/s & \code{config/controllers/rpp.yaml}.\\
 MPPI & $56\times0.05$~s; $2000$ samples; temperature $0.3$; \code{DiffDrive} & \code{config/controllers/mppi.yaml}.\\
-Smoother & \code{OPEN_LOOP}; $20$~Hz; $a_x^+=0.25$, $a_x^-=-0.45$~m/s$^2$ & \code{nav2_params.yaml}, lines 282--300.\\
+Smoother & \code{OPEN_LOOP}; $20$~Hz; Acceleration $+0.25$, deceleration $-0.45$~m/s$^2$ & \code{nav2_params.yaml}, lines 282--300.\\
 Collision Monitor & Stop zone: $x\in[-0.20,0.30]$, $y\in[-0.20,0.20]$~m; approach horizon $1.5$~s & \code{nav2_params.yaml}, lines 301--340.\\
 Branch watchdog & Declared timeout $0.5$~s & \code{simulation.urdf.xacro}, lines 69--72.\\
 \bottomrule
@@ -61,7 +61,7 @@ Shared DRL / Open pilot & Separate profiles recorded in the shared report, inclu
 \end{longtable}
 
 \subsection{Reproducing the Document}
-The report is organized into topic-specific files under \code{Contributors/Khang/navigation}; its compilation entry point is \code{Khang_Navigation_Report.tex}. The accompanying script generates the geometric and graph-search illustrations with explicit provenance. The \code{configuration_snapshot.json} file records the values used in these illustrations, source revisions and file checksums. \code{SOURCE_MAP.md} connects individual sections to repository evidence.
+The report is organized into topic-specific files under \code{Contributors/Khang/navigation}; its compilation entry point is \code{Khang_Navigation_Report.tex}. The accompanying \code{scripts/generate_controller_diagrams.py} script generates the five controller teaching diagrams from explicit mathematical inputs. Their equations, sources and values are recorded in \code{figures/controller_diagrams_provenance.json}. The six original benchmark PDFs are preserved unchanged under \code{figures/benchmark}, with a separate source-path and checksum manifest. The \code{configuration_snapshot.json} file records the inspected source configuration and file checksums. \code{SOURCE_MAP.md} connects individual sections to repository evidence.
 
 From the report repository root, compile with a complete TeX Live installation:
 \begin{quote}\small\ttfamily

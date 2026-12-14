@@ -1,0 +1,37 @@
+\section{NavFn Implementation Notes}
+\label{khang:navfn}
+NavFn in Nav2 is a holonomic planner that constructs a potential field on a grid and offers Dijkstra or A* expansion. Cell traversal costs, potential interpolation, and path extraction form a specific computational pipeline. The algorithm names must therefore be interpreted in the context of the plugin implementation, rather than equating NavFn with a basic Dijkstra or A* program that reconstructs a path solely from predecessor links~\cite{khang_navfn}.
+
+In the NavFn~1.3.14 source examined for the archived evaluation, ROS costs from $0$ to $252$ are converted to internal costs according to
+\begin{equation}
+c_{\mathrm{NavFn}}=
+\left\lfloor 50+0.8C_{\mathrm{ROS}}\right\rfloor,
+\label{khang:eq:navfncost}
+\end{equation}
+with additional clipping and separate handling of special states. The constants \code{COST_NEUTRAL=50}, \code{COST_FACTOR=0.8}, and the obstacle thresholds are defined in the plugin source~\cite{khang_navfn_source}. A nonzero free-space cost preserves the influence of route length during propagation, while inflation introduces additional penalties around obstacles. This conversion does not give the costs units of meters or probabilities.
+
+NavFn updates a cell's potential from neighboring values, using interpolation between the two grid directions when appropriate. To express the interpolation branch, let $a$ be the smaller directional potential, $\delta$ the difference between the two directional potentials, and $c$ the cell cost. When $\delta<c$,
+\begin{equation}
+P_{\mathrm{new}}=
+a+c\left[-0.2301\left(\frac{\delta}{c}\right)^2
++0.5307\left(\frac{\delta}{c}\right)+0.7040\right].
+\end{equation}
+When $\delta\ge c$, the update uses $a+c$. This equation explains how the potential field supports extraction of an interpolated path between grid points; it is more than a simple additive update along one Euclidean edge. A* adds a distance heuristic toward the internal path-extraction start to prioritize expansion while retaining this potential mechanism~\cite{khang_navfn_source}.
+
+In the version~1.3.14 wrapper, \code{setStart(map_goal)} and \code{setGoal(map_start)} exchange the internal endpoint roles relative to the request. During extraction, the point order is reversed to produce a path from the requested start to the requested goal. Interpreting an isolated function name such as \code{setGoal} without following the wrapper can therefore lead to an incorrect description of the propagation direction. At the external interface, the returned path must have the correct endpoints and coordinate frame~\cite{khang_navfn_wrapper}.
+
+Optimality of Dijkstra or A* on a specified graph does not by itself imply that the continuous returned path is the globally shortest Euclidean path in the plane. In NavFn, the result also depends on the cost field, interpolation, extraction iteration limits, resolution, and tolerance rules. The plugin does not expand the full state $(x,y,\theta)$ to check every orientation of a rotating polygon. A path with a valid centerline must consequently undergo further assessment of clearance and tracking feasibility.
+
+
+\subsection{Planning Fixtures and Geometric Verification}
+The \code{global_planning.launch.py} launch file starts Map Server and Planner Server and provides either AMCL localization or a fixed TF for an offline test fixture. These two modes are checked for mutual exclusion. This structure supports start--goal evaluation on a map without requiring a controller to move the robot. The goal tool calls \code{ComputePathToPose}, specifies the planner ID, and publishes the resulting paths to topics for visualization.\srcfile{src/robot_aplus_navigation/launch/global_planning.launch.py}{17}{42}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/global_planning.launch.py}{53}{81}
+
+A successful action result establishes that the server returned a path under its own acceptance conditions. Independent validation must still examine finite coordinates, the coordinate frame, endpoints, traversed cells, and distances to obstacle boundaries. Checking only the original waypoints can miss a connecting segment that crosses an obstacle. Sufficiently dense sampling or continuous geometric checking of each segment is therefore required.
+
+In \code{plan_metrics.py}, segments are subdivided so that sample spacing does not exceed $\rho/5$. The distance from a sample to an obstacle cell is measured to the cell's square region, rather than only to its center. The minimum sampled clearance is further reduced by $\rho/10$ to account for the maximum distance from a point midway between samples to its nearest sample. This argument uses the 1-Lipschitz property of the distance function:
+\begin{equation}
+|d_{\mathcal O}(p)-d_{\mathcal O}(q)|\le\|p-q\|.
+\end{equation}
+If the minimum sampled distance is $d_s$ and the maximum spacing is $h$, a lower bound on continuous clearance is $d_s-h/2$. This bound describes clearance of the \emph{centerline}, before accounting for the robot's dimensions. Requiring it to exceed $r_{\mathrm{out}}$ provides a conservative enclosing-circle check for static geometry under the stated map and interpolation assumptions.\srcfile{src/robot_aplus_navigation/tools/global_planner/plan_metrics.py}{87}{124}
+
+A relevant implementation detail is that the NavFn~1.3.14 wrapper converts coordinates with \code{round}, whereas the containing-cell calculation in Equation~\eqref{khang:eq:worldgrid} uses \code{floor}. The evaluation selects coordinates with a small offset consistent with the grid convention and checks endpoint errors. This example shows why planner evaluation must specify coordinate systems and quantization precisely. A visually plausible RViz path alone does not establish centimeter-level correctness of the inputs and outputs~\cite{khang_navfn_wrapper}.\srcfile{Evaluation_GPL/README.md}{7}{18}
