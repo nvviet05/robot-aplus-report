@@ -1,0 +1,75 @@
+% Navigation pipeline expansion for the integrated Robot Aplus manuscript.
+\paragraph{The complete navigation dataflow.}
+Classical navigation is not a single planner that reads a map and directly drives the wheels. It is a closed-loop chain that first estimates where the robot is, represents where it may safely travel, computes a reference route, and repeatedly converts that route into short-duration velocity requests. Task coordination supervises these components. Figure~\ref{fig:nav-pipeline-deep} separates the \emph{planning/feedback data path} from the \emph{command path}; the distinction is essential because a successfully computed route is not a successful robot traversal~\cite{macenski2020nav2,khang_source}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\footnotesize,
+ stage/.style={draw,rounded corners=1.5pt,align=center,text width=3.70cm,
+ minimum height=0.88cm,inner sep=5pt},
+ data/.style={stage,fill=blue!4},
+ plan/.style={stage,fill=gray!7},
+ move/.style={stage,fill=green!5}]
+\node[data] (sensor) at (0,0) {LiDAR / odometry\\\texttt{/scan}, \texttt{/odom}};
+\node[data] (pose) at (5,0) {Localization / TF\\AMCL or SLAM};
+\node[data] (cost) at (10,0) {Costmap layers\\static / obstacle / inflation};
+\node[plan] (bt) at (0,-2) {Behavior Tree\\replanning and recovery};
+\node[plan] (planner) at (5,-2) {NavFn global planner\\reference path};
+\node[plan] (ctrl) at (10,-2) {Controller Server\\RPP, DWB or MPPI};
+\node[move] (smooth) at (0,-4.2) {Velocity Smoother\\rate-limited commands};
+\node[move] (monitor) at (5,-4.2) {Collision Monitor\\sensor-based stop};
+\node[move] (drive) at (10,-4.2) {Gazebo DiffDrive\\robot motion / feedback};
+\draw[->,thick] (sensor)--(pose);
+\draw[->,thick] (pose)--(cost);
+\draw[->,thick] (pose)--(planner);
+\draw[->,thick] (bt)--(planner);
+\draw[->,thick] (planner)--(ctrl);
+\draw[->,thick] (cost)--(ctrl);
+\draw[->,thick] (ctrl.south)--++(0,-.42)-| (smooth.north);
+\draw[->,thick] (smooth)--(monitor);
+\draw[->,thick] (monitor)--(drive);
+\draw[->,densely dashed,gray!70!black] (drive.east)--++(.52,0)
+ --++(0,5.23)-| (sensor.north);
+\end{tikzpicture}
+\caption{Classical Navigation2 data, coordination and command flow.}
+\label{fig:nav-pipeline-deep}
+\end{figure}
+
+The diagram is architectural, not a claim that every node runs at one common frequency or in one process. The dashed return denotes refreshed measurements, not a direct ground-truth control input. The Behavior Tree can request another plan or recovery action; it does not compute the controller's velocity itself. The costmaps and pose estimates are updated at their own rates, and control may run several times before a fresh scan arrives. Thus a local controller must tolerate revisiting a partially unchanged local observation while odometry and control state progress~\cite{khang_bt,khang_source}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Meaning of each stage of the classical feedback loop.}
+\label{tab:nav-stage-flow}
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}X X@{}}
+\toprule
+Stage & Principal input / output & Question answered \\
+\midrule
+Sensing and TF & Scan, odometry, transforms $\rightarrow$ frame-consistent observations & What has the robot measured, and where was that measurement taken?\\
+Localization or mapping & Prior state, motion and scan $\rightarrow$ pose belief and/or map & Where is the robot, and what map is being used?\\
+Costmaps & Map plus recent obstacle observations $\rightarrow$ traversal costs & Which cells and body configurations are unsafe or undesirable?\\
+Global planner & Start, goal and global grid $\rightarrow$ geometric route & Which connected route can reach the goal?\\
+Local controller & Route, pose, velocity and local grid $\rightarrow(v,\omega)$ & What motion should be requested at the next control update?\\
+Command processing & Requested velocity $\rightarrow$ smoothed/guarded command & Is that request feasible under acceleration and safety checks?\\
+Task coordination & Running/success/failure signals $\rightarrow$ next task action & Should the system follow, replan, recover or terminate?\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Replanning versus local avoidance.}
+Imagine that a static map contains an unobstructed corridor between start and goal, and the planner returns a path through it. A previously unmodelled obstacle then appears within LiDAR range. The local obstacle layer can mark the measurement in the rolling costmap while the global path remains geometrically unchanged. DWB, RPP or MPPI reacts according to its controller-specific collision checks and optimization rules. It may steer locally, reduce speed or stop; the result cannot be inferred solely from the global path. If the corridor is blocked rather than locally passable, the task coordinator may request a new global route, subject to its Behavior Tree and map-update settings. Clearing a costmap can remove an outdated observation; it cannot remove the physical obstacle. This sequence is a \emph{conceptual explanation}, not a newly executed Aplus obstacle trial~\cite{khang_bt,khang_costmap}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Unexpected-obstacle sequence and the evidence needed to verify it.}
+\begin{tabularx}{\linewidth}{@{}p{.12\linewidth}p{.27\linewidth}X@{}}
+\toprule
+Phase & System action & Observable evidence for an actual Gazebo test\\
+\midrule
+1 & Follow an initial global path & Path topic, initial pose and static map snapshot\\
+2 & Scan detects an unmodelled obstruction & LaserScan frame and local costmap marking timestamp\\
+3 & Controller updates its next command & Controller request, smoothed command and final command\\
+4 & Robot moves, stops or receives a new route & Ground-truth trajectory, contact log, replanning or recovery status\\
+\bottomrule
+\end{tabularx}
+\end{table}

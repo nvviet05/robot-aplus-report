@@ -37,3 +37,10 @@ Project-code references use a single GitHub bibliography entry. Academic and off
 The current RPP/DWB profiles were checked against navigation commit `818ec3e`; selecting among current RPP, DWB and MPPI still requires a new benchmark. Historical tuning summaries describe earlier configurations and do not establish current-profile performance.
 
 See [the navigation module guide](Contributors/Khang/README.md), [requirements traceability](TRACEABILITY.md), and [validation record](VALIDATION.md). The older standalone navigation manuscript is retained as historical drafting material; it is not a second submission or a required companion to `main.tex`.
+
+
+## Additional Navigation detail and Gazebo imagery
+The shared Chapter 2 and Chapter 4 content is being extended using
+\`Contributors/Khang/navigation_*_depth.tex\` modules; the standalone Khang report is not the submission.
+Screenshots must be taken from real Gazebo/RViz runs, not generated illustrations.
+See \`Contributors/Khang/GAZEBO_CAPTURE_GUIDE.md\` for the exact views needed and the configuration information to attach.

@@ -138,6 +138,7 @@ RPP, DWB and MPPI provide the controller alternatives developed in Section~\ref{
 
 The command-processing chain in Section~\ref{khang:joint-command-execution} remains part of the evaluated configuration. Smoothing and collision monitoring affect the applied command downstream of local control. The experiments therefore retain requested commands, applied commands and measured robot motion; a command bound alone cannot establish physical speed or stopping performance~\cite{khang_source}.
 
+\input{Contributors/Khang/navigation_implementation_depth}
 \subsection{Numerical Environment Architecture and Episode State}
 \label{sec:environment}
 \texttt{Navigation2DEnv} implements the Gymnasium interface [N1]. Initialization loads the configuration, builds the observation and action spaces, caches the eight ray offsets, and normalizes category sampling weights. Observation bounds are zero to one for ranges and normalized goal distance, and minus one to one for sine/cosine bearing. The action is a two-element finite vector in $[-1,1]^2$.

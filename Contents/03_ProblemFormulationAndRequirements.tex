@@ -13,11 +13,28 @@ The numerical environment uses a circular robot in a 6 m square world. The Gazeb
 \subsubsection{Numerical Training Geometry}
 The numerical collision footprint has radius 0.18 m; the deployment manifest records a conservative radius of 0.209 m. The legacy 0.4 m by 0.3 m chassis box corresponds to a 0.25 m circumscribed radius and belongs to a historical sensitivity case. It does not validate the current full Xacro footprint. Numerical sensing uses eight ideal rays with 3.5 m maximum range.
 
+\Needspace{9\baselineskip}
 \subsubsection{Gazebo Motion Constraints}
-The DiffDrive configuration recorded for the supervised policy runtime permits linear velocity from $-0.25$ to $0.25$ m/s and angular velocity from $-0.7$ to $0.7$ rad/s. Acceleration limits are 0.12 m/s$^2$ and 0.6 rad/s$^2$. The policy evaluation envelope is narrower: at most 0.07 m/s forward and $\pm0.15$ rad/s yaw. These limits are distinct from the numerical training maxima and from an authorization to execute motion.
+The simulator actuator limits, supervisor output limits, and numerical training action scale refer to different layers. They must not be treated as interchangeable robot capabilities. Table~\ref{tab:motion-profile-summary} makes the limits and validation scope explicit rather than splitting their explanation across a page boundary.
+\begin{table}[htbp]
+\centering\small
+\caption{Distinct motion envelopes and acceptance conditions.}
+\label{tab:motion-profile-summary}
+\begin{tabularx}{\linewidth}{@{}p{.28\linewidth}p{.24\linewidth}X@{}}
+\toprule
+Context & Stated range or cap & Interpretation\\
+\midrule
+DiffDrive actuator profile & $|v|\leq0.25$~m/s; $|\omega|\leq0.7$~rad/s & Source-configured physical interface limits, not permission to move\\
+DiffDrive acceleration & $0.12$~m/s$^2$; $0.6$~rad/s$^2$ & Actuator response bounds in the inspected policy runtime\\
+Supervised policy review & $0\leq v\leq0.07$~m/s; $|\omega|\leq0.15$~rad/s & Narrower evaluation command envelope\\
+Numerical learning & $0\leq v\leq0.35$~m/s; $|\omega|\leq1.5$~rad/s & Training decoder, not a Gazebo actuator specification\\
+\bottomrule
+\end{tabularx}
+\end{table}
 
+\Needspace{8\baselineskip}
 \subsubsection{Component and System Evaluation Profiles}
-Controller development and complete-system evaluation use explicitly defined experimental profiles. The stored-path controller protocol permits up to $0.25$~m/s and $0.7$~rad/s, uses AMCL for control feedback, and evaluates the settled Gazebo pose against $0.15$~m and $0.15$~rad limits. The shared point-goal task uses the lower-speed envelope described above and scores a $0.25$~m goal region with a one-second stopped hold. The controller-development profile records a $0.5$~s drive-command timeout; the supervised policy runtime requires a $300$~ms native watchdog. These profiles answer different experimental questions. A joint comparison must fix one task contract and execution profile before collecting comparative results~\cite{khang_source}.
+The stored-path controller study allows speeds up to $0.25$~m/s and $0.7$~rad/s, uses AMCL feedback, and evaluates settled ground-truth position and heading errors against $0.15$~m and $0.15$~rad. The supervised point-goal task instead uses the lower speed envelope above and declares entry into a $0.25$~m goal region plus a one-second stopped hold. The former records a $0.5$~s command timeout; the latter requires a $300$~ms native watchdog. These are distinct experimental contracts. A cross-method comparison must first freeze one common runtime profile and independent outcome rule~\cite{khang_source}.
 
 \subsection{Navigation as a Decision Process}
 Let $x_t$ denote simulator state, $o_t$ the policy observation and $u_t$ the normalized action. Numerical transitions advance by 0.2 s, whereas the ROS implementation processes asynchronous measurements and independently supervises candidate commands. A snapshot is usable only when its temporal and frame contracts hold.

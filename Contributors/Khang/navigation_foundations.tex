@@ -11,6 +11,7 @@ The global planner determines connectivity across the environment, while
 the local controller repeatedly chooses motion using the estimated robot
 state, the path and nearby obstacles. Sensors observe the resulting motion
 and environment, closing the feedback loop~\cite{macenski2020nav2}.
+\input{Contributors/Khang/navigation_pipeline_depth}
 
 A behavior tree coordinates these components at task level. Its nodes
 return \emph{running}, \emph{success} or \emph{failure}; control nodes use
@@ -129,6 +130,7 @@ in place of the static-map AMCL mode. Both consume the robot's scan and
 odometry information, but estimate different unknowns: AMCL conditions on
 a supplied map, whereas SLAM also updates the map~\cite{khang_source,khang_rep105}.
 
+\input{Contributors/Khang/navigation_theory_depth}
 \subsubsection{Footprints, Configuration Space and Layered Costmaps}
 \label{sec:nav-costmaps}
 
@@ -228,6 +230,7 @@ occluding object. These representations connect global route selection
 to the local controller's immediate collision and clearance
 decisions~\cite{khang_source,khang_costmap}.
 
+\input{Contributors/Khang/navigation_costmap_depth}
 \subsubsection{Global Planning with Dijkstra and A*}
 \label{sec:nav-global-planning}
 

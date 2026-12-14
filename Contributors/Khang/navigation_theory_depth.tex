@@ -1,0 +1,60 @@
+% Localized additions to the integrated report foundations. Avoid repeating the baseline derivation.
+\paragraph{Transform composition and the navigation estimate.}
+The global route is expressed in the map frame, while smoothly changing wheel odometry is usually expressed in \texttt{odom}. Nav2 needs their relationship to compare the moving robot with a fixed route. Let $T_A^B$ map coordinates from frame $B$ into frame $A$. Then
+\begin{equation}
+ T_{\mathrm{map}}^{\mathrm{base}}=
+ T_{\mathrm{map}}^{\mathrm{odom}}
+ T_{\mathrm{odom}}^{\mathrm{base}},\qquad
+ p_{\mathrm{map}}=T_{\mathrm{map}}^{\mathrm{base}}p_{\mathrm{base}}.
+\end{equation}
+AMCL estimates the slowly corrected map-to-odometry relationship, whereas the odometry source supplies local body motion. They are not competing publishers of the same transform. A laser sample acquired at time $t_s$ should be transformed using the pose appropriate to that sample, not silently replaced by an arbitrary later pose. Frame consistency and temporal validity are prerequisites for comparing planned and executed paths~\cite{khang_rep105,khang_autonomy}.
+
+For angular wheel velocities $\omega_R,\omega_L$, wheel radius $r$ and track width $L$, the forward kinematics in Section~\ref{sec:mobile-robot-navigation} yield $v=r(\omega_R+\omega_L)/2$ and $\Omega=r(\omega_R-\omega_L)/L$. With a short interval $\Delta t$, an ideal arc updates yaw by $\Omega\Delta t$. The wheel estimate can drift due to unequal wheel radii, slip or contact disturbances. AMCL corrects global alignment when the observed scan meaningfully constrains the pose; it does not eliminate uncertainty every time a sensor message arrives.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Coordinate-frame responsibilities in map-based navigation.}
+\label{tab:nav-tf-responsibilities}
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}X X@{}}
+\toprule
+Frame or transform & Responsibility & Failure or ambiguity to examine\\
+\midrule
+\texttt{map} & Long-term global reference for occupancy grid and goal & Map origin, resolution and alignment\\
+\texttt{odom} & Locally continuous tracking reference & Accumulated drift, time consistency\\
+Robot body & Robot planar reference and body geometry & TF authority, footprint origin, orientation\\
+\texttt{laser} & Scan acquisition frame & Extrinsics, scan timestamps, occlusion\\
+\texttt{map}$\to$\texttt{odom} & Localization/map correction & Missing or stale AMCL/SLAM update\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Reading the AMCL update rather than treating it as ground truth.}
+The particle weights approximate a posterior conditioned on the supplied occupancy map, the scan model and the motion model. After prediction and scan weighting, resampling favours plausible pose hypotheses. The effective sample size
+\begin{equation}
+ N_{\mathrm{eff}}=\frac{1}{\sum_{i=1}^N(w_t^{(i)})^2}
+\end{equation}
+can summarize weight concentration for normalized particles; it is not a direct measurement of physical localization error. Highly symmetric corridors can preserve multiple plausible modes. A final experimental comparison should therefore evaluate estimated pose against Gazebo ground truth under its declared timing rule, rather than equating particle count or covariance with measured accuracy~\cite{khang_autonomy,khang_amcl}.
+
+\paragraph{SLAM and loop-closure constraints.}
+Where a consistent prior map is unavailable, SLAM Toolbox estimates a map and a pose graph together. A typical graph objective penalizes disagreement between measured relative transformations $z_{ij}$ and predicted relative transformations between poses $q_i,q_j$:
+\begin{equation}
+ \min_{q_1,\ldots,q_N}\sum_{(i,j)\in\mathcal E}
+ \left\|\operatorname{Log}\!\left(z_{ij}^{-1}
+ (q_i^{-1}q_j)\right)\right\|_{\Omega_{ij}}^2.
+\end{equation}
+Here the logarithm maps a small rigid-motion discrepancy into a vector and $\Omega_{ij}$ weights the constraint. A loop closure adds an edge between nonconsecutive poses when a revisit is recognized. It can reduce accumulated map distortion but does not guarantee a correct association. Known-map AMCL and SLAM answer different operating questions; neither algorithm is shown to be superior merely because its launch exists~\cite{khang_slam,khang_autonomy}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Navigation mapping and localization modes.}
+\label{tab:nav-localization-modes}
+\begin{tabularx}{\linewidth}{@{}p{.20\linewidth}X X@{}}
+\toprule
+Mode & Prior knowledge and output & Interpretation for Robot Aplus\\
+\midrule
+Known-map AMCL & Occupancy map provided; scan and odometry update pose belief & Appropriate for controller and goal-running trials on a known world; map quality remains an assumption\\
+SLAM Toolbox mapping & No final map assumed; scan matching and pose graph estimate a map & Used to build/refine a map before subsequent localization; mapping quality needs its own checks\\
+Planner-only fixed transform & Explicit start and fixed transform; no moving robot & Isolates NavFn path computation; cannot qualify AMCL tracking or arrival\\
+\bottomrule
+\end{tabularx}
+\end{table}
