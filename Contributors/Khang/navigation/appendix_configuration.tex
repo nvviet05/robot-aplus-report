@@ -1,0 +1,71 @@
+\section{Configuration and Evidence Traceability}
+\label{khang:appendix}
+
+\subsection{Versions and Evidence Scope}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.26\textwidth}>{\raggedright\arraybackslash}p{0.66\textwidth}@{}}
+\toprule
+Artifact & Reference\\
+\midrule\endhead
+Robot Aplus source & \code{Thai-Khang-CE/Autonomous-Robot-Aplus}, branch \code{khangn/dev/navigation}; commit \code{ddce1b0ed8390a645def5406ff3a14fa1de36df5}.\\
+Shared report baseline & \code{nvviet05/robot-aplus-report}, branch \code{khangn/report}; pre-supplement commit \code{ca7db8947662c6443725f0da9360d059f1f5e927}.\\
+Nav2 reference source & Jazzy branch, commit \code{362ed55ebd28a548a3eeac55287731697ce2a52f}; used to inspect defaults and algorithms, without implying that every recorded experiment used that exact binary version.\\
+Instrumented NavFn & Tag \code{1.3.14}; the archive records upstream file checksums and instrumentation changes.\\
+Inspection date & December 14, 2026.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Selected Parameters and Source Locations}
+\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}
+\caption[Parameter traceability matrix]{Declared values used to connect the theoretical discussion to the implementation. Abbreviated filenames are expanded by the source links following the table.}\\
+\toprule
+Group & Value & File / location\\
+\midrule\endfirsthead
+\toprule Group & Value & File / location\\ \midrule\endhead
+Kinematics & $r=0.065$~m; $L=0.290$~m & \code{mobile_robot.urdf.xacro}, wheel and axle properties.\\
+AMCL & $500$--$2000$ particles; \code{likelihood_field}; thresholds $0.04$~m/$0.06$~rad & \code{nav2_params.yaml}, lines 1--47.\\
+Global costmap & \code{map}; static/obstacle/inflation; $1$~Hz & \code{nav2_params.yaml}, lines 146--184.\\
+Local costmap & \code{odom}; rolling; $6\times6$~m; $10$~Hz & \code{nav2_params.yaml}, lines 108--144.\\
+Footprint & Eight vertices; $0.01$~m padding & \code{nav2_params.yaml}, lines 120--128 and 155--183.\\
+Inflation & Radius $0.70$~m; scaling factor $3.0$ & The same costmap groups.\\
+Costmap scans & Marking $0.08$--$2.5$~m; clearing $0.08$--$3.0$~m & \code{nav2_params.yaml}, lines 129--143 and 161--176.\\
+Planner & \code{GridBased}/\code{Dijkstra}/\code{AStar}; tolerance $0.05$~m & \code{nav2_params.yaml}, lines 193--212.\\
+Default controller & \code{controller=dwb}; selectable at launch & \code{navigation.launch.py}, lines 158--161.\\
+Control rate & $20$~Hz & \code{nav2_params.yaml}, lines 76--106.\\
+Goal checker & $0.05$~m; $0.08$~rad; \code{stateful=true} & \code{nav2_params.yaml}, lines 102--106.\\
+Progress checker & $0.15$~m or $0.30$~rad; $10$~s & \code{nav2_params.yaml}, lines 89--95.\\
+DWB & $v_x\in[0,0.25]$~m/s; $|\omega|\le0.7$~rad/s; $T=1.4$~s & \code{config/controllers/dwb.yaml}.\\
+RPP & Desired speed $0.25$~m/s; lookahead $0.6$~m; rotation $0.22$~rad/s & \code{config/controllers/rpp.yaml}.\\
+MPPI & $56\times0.05$~s; $2000$ samples; temperature $0.3$; \code{DiffDrive} & \code{config/controllers/mppi.yaml}.\\
+Smoother & \code{OPEN_LOOP}; $20$~Hz; $a_x^+=0.25$, $a_x^-=-0.45$~m/s$^2$ & \code{nav2_params.yaml}, lines 282--300.\\
+Collision Monitor & Stop zone: $x\in[-0.20,0.30]$, $y\in[-0.20,0.20]$~m; approach horizon $1.5$~s & \code{nav2_params.yaml}, lines 301--340.\\
+Branch watchdog & Declared timeout $0.5$~s & \code{simulation.urdf.xacro}, lines 69--72.\\
+\bottomrule
+\end{longtable}
+\normalsize
+Sources: common configuration,\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{1}{340}
+controller profiles,\srcfile{src/robot_aplus_navigation/config/controllers/dwb.yaml}{1}{45}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/controllers/rpp.yaml}{1}{15}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/controllers/mppi.yaml}{1}{93}
+and simulation plugins.\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{45}{72}
+
+\clearpage
+\subsection{Experimental Contexts and Interpretation}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}
+\toprule
+Context & Defining conditions & Supported interpretation\\
+\midrule\endhead
+Default navigation & DWB; default $0.05$~m map; AMCL or SLAM selected at launch. & Configuration and functional flow of the inspected branch.\\
+Archived global planning & $0.10$~m map; stationary robot; explicit start in the action request; no path-following controller. & Planner timing, path geometry and cell-processing metrics within the recorded campaign.\\
+Updated controller protocol & $0.025$~m map generated from SDF; fixed A* path; direct \code{FollowPath}. & A planned controller comparison requiring corresponding execution evidence.\\
+Shared DRL / Open pilot & Separate profiles recorded in the shared report, including command supervision and per-session controller choices. & Findings tied to their original provenance, without treating them as validation of Khang's current profile.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Reproducing the Document}
+The report is organized into topic-specific files under \code{Contributors/Khang/navigation}; its compilation entry point is \code{Khang_Navigation_Report.tex}. The accompanying script generates the geometric and graph-search illustrations with explicit provenance. The \code{configuration_snapshot.json} file records the values used in these illustrations, source revisions and file checksums. \code{SOURCE_MAP.md} connects individual sections to repository evidence.
+
+From the report repository root, compile with a complete TeX Live installation:
+\begin{quote}\small\ttfamily
+latexmk -pdf -interaction=nonstopmode -halt-on-error\\
+\hspace*{1em}-outdir=../khang-navigation-build Khang\_Navigation\_Report.tex
+\end{quote}
+The source also supports XeLaTeX/Tectonic through an engine-aware font setup. The shared English manuscript continues to use \code{main.tex}, with a condensed navigation background included through a dedicated contributor file. Both documents are written in English; the standalone report provides the detailed derivations and implementation analysis.

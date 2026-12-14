@@ -1,0 +1,29 @@
+{
+  "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+  "geometry": {
+    "raw_radii_m": [
+      0.155,
+      0.20808652046684814
+    ],
+    "padded_radii_m": [
+      0.165,
+      0.2220360331117452
+    ],
+    "plot_type": "mathematical illustration from configuration"
+  },
+  "graph": {
+    "graph": "4-connected, uniform unit edge cost",
+    "heuristic": "Manhattan; tie-breaking by lower h, then insertion",
+    "kind": "illustration, not NavFn experiment",
+    "Dijkstra": {
+      "expanded_vertices": 383,
+      "path_cost": 38,
+      "path_vertices": 39
+    },
+    "A*": {
+      "expanded_vertices": 194,
+      "path_cost": 38,
+      "path_vertices": 39
+    }
+  }
+}

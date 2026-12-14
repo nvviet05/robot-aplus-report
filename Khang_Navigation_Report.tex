@@ -1,0 +1,119 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1,T5]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Latin Modern Roman}
+  \setsansfont{Latin Modern Sans}
+  \setmonofont{Latin Modern Mono}[Scale=MatchLowercase]
+\fi
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{graphicx,float,longtable,array,tabularx,booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit}
+\usepackage[a4paper,left=28mm,right=23mm,top=26mm,bottom=25mm,headheight=16pt]{geometry}
+\usepackage{setspace,enumitem,fancyhdr,xcolor}
+\definecolor{BKBlue}{HTML}{123D76}
+\definecolor{KhangTeal}{HTML}{0F6B5D}
+\definecolor{KhangAmber}{HTML}{D9822B}
+\usepackage[unicode,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=BKBlue]{hyperref}
+\usepackage{xurl}
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.25em}
+\interfootnotelinepenalty=10000
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\setstretch{1.25}
+\setcounter{tocdepth}{2}
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\sourcebase}{https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5}
+\newcommand{\srcfile}[3]{\unskip\nobreak\footnote{\href{\sourcebase/#1\#L#2-L#3}{\nolinkurl{#1}}, lines #2--#3; source revision \texttt{ddce1b0}.}}
+\newcommand{\srcinline}[3]{\href{\sourcebase/#1\#L#2-L#3}{\nolinkurl{#1}}, lines #2--#3, revision \texttt{ddce1b0}}
+\newcommand{\upstreamfile}[3]{\unskip\nobreak\footnote{\href{https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/#1\#L#2-L#3}{\nolinkurl{#1}}, lines #2--#3; Nav2 Jazzy reference revision \texttt{362ed55}.}}
+\newcommand{\figpath}{Contributors/Khang/navigation/figures}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small ROBOT APLUS}
+\fancyhead[R]{\small Theoretical Foundations of Navigation}
+\fancyfoot[L]{\footnotesize Nguyễn Khắc Thái Khang}
+\fancyfoot[R]{\footnotesize \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\hypersetup{pdftitle={Robot Aplus - Theoretical Foundations of Indoor Mobile Robot Navigation},pdfauthor={Nguyen Khac Thai Khang},pdfsubject={ROS 2 Jazzy, Nav2, SLAM, AMCL, costmap, NavFn, DWB, RPP, MPPI}}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+{\bfseries VIETNAM NATIONAL UNIVERSITY HO CHI MINH CITY\par}
+{\bfseries HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY\par}
+\vspace{0.15cm}
+{\bfseries FACULTY OF COMPUTER SCIENCE AND ENGINEERING\par}
+\vspace{0.65cm}
+\includegraphics[width=3.6cm]{Images/Logo_BK.png}\par
+\vspace{0.7cm}
+{\large\bfseries NAVIGATION TECHNICAL REPORT\par}
+\vspace{0.35cm}
+{\LARGE\bfseries THEORETICAL FOUNDATIONS\par}
+\vspace{0.15cm}
+{\LARGE\bfseries OF INDOOR MOBILE\par}
+\vspace{0.15cm}
+{\LARGE\bfseries ROBOT NAVIGATION\par}
+\vspace{0.45cm}
+{\large ROS 2 Jazzy and Navigation2 for Robot Aplus\par}
+\vspace{0.45cm}
+\rule{0.82\textwidth}{0.6pt}\par
+\vspace{0.3cm}
+{\normalsize Project: Autonomous Indoor Mobile Robot Navigation\\
+using Deep Reinforcement Learning\par}
+\vspace{0.65cm}
+\begin{tabular}{rl}
+Author:& Nguyễn Khắc Thái Khang\\
+Student ID:& 2352481\\
+Supervisor:& Dr. Võ Tuấn Bình\\
+Project ID:& HK261-DAGD1-227\\
+\end{tabular}
+\vfill
+{\small Source branch: \code{khangn/dev/navigation}\\
+Commit: \texttt{ddce1b0ed8390a645def5406ff3a14fa1de36df5}\par}
+\vspace{0.4cm}
+{\bfseries Ho Chi Minh City, December 14, 2026\par}
+\end{center}
+\end{titlepage}
+\pagenumbering{roman}
+\input{Contributors/Khang/navigation/00_scope}
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\input{Contributors/Khang/navigation/notation}
+\clearpage
+\pagenumbering{arabic}
+\input{Contributors/Khang/navigation/01_foundations}
+\clearpage
+\input{Contributors/Khang/navigation/02_costmaps}
+\clearpage
+\input{Contributors/Khang/navigation/03_global_planning}
+\clearpage
+\input{Contributors/Khang/navigation/04_local_control}
+\clearpage
+\input{Contributors/Khang/navigation/05_integration_and_evaluation}
+\clearpage
+\input{Contributors/Khang/navigation/06_conclusion}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\input{Contributors/Khang/navigation/references}
+\clearpage
+\appendix
+\input{Contributors/Khang/navigation/appendix_configuration}
+\end{document}

@@ -1,8 +1,17 @@
 \documentclass[12pt,a4paper]{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T1,T5]{fontenc}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1,T5]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Latin Modern Roman}
+  \setsansfont{Latin Modern Sans}
+  \setmonofont{Latin Modern Mono}
+\fi
 \usepackage[english]{babel}
-\usepackage{lmodern,microtype}
+\usepackage{microtype}
 \usepackage{amsmath,amssymb,longtable,array,textcomp,tabularx,booktabs}
 \setlength{\emergencystretch}{3em}
 \usepackage[a4paper,left=27mm,right=23mm,top=26mm,bottom=23mm,headheight=27pt,headsep=12pt]{geometry}

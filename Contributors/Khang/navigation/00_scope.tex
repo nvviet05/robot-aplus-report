@@ -1,0 +1,17 @@
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Autonomous indoor navigation requires a mobile robot to estimate its position, represent traversable space, select a route and generate commands consistent with its motion constraints. These functions are coupled: a valid centerline path does not necessarily provide sufficient clearance for the robot body, and a capable controller can still fail when coordinate transforms are inconsistent or sensor observations are stale. A rigorous theoretical foundation must therefore connect geometric modeling to command execution.
+
+This report develops the mathematical and architectural foundations of Robot Aplus navigation using ROS~2 Jazzy and Navigation2. It covers differential-drive kinematics; coordinate frames and state estimation; AMCL localization and SLAM Toolbox mapping; occupancy grids, configuration space and layered costmaps; Dijkstra and A* planning through NavFn; local control using DWB, Regulated Pure Pursuit and MPPI; and behavior coordination, velocity smoothing and collision monitoring. Each major method is introduced through its inputs, mathematical model, operating principles, assumptions and practical limitations.
+
+The analysis is grounded in commit \texttt{ddce1b0} of the \code{khangn/dev/navigation} branch. The inspected configuration selects DWB by default, permits MPPI or RPP at launch, and provides the planner identifiers \code{GridBased}, \code{Dijkstra} and \code{AStar}. Declared values are linked to exact source files and line ranges. Numerical examples derived from the models are distinguished from recorded motion measurements. The evaluation chapter interprets the archived global-planner metrics and establishes a methodology for controller comparison, connecting the theoretical discussion to the thesis's experimental design.
+
+\noindent\textbf{Keywords:} differential-drive robot; ROS~2; Navigation2; AMCL; SLAM; costmap; NavFn; Dijkstra; A*; DWB; RPP; MPPI.
+
+\section*{Scope and Evidence Basis}
+\addcontentsline{toc}{section}{Scope and Evidence Basis}
+The report focuses on the navigation contribution assigned to Khang within the Robot Aplus project. PPO and SAC belong to the broader reinforcement-learning component; this report addresses their integration boundary and the conditions for comparison with classical navigation. A research branch's configuration is not assumed to describe every integration branch used by the team.
+
+\emph{Principles of Robot Autonomy} provides the theoretical basis for state representations, configuration space and planning. Original research papers and official ROS~2 and Nav2 documentation and source code support the algorithmic and implementation discussions~\cite{khang_autonomy,khang_nav2}. Distribution-dependent behavior is checked against Jazzy. The archived global-planner instrumentation campaign uses NavFn~1.3.14, whereas other software defaults are checked against a separately identified Jazzy source revision. The appendix records both references, since a distribution name alone does not fully specify an executable version.
+
+Archived results are drawn from the tables and records in \code{Evaluation_GPL}. The accompanying offline verifier was used to check their internal consistency; this operation did not rerun Gazebo experiments. For the local controllers, the inspected evidence consists of configuration files and experimental tooling. Claims about arrival success, tracking accuracy or the relative ranking of DWB, MPPI and RPP require the corresponding execution data.

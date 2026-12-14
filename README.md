@@ -21,3 +21,8 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=../robot-aplus-repo
 ```
 
 The preview is saved as `../robot-aplus-report-preview/main.pdf`.
+
+
+## Khang navigation theory report
+
+The standalone English thesis-style report starts at `Khang_Navigation_Report.tex`. It is grounded in the navigation source at commit `ddce1b0` and includes equations, configuration tables, figures and primary references. See [the contributor guide](Contributors/Khang/README.md) for its structure and build commands, and [the source map](Contributors/Khang/navigation/SOURCE_MAP.md) for evidence links. The shared English manuscript also includes an expanded Nav2 background section.

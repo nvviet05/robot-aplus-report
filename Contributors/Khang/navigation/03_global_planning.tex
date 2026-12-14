@@ -1,0 +1,133 @@
+\section{Global Path Planning with Dijkstra and A*}
+\label{khang:global}
+
+\subsection{The Graph Optimization Problem}
+Given a map and rules defining valid regions, path planning seeks a sequence of positions connecting a start to a goal. In a graph $G=(V,E)$, each vertex represents a discrete state, each edge represents an allowed transition, and $c(u,v)\ge0$ is the edge cost. The basic optimization problem is
+\begin{equation}
+\mathcal P^\star=\underset{\mathcal P:s\leadsto g}{\arg\min}
+\sum_{(u,v)\in\mathcal P}c(u,v).
+\label{khang:eq:graphobjective}
+\end{equation}
+Optimality is always relative to the chosen cost model. If $c(u,v)$ contains only the edge length, the solution minimizes length on that graph. If the cost also penalizes proximity to walls, the solution may be longer while traversing less unfavorable regions. A claim of optimality therefore requires an explicit search space, constraints, and objective~\cite[Sec.~4.2, pp.~131--137]{khang_autonomy}.
+
+On a four-connected grid, a point robot can move to adjacent cells along the two coordinate axes. An eight-connected grid adds diagonal transitions, for which the treatment of obstacle corners must also be specified. An illustrative edge-cost model is
+\begin{equation}
+c(u,v)=\|p_v-p_u\|
++\beta\,\frac{C(u)+C(v)}{2}\,\|p_v-p_u\|,\qquad \beta\ge0.
+\end{equation}
+The first term favors short paths, while the second makes the tradeoff between length and environmental penalties explicit. This graph model explains the planning objective. NavFn uses a distinct potential propagation mechanism, examined in Section~\ref{khang:navfn}.
+
+A global path does not fully determine how motion unfolds over time. A waypoint sequence alone does not specify the speed through a doorway, acceleration during a turn, or the response to a pedestrian crossing the route. Geometric path feasibility must be combined with kinematics and sensing at the control layer. For a differential-drive robot, a holonomic planar planner can provide a useful reference path, but it does not solve the full optimization problem in $SE(2)$ augmented with velocity and acceleration constraints.
+
+\subsection{Dijkstra's Algorithm: Principle and Correctness}
+Dijkstra's algorithm maintains $g(n)$, the best currently known cost from the start to vertex $n$. Initially, $g(s)=0$ and all other values are infinite. The algorithm selects the unsettled vertex with the smallest $g$ and attempts to improve its neighbors through \emph{relaxation}:
+\begin{equation}
+g(v)\leftarrow \min\{g(v),\,g(u)+c(u,v)\}.
+\label{khang:eq:relaxation}
+\end{equation}
+Whenever a value improves, the predecessor relation is updated to support path reconstruction. The defining property is the processing order based on accumulated cost, rather than the remaining straight-line distance to the goal~\cite{khang_dijkstra}.
+
+With nonnegative edge costs, the minimum-$g$ vertex extracted from the queue cannot have a cheaper alternative path through an unsettled vertex. If such a path existed, its first transition from the settled region into the unsettled region would expose a candidate with a smaller cost, contradicting the minimum-selection rule. This argument justifies fixing a vertex's optimal cost when it is settled. For a single-goal problem, the algorithm may terminate when the goal is settled. Terminating when the goal is first discovered does not provide the same guarantee.
+
+For a graph implementation using a binary heap, the time complexity is commonly expressed as $O((|V|+|E|)\log|V|)$, with memory proportional to the vertices and edges that must be stored. On a grid with a fixed number of neighbors, $|E|$ is proportional to $|V|$, but the number of cells actually processed still depends on the obstacle layout and termination criterion. This complexity expression characterizes the standard data structure; it is not a measurement of NavFn runtime.
+
+Dijkstra's algorithm requires no heuristic and therefore provides a useful baseline for understanding directed search. It can nevertheless explore many low-cost regions that lie away from the goal. In a building with several rooms, side corridors may be expanded before the route to the goal is completed. This behavior motivates the use of A*.
+
+\subsection{A*: Guiding Search with a Heuristic}
+A* retains the accumulated cost $g(n)$ and introduces an estimate $h(n)$ of the remaining cost. Its priority key is
+\begin{equation}
+f(n)=g(n)+h(n).
+\label{khang:eq:astar}
+\end{equation}
+When $h(n)=0$ for every vertex, the priority rule reduces to Dijkstra's. When $h$ closely estimates the actual remaining cost while satisfying the necessary conditions, search becomes more focused on regions likely to yield a low-cost solution~\cite{khang_astar}.
+
+An \emph{admissible} heuristic does not overestimate the optimal remaining cost:
+\begin{equation}
+0\le h(n)\le h^\star(n).
+\end{equation}
+A \emph{consistent} heuristic satisfies
+\begin{equation}
+h(u)\le c(u,v)+h(v)
+\quad\text{for every edge }(u,v).
+\label{khang:eq:consistent}
+\end{equation}
+This condition is a triangle inequality expressed in cost units. It makes $f$ nondecreasing along a path and permits the standard closed-set treatment without reopening vertices. If the heuristic is admissible but inconsistent, the implementation must handle the discovery of a cheaper path to a previously processed vertex. An optimality claim cannot disregard that requirement.
+
+On a four-connected grid with step cost $\rho$, the Manhattan distance
+\begin{equation}
+h_{\mathrm{M}}(n)=|x_n-x_g|+|y_n-y_g|
+\end{equation}
+is a suitable lower bound when each step changes exactly one coordinate and all costs are nonnegative. For eight-connected motion with diagonal edges of length $\sqrt2\rho$, Euclidean or octile distance is more appropriate; Manhattan distance can overestimate the remaining cost. If edges also include a baseline cost factor, the heuristic must use compatible units. Combining a heuristic in meters with a $g$ value expressed in integer cell costs is a modeling error even if the program executes successfully.
+
+A heuristic does not provide a complete description of routes around walls. The straight-line distance to a goal can remain small immediately in front of a solid wall, while A* must search around it to locate an opening. A useful heuristic reduces search effort in many cases, but it does not guarantee a shorter runtime on every map. On small maps, queue management, collision checks, and action communication may dominate the total time.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{\figpath/graph_search_comparison.pdf}
+\caption[Dijkstra and A* search illustration]{Computed example on the same four-connected grid with unit edge costs and identical start and goal positions. Lightly shaded cells are vertices extracted for processing; the dark line is the reconstructed solution. A* uses a consistent Manhattan heuristic. The figure illustrates graph search and is not a NavFn output or a Gazebo experiment. The figure-generation code checks that both solutions have the same cost and that every transition is valid.}
+\label{khang:fig:search}
+\end{figure}
+
+\subsection{From Graph Algorithms to NavFn}
+\label{khang:navfn}
+NavFn in Nav2 is a holonomic planner that constructs a potential field on a grid and offers Dijkstra or A* expansion. Cell traversal costs, potential interpolation, and path extraction form a specific computational pipeline. The algorithm names must therefore be interpreted in the context of the plugin implementation, rather than equating NavFn with a basic Dijkstra or A* program that reconstructs a path solely from predecessor links~\cite{khang_navfn}.
+
+In the NavFn~1.3.14 source examined for the archived evaluation, ROS costs from $0$ to $252$ are converted to internal costs according to
+\begin{equation}
+c_{\mathrm{NavFn}}=
+\left\lfloor 50+0.8C_{\mathrm{ROS}}\right\rfloor,
+\label{khang:eq:navfncost}
+\end{equation}
+with additional clipping and separate handling of special states. The constants \code{COST_NEUTRAL=50}, \code{COST_FACTOR=0.8}, and the obstacle thresholds are defined in the plugin source~\cite{khang_navfn_source}. A nonzero free-space cost preserves the influence of route length during propagation, while inflation introduces additional penalties around obstacles. This conversion does not give the costs units of meters or probabilities.
+
+NavFn updates a cell's potential from neighboring values, using interpolation between the two grid directions when appropriate. To express the interpolation branch, let $a$ be the smaller directional potential, $\delta$ the difference between the two directional potentials, and $c$ the cell cost. When $\delta<c$,
+\begin{equation}
+P_{\mathrm{new}}=
+a+c\left[-0.2301\left(\frac{\delta}{c}\right)^2
++0.5307\left(\frac{\delta}{c}\right)+0.7040\right].
+\end{equation}
+When $\delta\ge c$, the update uses $a+c$. This equation explains how the potential field supports extraction of an interpolated path between grid points; it is more than a simple additive update along one Euclidean edge. A* adds a distance heuristic toward the internal path-extraction start to prioritize expansion while retaining this potential mechanism~\cite{khang_navfn_source}.
+
+In the version~1.3.14 wrapper, \code{setStart(map_goal)} and \code{setGoal(map_start)} exchange the internal endpoint roles relative to the request. During extraction, the point order is reversed to produce a path from the requested start to the requested goal. Interpreting an isolated function name such as \code{setGoal} without following the wrapper can therefore lead to an incorrect description of the propagation direction. At the external interface, the returned path must have the correct endpoints and coordinate frame~\cite{khang_navfn_wrapper}.
+
+Optimality of Dijkstra or A* on a specified graph does not by itself imply that the continuous returned path is the globally shortest Euclidean path in the plane. In NavFn, the result also depends on the cost field, interpolation, extraction iteration limits, resolution, and tolerance rules. The plugin does not expand the full state $(x,y,\theta)$ to check every orientation of a rotating polygon. A path with a valid centerline must consequently undergo further assessment of clearance and tracking feasibility.
+
+\subsection{Mapping the Robot Aplus Configuration}
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.20\textwidth}p{0.21\textwidth}p{0.15\textwidth}X@{}}
+\toprule
+Planner ID & Plugin & \code{use_astar} & Purpose\\
+\midrule
+\code{GridBased} & \code{NavfnPlanner} & \code{false} & Identifier compatible with the default caller and behavior tree.\\
+\code{Dijkstra} & \code{NavfnPlanner} & \code{false} & Explicit selection of Dijkstra expansion.\\
+\code{AStar} & \code{NavfnPlanner} & \code{true} & Explicit selection of A* expansion.\\
+\bottomrule
+\end{tabularx}
+\caption[Three global planner identifiers]{All three plugins use the fully qualified type \code{nav2_navfn_planner::NavfnPlanner}; \code{use_astar} selects the expansion algorithm.}
+\label{khang:tab:planners}
+\end{table}
+All three declare \code{tolerance=0.05}~m and \code{allow_unknown=false}. The identifier \code{GridBased} does not introduce a third algorithm. In the SLAM mode of \code{navigation.launch.py}, \code{RewrittenYaml} overrides \code{allow_unknown} for all three planners with the value of the \code{slam} argument. The resulting SLAM configuration therefore permits traversal through unknown cells. This policy accepts uncertainty during exploration; it does not establish that unknown space is physically empty.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{212}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{67}{80}
+
+The planner's $0.05$~m tolerance concerns selection of a nearby endpoint when the requested goal lacks a valid potential. It is distinct from the goal checker's tolerance for declaring that the robot has reached its destination. In the version~1.3.14 wrapper, candidate points are sampled on a grid within $\pm\texttt{tolerance}$ along each coordinate axis, and the closest candidate with a valid potential is selected. This parameter must therefore not be interpreted as a universal Euclidean endpoint-error bound without checking the final path coordinates~\cite{khang_navfn_wrapper}.
+
+Similarly, \code{expected_planner_frequency=20.0} defines an expected duration threshold of $1/20=0.05$~s for warning about excessively long planning calls. It does not create a $20$~Hz replanning loop. New requests originate from an action client or behavior tree. Planner Server uses this parameter to calculate \code{max_planner_duration_}, while the orchestration layer determines the replanning schedule.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{197}\textsuperscript{,}\upstreamfile{nav2_planner/src/planner_server.cpp}{137}{146}
+
+\subsection{Static Planning, Actions, and Valid Evaluation Conditions}
+The \code{global_planning.launch.py} launch file starts Map Server and Planner Server and provides either AMCL localization or a fixed TF for an offline test fixture. These two modes are checked for mutual exclusion. This structure supports start--goal evaluation on a map without requiring a controller to move the robot. The goal tool calls \code{ComputePathToPose}, specifies the planner ID, and publishes the resulting paths to topics for visualization.\srcfile{src/robot_aplus_navigation/launch/global_planning.launch.py}{17}{42}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/global_planning.launch.py}{53}{81}
+
+A successful action result establishes that the server returned a path under its own acceptance conditions. Independent validation must still examine finite coordinates, the coordinate frame, endpoints, traversed cells, and distances to obstacle boundaries. Checking only the original waypoints can miss a connecting segment that crosses an obstacle. Sufficiently dense sampling or continuous geometric checking of each segment is therefore required.
+
+In \code{plan_metrics.py}, segments are subdivided so that sample spacing does not exceed $\rho/5$. The distance from a sample to an obstacle cell is measured to the cell's square region, rather than only to its center. The minimum sampled clearance is further reduced by $\rho/10$ to account for the maximum distance from a point midway between samples to its nearest sample. This argument uses the 1-Lipschitz property of the distance function:
+\begin{equation}
+|d_{\mathcal O}(p)-d_{\mathcal O}(q)|\le\|p-q\|.
+\end{equation}
+If the minimum sampled distance is $d_s$ and the maximum spacing is $h$, a lower bound on continuous clearance is $d_s-h/2$. This bound describes clearance of the \emph{centerline}, before accounting for the robot's dimensions. Requiring it to exceed $r_{\mathrm{out}}$ provides a conservative enclosing-circle check for static geometry under the stated map and interpolation assumptions.\srcfile{src/robot_aplus_navigation/tools/global_planner/plan_metrics.py}{87}{124}
+
+A relevant implementation detail is that the NavFn~1.3.14 wrapper converts coordinates with \code{round}, whereas the containing-cell calculation in Equation~\eqref{khang:eq:worldgrid} uses \code{floor}. The evaluation selects coordinates with a small offset consistent with the grid convention and checks endpoint errors. This example shows why planner evaluation must specify coordinate systems and quantization precisely. A visually plausible RViz path alone does not establish centimeter-level correctness of the inputs and outputs~\cite{khang_navfn_wrapper}.\srcfile{Evaluation_GPL/README.md}{7}{18}
+
+\subsection{Algorithm Selection within the Project Scope}
+Dijkstra is a suitable baseline because it requires no heuristic design and provides a reference for comparing cost propagation. A* adds goal-directed information and can reduce search effort when an appropriate heuristic is available. Using the same NavFn plugin while holding other parameters constant helps the project comparison isolate the expansion mode. The interpretation of any result must nevertheless remain tied to the plugin version and map set.
+
+Global planner selection addresses only one layer of navigation. A shorter path may be difficult to track through tight corners; a path with greater clearance may require more travel; and a faster planning call may have little effect on task completion time when control or localization dominates. Planner metrics must therefore remain distinct from robot-motion metrics, with a consistent definition of success used when evaluating the complete system.

@@ -1,0 +1,135 @@
+\section{Environment Representation and Configuration Space}
+\label{khang:costmaps}
+
+\subsection{Occupancy Grids and Sensor Uncertainty}
+A navigation map must represent both the locations of obstacles and the extent of the robot's knowledge about its environment. In an occupancy grid, the plane is divided into square cells of side length $\rho$. The variable $m_{ij}$ denotes the occupancy state of cell $(i,j)$, while $p(m_{ij}=1\mid z_{1:t},q_{1:t})$ is the probability that the cell is occupied, conditioned on the observations and robot poses. This representation accumulates evidence across successive scans instead of inferring geometry from a single range measurement~\cite{khang_occupancy}.
+
+Under the usual approximation that cells can be updated independently, conditioned on the observations and poses, the log-odds formulation is
+\begin{align}
+\ell_{ij,t}&=\log\frac{p(m_{ij}=1\mid z_{1:t},q_{1:t})}
+{1-p(m_{ij}=1\mid z_{1:t},q_{1:t})},\\
+\ell_{ij,t}&=\ell_{ij,t-1}
++\log\frac{p(m_{ij}=1\mid z_t,q_t)}
+{1-p(m_{ij}=1\mid z_t,q_t)}-\ell_{ij,0}.
+\label{khang:eq:logodds}
+\end{align}
+The inverse sensor model in the middle term distinguishes cells traversed by a measurement ray from cells near its return point. Log-odds turn multiplicative evidence updates into additive increments, making repeated updates convenient. Independence between cells remains an approximation: localization error affects many scan points simultaneously, and a wall produces correlated observations. Equation~\eqref{khang:eq:logodds} explains the probabilistic basis of occupancy grids; it does not imply that every Nav2 costmap layer implements this particular update rule.
+
+In the project's map workflow, a static map is stored as an image and a YAML file, then converted by Map Server into \code{nav_msgs/msg/OccupancyGrid}. Under the trinary map convention, unknown cells remain distinct from free and occupied cells. An unknown state indicates that the available observations do not support a sufficiently reliable classification. Treating such a cell as traversable is a planning policy rather than evidence that the physical space is empty.
+
+The default \code{aplus_indoor} map has an image size of $220\times180$ pixels, a resolution of $\rho=0.05$~m/cell, and an origin at $(-5.5,-4.5,0)$. Its represented area is therefore $11$~m wide and $9$~m high. The image configuration specifies \code{negate=0}, \code{occupied_thresh=0.65}, \code{free_thresh=0.196}, and \code{mode=trinary}. These parameters govern the interpretation of the source image; they are separate from DWB cost thresholds.\srcfile{src/robot_aplus_navigation/maps/aplus_indoor.yaml}{1}{7}
+
+\subsection{Grid Coordinates, Resolution, and Discretization Error}
+For a map aligned with the axes of the \code{map} frame, the indices of the cell containing a point $(x,y)$ are
+\begin{equation}
+i=\left\lfloor\frac{x-x_0}{\rho}\right\rfloor,\qquad
+j=\left\lfloor\frac{y-y_0}{\rho}\right\rfloor.
+\label{khang:eq:worldgrid}
+\end{equation}
+The cell center is $x_c=x_0+(i+\tfrac12)\rho$, $y_c=y_0+(j+\tfrac12)\rho$. For example, the world origin $(0,0)$ belongs to cell $(110,90)$ in the default map, whereas the center of that cell is $(0.025,0.025)$~m. This difference arises from the coordinate representation and does not indicate two different robot measurements.
+
+Replacing an arbitrary point within a cell by the cell center introduces a positional error of at most $\rho/\sqrt{2}$. At $\rho=0.05$~m, this bound is approximately $0.0354$~m; at $\rho=0.10$~m, it increases to $0.0707$~m. Consequently, interpreting a goal tolerance of a few centimeters on a relatively coarse map requires attention to both quantization and the planner's coordinate conversion. The \emph{floor} operation above identifies the cell containing a point; a path interpolation library may instead adopt grid-point coordinates and a different rounding convention. The NavFn-specific behavior is discussed in Section~\ref{khang:navfn}.
+
+The number of cells increases quadratically as the resolution becomes finer: for a fixed area, halving $\rho$ produces approximately four times as many cells. A finer grid represents narrow passages more accurately but increases memory use, layer update costs, and search costs. Three quantities must be distinguished: the source image resolution, the configured costmap resolution, and the actual costmap resolution after Static Layer loads the map. The archived planner evaluation uses images at $0.10$~m/cell, whereas the controller preparation tool constructs new images at $0.025$~m/cell from SDF geometry. These profiles therefore cannot be summarized by a single resolution for the entire system.\srcfile{src/robot_aplus_navigation/tools/local_controller/prepare.py}{22}{56}
+
+\subsection{Configuration Space and Collision-Free Motion}
+A robot center lying outside an obstacle is insufficient to establish that the robot can move without collision. Let $\mathcal F\subset\mathbb R^2$ denote the footprint in the robot body frame and $\mathcal O$ the obstacle set. At pose $q=(x,y,\theta)$, the region occupied by the robot is
+\begin{equation}
+\mathcal R(q)=
+\left\{\begin{bmatrix}x\\y\end{bmatrix}+R(\theta)p:\ p\in\mathcal F\right\}.
+\end{equation}
+The free configuration space is defined as
+\begin{equation}
+\mathcal C_{\mathrm{free}}=
+\{q\in SE(2):\mathcal R(q)\cap\mathcal O=\varnothing\}.
+\label{khang:eq:cfree}
+\end{equation}
+This definition accounts for both position and orientation. A rectangular robot may travel straight through a narrow opening yet collide with a wall when rotating at the same position. Footprint-based geometric checks must therefore be considered together with the robot's kinematic model~\cite[Sec.~4.1, pp.~128--131]{khang_autonomy}.
+
+For a fixed orientation $\theta$, the set of robot-center positions that cause collision can be expressed using a Minkowski sum:
+\begin{equation}
+\mathcal C_{\mathrm{obs}}(\theta)=
+\mathcal O\oplus\bigl(-R(\theta)\mathcal F\bigr).
+\label{khang:eq:minkowski}
+\end{equation}
+This transformation converts the finite-size robot problem into a point moving among expanded obstacles. Enclosing the robot in a circle of radius $r_{\mathrm{out}}$ makes the expanded set independent of $\theta$, at the cost of rejecting some spaces that the actual robot could traverse. An inscribed circle of radius $r_{\mathrm{in}}$ represents only the portion guaranteed to lie inside the footprint; it does not cover the robot's corners.
+
+In the configuration examined here, the footprint is an eight-vertex polygon enclosing the projected body and wheels. Its vertices in the first quadrant are $(0.170,0.120)$ and $(0.065,0.155)$~m, with the remaining vertices obtained by symmetry. The wheels determine the maximum lateral width, while a body corner determines the maximum distance from the center to the boundary. These coordinates give
+\begin{equation}
+r_{\mathrm{in}}=0.155~\mathrm m,\qquad
+r_{\mathrm{out}}=\sqrt{0.170^2+0.120^2}
+\simeq0.2081~\mathrm m.
+\end{equation}
+Both costmaps apply \code{footprint_padding=0.01}. Nav2's \code{padFootprint} function adds padding according to the sign of each coordinate; this operation is not an exact rounded offset of every polygon edge~\cite{khang_footprint_source}. The padded polygon has $r_{\mathrm{in}}=0.165$~m and $r_{\mathrm{out}}\simeq0.2220$~m. These dimensions are calculated from the YAML geometry rather than measured on a physical robot.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{128}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{160}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{\figpath/footprint_and_inflation.pdf}
+\caption[Footprint geometry and inflation cost]{Footprint geometry and inflation cost derived from the configuration. Left: the original polygon, the padded polygon, and the inscribed and circumscribed circles of the padded polygon. Right: the cost model around an obstacle cell with $r_{\mathrm{in}}=0.165$~m, $k=3$~m$^{-1}$, and $R_{\mathrm{infl}}=0.70$~m. The figure is a computed theoretical illustration, not a costmap captured from a ROS session.}
+\label{khang:fig:footprint}
+\end{figure}
+
+As a practical geometric example, a $0.50$~m opening leaves a total clearance of $0.50-0.33=0.17$~m when the robot is aligned with the opening and the padded footprint is used. A clearance of $0.085$~m on each side applies only to an ideally centered configuration. Localization error, orientation error, map discretization, and the actual doorway geometry all affect the available clearance. This calculation explains the design dimensions but does not replace trajectory validation.
+
+\subsection{Occupancy Grids and Costmaps}
+An occupancy grid represents whether the environment is occupied, or the confidence associated with that conclusion. A costmap expresses whether a position is prohibited or how unfavorable it is for navigation. A cost of $200$ therefore does not represent a collision probability of $200\%$, and a costmap value of $100$ does not automatically have the same meaning as an occupancy value of $100$.
+
+In Nav2's usual internal representation, $0$ denotes free space, $1$--$252$ denote finite traversal costs, $253$ denotes an \emph{inscribed inflated obstacle}, $254$ denotes a \emph{lethal obstacle}, and $255$ denotes \emph{no information}. A path must be assessed according to how the planner and controller interpret these codes. A costmap message converted to another scale for visualization may not preserve the original internal values~\cite{khang_costmap,khang_inflation_source}.
+
+The layered architecture separates information sources from their navigation effects~\cite{khang_layered}. Static Layer provides the known environmental structure; Obstacle Layer adds or clears sensor-derived information; and Inflation Layer converts obstacle distance into a cost field. The master costmap results from the plugin order and each layer's combination rule, rather than an arbitrary arithmetic sum of images.
+
+\subsection{Static Layer, Obstacle Layer, and Raytracing}
+Static Layer subscribes to the map and converts its contents into a background cost representation. The global costmap specifies \code{map_subscribe_transient_local=true}, supporting reception of a map that was published before the costmap subscription was established. The static map contains rooms, walls, and passages outside the current sensor view, allowing the planner to select routes across a larger environment.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{184}
+
+Obstacle Layer is updated from \code{/scan}. \emph{Marking} classifies valid return points as obstacles; \emph{clearing} uses the ray segment from the sensor to an observed point to remove previously marked obstacles from that layer. If a previously observed object moves away, a new observation through its former position provides evidence that the region is free. The absence of a repeated return in the next scan alone does not establish that the obstacle has disappeared~\cite{khang_obstacle}.
+
+Both costmaps use a marking range of $0.08$--$2.5$~m and a raytracing range of $0.08$--$3.0$~m. Extending the clearing range beyond the marking range helps clear stale cells when subsequent observations provide evidence of free space beyond them. The setting \code{inf_is_valid=true} permits appropriate handling of positive infinite LaserScan returns for raytracing; it does not make \code{NaN} values or incorrectly timed scans reliable.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{129}{144}
+
+In the global costmap, \code{combination_method=1} selects Max combination with special handling of unknown values. For cells with known information, retaining the larger cost prevents sensor observations from inadvertently removing a wall supplied by Static Layer. Clearing an obstacle from Obstacle Layer therefore does not necessarily clear it from the master costmap~\cite{khang_obstacle}. This separation supports a combination of fixed walls and newly observed objects. If the background map becomes outdated, however, scan clearing alone does not revise its static structure.
+
+\subsection{Inflation: Prohibited Regions and Clearance Preferences}
+Inflation assigns costs that decrease with distance from an obstacle cell, encouraging paths to maintain clearance from walls. Expressed in terms of the physical distance $d$ between grid locations, the cost model is
+\begin{equation}
+C_{\mathrm{infl}}(d)=
+\begin{cases}
+254, & d=0,\\
+253, & 0<d\le r_{\mathrm{in}},\\
+\left\lfloor252\,e^{-k(d-r_{\mathrm{in}})}\right\rfloor,
+ & r_{\mathrm{in}}<d\le R_{\mathrm{infl}},\\
+0, & d>R_{\mathrm{infl}}.
+\end{cases}
+\label{khang:eq:inflation}
+\end{equation}
+The last case means that inflation adds no cost from the particular obstacle under consideration beyond its radius of influence; the master costmap may still contain costs from other layers or obstacles. In the implementation, distances and the radius cutoff are quantized by the grid. The expression also does not convert distance to an obstacle-cell center into an exact distance to the boundary of a continuous physical object~\cite{khang_inflation_source,khang_inflation}.
+
+The configuration uses $k=3.0$ and $R_{\mathrm{infl}}=0.70$~m. With a padded inscribed radius of $0.165$~m, the cost is approximately $168$ at $d=0.30$~m and $92$ at $d=0.50$~m. Both values are finite costs rather than absolute prohibitions. Increasing $k$ makes the cost decay more rapidly away from obstacles, whereas increasing the inflation radius enlarges the region of influence. The two parameters therefore control distinct properties of the cost field.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{125}{128}
+
+An inflation radius of $0.70$~m does not require the robot body to remain $0.70$~m from every wall. It defines the range over which the cost field can influence planning and control objectives. Collision freedom still requires geometric and trajectory checks. For a noncircular footprint, the region with cost $253$ is based on the inscribed circle and identifies some unavoidable collisions, but it does not cover every corner of the robot. This motivates the use of \code{ObstacleFootprint} in DWB and \code{consider_footprint=true} in MPPI at the control layer.
+
+\subsection{Global Costmaps and Rolling Local Windows}
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.26\textwidth}XX@{}}
+\toprule
+Property & Global costmap & Local costmap\\
+\midrule
+Coordinate frame & \code{map} & \code{odom}\\
+Spatial extent & Global map extent, \code{rolling_window=false} & $6\times6$~m window, \code{rolling_window=true}\\
+Configured resolution & $0.05$~m/cell & $0.05$~m/cell\\
+Internal update rate & $1$~Hz & $10$~Hz\\
+Publication rate & $1$~Hz & $2$~Hz\\
+Active layers & Static, Obstacle, Inflation & Obstacle, Inflation\\
+Primary role & Route selection across the environment & Evaluation of motion near the robot\\
+\bottomrule
+\end{tabularx}
+\caption[Global and local costmap configuration]{Parameters declared in \code{nav2_params.yaml}. The global costmap's runtime dimensions and resolution also depend on the loaded map.}
+\label{khang:tab:costmaps}
+\end{table}
+Table~\ref{khang:tab:costmaps} is based on the \code{local_costmap} and \code{global_costmap} parameter groups.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{184}
+
+The local window follows the robot by shifting the grid origin within the \code{odom} frame. Its axes remain aligned with \code{odom}; rotating the robot does not rotate the entire grid with the body. As the window shifts, data in its overlapping region can be retained, while regions outside the window fall outside the local representation. The configured window contains $120\times120=14\,400$ cells, so the spatial workload does not grow with the area of the entire building.
+
+When a new obstacle appears while the robot is following a global path, scan points are transformed into the costmap frame, Obstacle Layer marks them, Inflation Layer updates the surrounding costs, and the controller reevaluates the command in a subsequent cycle. A local detour may be possible if sufficient space remains. If the passage is blocked, the controller may reduce speed or report that no valid motion is available. Finding a route through another room requires the planner and its replanning mechanism; the $6$~m local window does not provide that capability by itself.
+
+The $10$~Hz update rate and $2$~Hz publication rate serve different purposes: the RViz display may refresh more slowly than the internal data accessed by the controller. Similarly, a controller configured at $20$~Hz does not obtain $20$ new observations per second when the sensor or costmap is slower. Data freshness, timestamps, and TF consistency therefore belong to the system model alongside its geometric parameters.

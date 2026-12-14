@@ -1,0 +1,38 @@
+\section*{Notation and Terminology}
+\addcontentsline{toc}{section}{Notation and Terminology}
+\begin{longtable}{@{}p{0.20\textwidth}p{0.72\textwidth}@{}}
+\toprule
+Symbol & Meaning and units\\
+\midrule\endhead
+$q=(x,y,\theta)$ & Planar robot pose: position (m) and heading (rad).\\
+$v,\omega$ & Longitudinal body velocity (m/s) and yaw angular velocity (rad/s).\\
+$r,L$ & Wheel radius and separation between the two driven wheels (m).\\
+$\Delta t,T$ & Control time step and prediction horizon (s).\\
+$\mathcal{R}(q),\mathcal{O}$ & Region occupied by the robot at pose $q$, and the obstacle set.\\
+$\mathcal{C}_{\mathrm{free}}$ & Collision-free configuration space.\\
+$r_{\mathrm{in}},r_{\mathrm{out}}$ & Inscribed and circumscribed footprint radii, centered at the robot body origin (m).\\
+$\rho,k$ & Grid resolution (m/cell) and inflation decay coefficient (m$^{-1}$).\\
+$m_{ij},C_{ij}$ & Occupancy state/probability and navigation cost of a grid cell; these quantities have distinct meanings.\\
+$g(n),h(n),f(n)$ & Accumulated cost, estimated remaining cost, and priority key in graph search.\\
+$\mathcal{P},\tau$ & Geometric path and time-parameterized trajectory.\\
+$L_d,\kappa$ & Lookahead distance (m) and curvature (m$^{-1}$) in Pure Pursuit.\\
+$J,\lambda$ & Objective function and temperature parameter in the MPPI formulation.\\
+$\epsilon_{xy},\epsilon_\theta$ & Goal position tolerance (m) and goal heading tolerance (rad).\\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{@{}p{0.20\textwidth}p{0.72\textwidth}@{}}
+\toprule
+Abbreviation & Term\\
+\midrule\endhead
+AMCL & Adaptive Monte Carlo Localization.\\
+BT & Behavior Tree.\\
+DDS / QoS & Data Distribution Service / Quality of Service.\\
+DWA / DWB & Dynamic Window Approach / Dynamic Window Based controller.\\
+MPPI & Model Predictive Path Integral control.\\
+RPP & Regulated Pure Pursuit.\\
+SLAM & Simultaneous Localization and Mapping.\\
+TF / URDF & Transform tree / Unified Robot Description Format.\\
+RMSE & Root Mean Square Error.\\
+\bottomrule
+\end{longtable}

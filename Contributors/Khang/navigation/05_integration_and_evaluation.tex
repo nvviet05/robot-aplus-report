@@ -1,0 +1,159 @@
+\section{System Integration and Evaluation Foundations}
+\label{khang:integration}
+
+\subsection{Layered Navigation Architecture}
+A complete navigation system separates task decisions, path planning, motion control and command execution. Nav2 implements these functions through lifecycle-managed servers with dedicated action interfaces, coordinated by a behavior tree~\cite{khang_nav2}. This separation supports controller substitution through a common path interface and allows a planner to be evaluated independently of robot motion.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+ box/.style={draw=BKBlue,rounded corners=2pt,align=center,text width=3.9cm,minimum height=1.12cm,font=\small,fill=blue!3},
+ cmd/.style={draw=KhangTeal,rounded corners=2pt,align=center,text width=4.0cm,minimum height=0.85cm,font=\small,fill=green!3},
+ arrow/.style={-{Latex[length=2mm]},thick},
+ every node/.style={outer sep=2pt}
+]
+\node[box] (localization) at (-5,0) {Map and localization\\AMCL or SLAM};
+\node[box] (goal) at (0,0) {Goal and behavior tree\\\code{NavigateToPose}};
+\node[box] (sensors) at (5,0) {LiDAR, odometry and TF\\time-stamped state};
+\node[box] (global) at (-5,-2) {Global costmap\\NavFn: Dijkstra / A*};
+\node[box] (controller) at (0,-2) {\code{FollowPath}\\DWB / RPP / MPPI};
+\node[box] (local) at (5,-2) {Local costmap\\Obstacle + Inflation};
+\node[cmd] (smooth) at (0,-3.7) {Velocity Smoother};
+\node[cmd] (monitor) at (0,-5.1) {Collision Monitor};
+\node[cmd] (drive) at (0,-6.6) {ROS--Gazebo bridge\\watchdog and DiffDrive};
+\draw[arrow] (localization)--(global);
+\draw[arrow] (goal)--(global);
+\draw[arrow] (goal)--(controller);
+\draw[arrow] (global)--node[above,font=\scriptsize]{reference path}(controller);
+\draw[arrow] (sensors)--(local);
+\draw[arrow] (local)--(controller);
+\draw[arrow] (controller)--node[right,font=\scriptsize]{\code{cmd_vel_nav}}(smooth);
+\draw[arrow] (smooth)--node[right,font=\scriptsize]{\code{cmd_vel_smoothed}}(monitor);
+\draw[arrow] (monitor)--node[right,font=\scriptsize]{\code{cmd_vel}}(drive);
+\draw[arrow] (sensors.east)--++(0.45,0)|-(monitor.east);
+\draw[arrow,dashed] (drive.west)--++(-5.25,0)|-(localization.west);
+\end{tikzpicture}
+\caption[Navigation architecture of Khang's branch]{Functional relationships in the independent navigation profile. The dashed feedback branch represents odometry and observations used for estimation; it does not imply that simulator ground truth is supplied to the algorithm. Velocity topics follow the referenced Jazzy bringup and project YAML. The diagram describes the architecture rather than measured throughput or latency.}
+\label{khang:fig:architecture}
+\end{figure}
+
+In the standard navigation workflow, \code{NavigateToPose} accepts a goal and coordinates \code{ComputePathToPose} and \code{FollowPath}. The controller publishes to \code{cmd_vel_nav}, Velocity Smoother produces \code{cmd_vel_smoothed}, and Collision Monitor outputs \code{cmd_vel}, which the bridge forwards to Gazebo. These remappings are defined by the Nav2 Jazzy bringup loaded by the project launch file. Command ownership must therefore be traced through the complete launch configuration rather than inferred from an individual node's default topic name.\upstreamfile{nav2_bringup/launch/navigation_launch.py}{123}{227}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{282}{340}
+
+This architecture describes Khang's navigation branch at the inspected commit. A reinforcement-learning integration branch may place a separate supervisor in control of the final command and use a different watchdog configuration. Results concerning stopping behavior or command ownership in that branch must retain their original experimental context when incorporated into the shared thesis.
+
+\subsection{Profile Loading and Effective Configuration}
+The common YAML file declares server, localization and costmap parameters, while the \code{FollowPath} plugin configuration is populated at launch time. The \code{_configure_controller} function reads \code{nav2_params.yaml}, loads the selected \code{dwb.yaml}, \code{mppi.yaml} or \code{rpp.yaml} profile, and inserts its contents under \code{controller_server.ros__parameters.FollowPath}. It writes a merged temporary file, passes this file to \code{RewrittenYaml}, and removes it when launch terminates. Inspecting the common YAML alone is therefore insufficient to identify the complete controller configuration.\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{34}{50}
+
+Launch-dependent values, including the initial pose and the treatment of unknown space during SLAM, are subsequently rewritten. The effective configuration follows an order of precedence: package defaults, common YAML, controller profile, launch overrides and any runtime changes. A reproducible experiment should preserve both the source configuration and the parameters read back from the running nodes. Identical source files do not establish that two executions used identical effective values.
+
+The presence of a YAML block also does not establish that its node or feature participates in a task. The parameter file contains groups for \code{route_server}, \code{docking_server} and \code{loopback_simulator}. This report includes a component in the active architecture only when its invocation is supported by the inspected launch files or protocol. Similarly, a Smoother Server may be initialized without modifying a particular path; the corresponding \code{SmoothPath} request must actually be made.
+
+\subsection{Behavior Trees, Replanning and Recovery}
+A behavior tree represents task progress through nodes that return running, success or failure. Control nodes determine execution order, conditions and transitions to alternative branches, while action nodes request work from the navigation servers. This structure separates task-level decisions from the velocity optimization performed inside a controller~\cite{khang_bt}.
+
+The project YAML does not select a custom XML file for \code{NavigateToPose}; its comments indicate use of the default tree. In the referenced Jazzy XML, \code{PipelineSequence} coordinates planning and path following, and \code{RateController hz="1.0"} limits repeated planner requests. Contextual \code{RecoveryNode} branches permit retries and costmap clearing; the general recovery branch includes spinning, waiting and backing up. Consequently, this tree's replanning schedule is associated with the XML's $1$~Hz rate, not with \code{expected_planner_frequency=20.0}.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{49}{74}\textsuperscript{,}\upstreamfile{nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml}{7}{48}
+
+A behavior tree cannot guarantee that every environment admits a feasible solution. Clearing a costmap can remove stale observations but cannot remove a physical obstacle. Backing up or rotating may help escape a local difficulty, subject to available space, observations and valid control. An action success result must be interpreted according to the configured checker; a scientific evaluation additionally requires an independent criterion based on measured pose or simulator ground truth.
+
+To isolate controller behavior, the project's evaluation tooling invokes \code{FollowPath} directly on a stored A* path, with replanning and recovery disabled. Holding the reference path constant reduces confounding, but this experiment answers a different question from evaluating the complete \code{NavigateToPose} pipeline. Failure to progress past a new obstacle on a fixed path does not, by itself, establish failure of a navigation system that can replan.
+
+\subsection{Update Rates, Clocks and Feedback Latency}
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.32\textwidth}p{0.18\textwidth}X@{}}
+\toprule
+Component & Declared value & Interpretation\\
+\midrule
+Simulated LiDAR & $10$~Hz & Nominal scan generation rate.\\
+DiffDrive odometry & $50$~Hz & Nominal odometry publication rate.\\
+Local costmap & $10$~Hz & Internal grid update rate.\\
+Controller Server & $20$~Hz & Nominal $50$~ms command computation period.\\
+Velocity Smoother & $20$~Hz & Smoothed command generation rate.\\
+Global costmap & $1$~Hz & Global grid update rate.\\
+Referenced default BT & $1$~Hz & XML rate limit on replanning requests.\\
+BT loop & $10$~ms & Behavior-tree tick interval, distinct from the controller period.\\
+\bottomrule
+\end{tabularx}
+\caption[Nominal processing rates]{Declared configuration values. Computation load, transform availability and data waiting can cause actual execution rates to differ.}
+\label{khang:tab:timing}
+\end{table}
+Table~\ref{khang:tab:timing} is grounded in the Nav2 YAML, sensor and DiffDrive plugins, and the referenced behavior-tree XML.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{49}{128}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{184}\textsuperscript{,}\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{10}{72}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{285}{299}
+
+Under ideal timing, a $20$~Hz controller computes two commands between successive $10$~Hz scans. The second computation may use the same obstacle observations with a more recent pose estimate or odometry sample. Navigation is therefore a multi-rate feedback system. Observation-to-command latency includes scan generation, bridge and DDS transport, transform waiting, costmap updates and control computation. Increasing the MPPI sample count or prediction horizon can enlarge the set of investigated alternatives while increasing the risk of missing a control deadline on limited hardware.
+
+In simulation, \code{/clock} describes the progression of the Gazebo world, whereas a monotonic host clock measures elapsed computation time. The real-time factor is
+\begin{equation}
+\mathrm{RTF}=\frac{\Delta t_{\mathrm{sim}}}{\Delta t_{\mathrm{wall}}}.
+\end{equation}
+A slow simulation can complete a task in relatively few simulated seconds while consuming substantially more wall time. Both quantities are relevant when evaluating resource use or responsiveness. A watchdog must likewise be interpreted using the clock employed by its implementation; a timeout value alone does not identify its timing semantics.
+
+\subsection{Metrics and Comparison Conditions}
+\subsubsection{Global Planner Metrics}
+For a path containing points $p_0,\ldots,p_N$, geometric length is
+\begin{equation}
+L_{\mathcal P}=\sum_{i=0}^{N-1}\|p_{i+1}-p_i\|.
+\end{equation}
+Path length differs from waypoint count: finer interpolation can produce more points without increasing the geometric distance. Centerline clearance also differs from clearance of the robot body. For retrospective integrated-cost evaluation, each path segment is subdivided into dense samples no more than $\rho/5$ apart. Denoting these samples by $\tilde p_i$, the trapezoidal rule gives
+\begin{equation}
+J_C=\sum_i\frac{C(\tilde p_i)+C(\tilde p_{i+1})}{2}\,\|\tilde p_{i+1}-\tilde p_i\|.
+\end{equation}
+The evaluation tool computes this quantity as \code{mean_raw} multiplied by \code{length_m}. Its units are cost times meters; it is distinct from NavFn's internal potential.\srcfile{src/robot_aplus_navigation/tools/global_planner/compare_planners.py}{119}{155}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/tools/global_planner/plan_metrics.py}{81}{125}
+
+The \code{planning_time} returned by the action and the client's end-to-end action latency are recorded separately. The latter additionally includes request submission, waiting and result reception. Their difference cannot be attributed entirely to network communication. A paired comparison requires matched start--goal conditions, parameters and costmap snapshots. Initial warm-up requests are excluded from the main measurements.
+
+The instrumented campaign defines \code{expanded_nodes} as the number of distinct cells for which a potential-update routine is called at least once. In contrast, \code{cell_visits} counts all such calls, including repeats. If cell $i$ receives $n_i$ calls,
+\begin{equation}
+N_{\mathrm{unique}}=\sum_i\mathbf1[n_i>0],\qquad
+N_{\mathrm{visits}}=\sum_i n_i.
+\end{equation}
+A call need not decrease a cell's potential. The counting definition must therefore accompany the results, since the term \emph{expanded node} is not used identically by every implementation.\srcfile{Evaluation_GPL/README.md}{36}{57}
+
+\subsubsection{Controller and Motion Metrics}
+For ground-truth pose samples $p(t_k)$ and reference path $\mathcal P$, cross-track error can be defined as the distance to the closest point on a path segment:
+\begin{equation}
+e_\perp(t_k)=\min_{s\in\mathcal P}\|p(t_k)-s\|,\qquad
+\mathrm{RMSE}_\perp=
+\sqrt{\frac1M\sum_{k=1}^{M}e_\perp(t_k)^2}.
+\end{equation}
+Time sampling assigns more observations to a location where the robot remains stationary. Weighting by traveled distance answers a different question about geometric tracking accuracy. Either approach is useful when its sampling convention is stated. Heading errors require angle normalization, while finite-difference acceleration and jerk estimates require consistent sampling and noise treatment.
+
+The repository's controller protocol defines a pilot comprising three validation worlds, three routes per world and three controllers: $3\times3\times3=27$ trials. The planned main campaign comprises $280$ routes, five repeats and three controllers, or $4\,200$ trials. All controllers receive the same stored A* reference path. Gazebo ground truth supplies motion measurements, while AMCL supplies the pose used by Nav2. The updated protocol constructs a $0.025$~m map from SDF and retains the original map for traceability. These counts describe the experimental design in the inspected source; they do not establish that the trials have been completed.\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{11}{24}
+
+A passing trial must satisfy the protocol's action status and result-code requirements, have no non-floor contact, retain floor contact, reach a settled ground-truth pose within $0.15$~m and $0.15$~rad of the goal, and meet the stability condition at the end of the post-action observation window. These independent thresholds differ from the goal checker's $0.05$~m and $0.08$~rad tolerances because the checker operates on estimated pose. Treating action success as the sole arrival criterion would overlook localization error and residual motion.\srcfile{src/robot_aplus_navigation/tools/local_controller/README.md}{16}{18}
+
+Collision, timeout, stuck, pose-error and unsettled outcomes remain in the denominator specified by the protocol. Analyses of length or duration restricted to successful trials must explicitly state that restriction, because excluding difficult cases can improve the apparent average. Five repeats in one world do not constitute five independent environments; world-clustered bootstrapping is intended to reflect this dependence. Finally, the configured DWB profile allows forward motion only, whereas MPPI permits reverse motion. A comparison consequently evaluates an algorithm together with its configuration, rather than an algorithm name in isolation.
+
+\subsection{Archived Global Planner Evidence}
+The \code{Evaluation_GPL} directory contains two independent campaigns: a baseline campaign for timing and geometry, and an expanded-nodes campaign for processing counts. The complete collection contains $39$ worlds and $390$ routes. After separating validation cases and duplicate-map cases, the main test split contains $28$ worlds and $280$ routes. Each route has $30$ measured requests per planner in each campaign. The robot remains stationary and the start is supplied explicitly through \code{use_start}; a controller does not drive the robot along each returned path. The evidence therefore concerns path computation.\srcfile{Evaluation_GPL/README.md}{7}{29}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.43\textwidth}rrX@{}}
+\toprule
+Test-split metric & Dijkstra & A* & Campaign\\
+\midrule
+Valid paths / measured requests & $8400/8400$ & $8400/8400$ & baseline\\
+Planning time (ms) & $0.4863$ & $0.2594$ & baseline\\
+Path length (m) & $6.1630$ & $6.1886$ & baseline\\
+Centerline clearance bound (m) & $0.5901$ & $0.5900$ & baseline\\
+Distinct processed cells & $4206$ & $1146$ & expanded\\
+Total cell visits & $5977.5$ & $1172.5$ & expanded\\
+\bottomrule
+\end{tabularx}
+\caption[Archived global planner results]{Values from the \code{split=test, family=all} rows of the two summary tables. Except for the valid-path counts, each route contributes a median over eligible paired observations, followed by a median across routes. Median cell counts may therefore be half-integers. These are archived measurements, not experiments newly executed for this report.}
+\label{khang:tab:archived}
+\end{table}
+The numerical sources are \code{metrics/baseline/summary.csv} and \code{metrics/expanded_nodes/summary.csv} at the inspected commit; the audit implementation defines the aggregation procedure.\srcfile{Evaluation_GPL/metrics/baseline/summary.csv}{1}{5}\textsuperscript{,}\srcfile{Evaluation_GPL/metrics/expanded_nodes/summary.csv}{1}{5}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/tools/global_planner/audit.py}{100}{192}
+
+The baseline comparison retains $8\,388$ grid-matched pairs out of $8\,400$ test pairs, while the instrumented campaign retains $8\,384$ pairs. Valid-path counts still use all measured requests. The median percentage timing reduction, calculated within each route before aggregation, is $31.68\%$; it is not the ratio of the two aggregate timing medians in the table. The corresponding median reduction in distinct processed cells is $67.72\%$. A* has a lower aggregated planning time on $246$ of the $280$ test routes, rather than on every route.
+
+These observations are consistent with the directed-search effect of a heuristic. They do not establish that A* is universally faster, that every returned path is shorter, or that a robot executing the path will avoid collision. The counting campaign adds instrumentation and trace recording, so its timings should not be substituted for baseline timings to quantify a causal relationship between cell count and execution time. Host conditions, concurrent simulation and the costmap snapshot also constrain interpretation.
+
+During report preparation, the repository's \code{verify_report.py} was run offline. It verified $46\,800$ measurements, $390$ routes, seven metrics and $44$ excluded pairs across the complete archive, together with the referenced links and figure files. This establishes consistency of the stored artifacts under the verifier's checks. It neither reruns Gazebo physics nor independently validates every measurement assumption, and it provides no outcome for the controller campaign.
+
+\subsection{Role as a Baseline for Reinforcement Learning}
+The Nav2 system has access to a map, localization and a global reference path. A learned policy observing local scans and goal features may operate with a different information set. Comparing task completion without disclosing these input differences would combine the effects of architecture and information availability. The shared evaluation should therefore identify where a map is provided, how the goal is transformed between frames, and which component owns the final command.
+
+A meaningful comparison aligns robot geometry, motion limits, environments, start--goal cases, collision criteria, deadlines and independent measurement procedures. Remaining differences should be reported as characteristics of the systems being compared. The theoretical framework developed here supports an interpretable classical-navigation baseline and identifies the measurements required before concluding that one approach is preferable for the project's tasks.

@@ -25,10 +25,12 @@ Nav2 integrates planning, control, localization and lifecycle management in ROS 
 The global planner operates on a map representation, while costmaps combine geometric footprint and obstacle inflation with current observations. Feasibility depends on footprint, resolution and inflation. A route generated for a point robot is not a valid shortest-path reference for a robot with finite width.
 
 \subsubsection{Local Navigation Controllers}
-Nav2 local controllers evaluate feasible motion commands using different trajectory or control formulations. Dynamic Window Based (DWB) scores candidate trajectories with critics and is a widely used option; the inspected current stationary Aplus integration instead configures MPPI with NavFn. This implementation detail does not constitute a task-level comparison: any reported Nav2 result must identify the controller, planner and configuration actually used for that run.
+Nav2 local controllers evaluate feasible motion commands using different trajectory or control formulations. Dynamic Window Based (DWB) scores candidate trajectories with critics. The stationary Aplus integration profile described in the existing evidence collection configures MPPI with NavFn, while the historical Open pilot uses a separate RPP/NavFn profile. Khang's independent navigation branch at \texttt{ddce1b0} defaults to DWB and provides MPPI and RPP alternatives~\cite{khang_source}. These configurations describe distinct evaluation contexts; any reported Nav2 result must identify the controller, planner and configuration actually used for that run.
 
 \subsubsection{Localization Options}
 Odometry provides local continuity; map-based localization can reduce global drift. The historical policy evaluation configuration used AMCL-assisted world-goal transformation, which gives the integrated pipeline map information even though the neural network does not plan over a map. A separate stationary Nav2 fixture records an initial-frame odometry goal for the policy/safety interface and separate Nav2 localization. Neither configuration establishes a completed policy navigation benchmark.
+
+\input{Contributors/Khang/navigation_theory_summary}
 
 \subsection{Reinforcement Learning Formulation}
 At step $t$, an agent receives observation $o_t$, selects action $a_t$, and obtains reward $r_t$ and the next observation. Training changes the policy using experience; evaluation holds its parameters fixed.
