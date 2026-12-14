@@ -205,7 +205,7 @@ Nav2 RPP & 0.220 & 0.069 & 0.068\\
 \end{tabular}
 \end{table}
 
-In a separate disarmed narrow-scene SAC startup test, the verifier delayed the return of the first AMCL refresh receipt by 0.601~wall seconds. The worker refused a 703~ms-old pose. The verifier requested a second no-motion update, and the worker became ready with an 88~ms-old pose against the 300~ms limit. The trace recorded zero arm attempts and 172 zero final commands. This exercise establishes recovery during disarmed startup on the tested profile. Moving-fault qualification remains open.
+In a separate disarmed narrow-scene SAC startup test, the verifier delayed the return of the first AMCL refresh receipt by 0.601~wall seconds. The worker refused a 703~ms-old pose. The verifier requested a second no-motion update, and the worker became ready with an 88~ms-old pose against the 300~ms limit. The trace recorded zero arm attempts and 172 zero final commands. This exercise establishes recovery during disarmed startup on the tested profile; it does not qualify fault containment during motion.
 \subsection{Common Navigation Comparison}
 \input{Contributors/Shared/nav2_drl_comparison}
 
