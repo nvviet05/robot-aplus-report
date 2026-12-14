@@ -1,0 +1,31 @@
+name: Build report PDF
+on:
+  push:
+    branches:
+      - build/report-pdf-3712553
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3712553210f5c164f2531be5bd422cfb585f0481
+          persist-credentials: false
+      - name: Install LaTeX
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends latexmk texlive-latex-extra texlive-fonts-recommended texlive-lang-other lmodern poppler-utils
+      - name: Compile main manuscript
+        run: |
+          latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error -pdflatex="pdflatex -no-shell-escape %O %S" main.tex
+          pdfinfo main.pdf
+          pdftotext main.pdf main.txt
+          cp main.pdf Robot_Aplus_Report_3712553.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Robot_Aplus_Report_3712553
+          path: |
+            Robot_Aplus_Report_3712553.pdf
+            main.log
+          if-no-files-found: error
