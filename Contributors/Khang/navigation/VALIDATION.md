@@ -1,3 +1,5 @@
+> Historical standalone/export record. The current single team manuscript is `main.tex`; see the repository-root [VALIDATION.md](../../../VALIDATION.md).
+
 # Report validation record
 
 Revision: navigation evidence, current V2 mapping and shared report integration.

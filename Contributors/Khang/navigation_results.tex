@@ -1,0 +1,183 @@
+\subsubsection{Global Planning Performance}
+\label{sec:nav-results}
+The classical pipeline first needs a reliable route through the static map.
+Table~\ref{tab:shared-navfn-results} summarizes the Dijkstra/A* comparison
+using the environments, paired requests and aggregation defined in
+Section~\ref{sec:nav-benchmark-methods}. Both planners return valid paths for
+all $8\,400$ measured requests on the $280$ retained test routes. These
+results and the following figures come from the project's existing benchmark
+archive~\cite{khang_source}.
+
+\begin{table}[H]
+\centering\small
+\caption{NavFn results on 280 test routes.}
+\label{tab:shared-navfn-results}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\toprule
+Metric & Dijkstra & A*\\
+\midrule
+Valid paths / measured requests & $8\,400/8\,400$ & $8\,400/8\,400$\\
+Planning time (ms) & $0.4863$ & $0.2594$\\
+Action round-trip latency (ms) & $25.0600$ & $22.7408$\\
+Path length (m) & $6.1630$ & $6.1886$\\
+Centerline clearance bound (m) & $0.5901$ & $0.5900$\\
+Integrated path cost (cost$\cdot$m) & $6.6225$ & $6.6258$\\
+Distinct processed cells & $4206$ & $1146$\\
+Total cell visits & $5977.5$ & $1172.5$\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Except for valid-path counts, the entries are medians across route-level
+medians. Timing and geometry use $8\,388$ matched baseline pairs; cell counts
+use $8\,384$ pairs from the separate instrumented campaign. The median
+within-route reduction is $31.68\%$ in planning time and $67.72\%$ in distinct
+processed cells. These paired percentages are not ratios of the aggregate
+medians in the table. A* has lower route-median time on $246/280$ routes and
+fewer distinct processed cells on all $280$.
+
+\paragraph{Routes through the three environment families.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{Contributors/Khang/navigation/figures/benchmark/05_path_overlays.pdf}
+\caption{Dijkstra and A* paths in Open, Indoor and Narrow worlds.}
+\label{fig:shared-navfn-paths}
+\end{figure}
+Figure~\ref{fig:shared-navfn-paths} shows route~10 in test world~00 of each
+family, using the first valid baseline pair with matching pre-request grids.
+The Open route illustrates relatively direct travel; the partitioned and
+narrow layouts require changes of direction through connected free space.
+The curves are returned global paths. Local tracking, footprint orientation
+and stopping must still be evaluated when the robot executes them.
+
+\paragraph{Search effort and planning time.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,height=.56\textheight,keepaspectratio]{Contributors/Khang/navigation/figures/benchmark/08_search_areas.pdf}
+\caption{Grid cells processed for representative planning requests.}
+\label{fig:shared-navfn-search}
+\end{figure}
+Figure~\ref{fig:shared-navfn-search} compares the same representative route
+identities in the instrumented campaign, with Dijkstra on the left and A* on
+the right. The displayed Dijkstra/A* requests process $6600/1401$ distinct
+cells in Open, $5272/2527$ in Indoor and $5274/4250$ in Narrow. These are
+single-request counts, not family medians. The heuristic concentrates work
+toward the requested destination, while walls and openings constrain which
+cells can contribute to a connecting route. A counted cell has entered the
+potential-update routine; its potential need not have decreased.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.92\linewidth]{Contributors/Khang/navigation/figures/benchmark/07_expanded_nodes.pdf}
+\caption{Processed-cell counts across the test routes.}
+\label{fig:shared-navfn-counts}
+\end{figure}
+Each point in Figure~\ref{fig:shared-navfn-counts} represents a route-level
+median. The Dijkstra/A* family medians are $5572.5/1132.5$ cells in Open,
+$3631/1123.5$ in Indoor and $2823/1293.5$ in Narrow. Repeated visits to the same
+cell count only once in this metric. The distribution shows that the search
+reduction extends beyond the three illustrative requests, although its size
+depends on route geometry.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.92\linewidth]{Contributors/Khang/navigation/figures/benchmark/01_planning_time.pdf}
+\caption{Planning-time distributions across the test routes.}
+\label{fig:shared-navfn-time}
+\end{figure}
+Figure~\ref{fig:shared-navfn-time} uses the baseline campaign, whose timings
+exclude the extra instrumentation. The Dijkstra/A* family medians are
+$0.537/0.238$~ms in Open, $0.473/0.283$~ms in Indoor and $0.389/0.285$~ms in
+Narrow. The boxes show interquartile ranges of route medians, rather than
+variation from repeated requests on one route. Fewer processed cells and
+lower planning times are compatible with heuristic guidance, but the
+separate campaigns do not identify a causal runtime-per-cell relationship.
+Action round-trip latency is also much larger than the plugin's reported
+planning duration; neither quantity is the robot's goal-reaching time.
+
+\paragraph{Path geometry and clearance.}
+\begin{figure}[H]
+\centering
+\includegraphics[width=.92\linewidth]{Contributors/Khang/navigation/figures/benchmark/02_path_length.pdf}
+\caption{Global path lengths across the test routes.}
+\label{fig:shared-navfn-length}
+\end{figure}
+The Dijkstra/A* family medians in Figure~\ref{fig:shared-navfn-length} are
+$6.056/6.047$~m in Open, $6.416/6.570$~m in Indoor and $6.259/6.284$~m in
+Narrow. Thus A* does not produce a uniformly smaller path-length statistic.
+NavFn searches a cost field and extracts an interpolated path; search effort,
+physical length and obstacle-proximity cost describe different properties.
+The close pooled values do not constitute a statistical equivalence test.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.92\linewidth]{Contributors/Khang/navigation/figures/benchmark/03_clearance.pdf}
+\caption{Minimum centerline-clearance bounds across the test routes.}
+\label{fig:shared-navfn-clearance}
+\end{figure}
+The family medians in Figure~\ref{fig:shared-navfn-clearance} are
+$0.732/0.694$~m in Open, $0.590/0.590$~m in Indoor and $0.341/0.347$~m in
+Narrow. Narrow passages impose the smallest margins. These distances are
+measured from the path centerline to the represented obstruction, without
+subtracting the robot footprint. They cannot establish body clearance,
+contact-free execution or collision avoidance during motion.
+
+\paragraph{Implication for the classical pipeline.}
+Equal valid-path counts and lower search effort support using A* to generate
+reference paths for the tested static environments. Dijkstra remains the
+reference comparison and the default \texttt{GridBased} selection, while the
+controller experiment explicitly requests \texttt{AStar}. Both have
+sub-millisecond median planning durations on the recorded host. The choice
+therefore has a bounded justification: computational efficiency in the
+measured planner task. Arrival time, tracking quality and robustness under
+changed maps require execution experiments. All six figures retain their
+original benchmark data and artwork~\cite{khang_source}.
+
+\subsubsection{Controller Development Results}
+\label{sec:historical-controller-results}
+The project tuning summary reports the earlier V1 results in
+Table~\ref{tab:shared-controller-reported}. Their raw trial bundles are not
+available for independent verification in the inspected repository. They
+are retained as development observations; the currently committed DWB and
+RPP V2 profiles require a new benchmark~\cite{khang_source}.
+
+\begin{table}[H]
+\centering\small
+\caption{Reported outcomes for the earlier V1 controller configurations.}
+\label{tab:shared-controller-reported}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Controller & Passed & Strict & XY (cm) & Yaw ($^\circ$) & RMSE (cm)\\
+\midrule
+DWB & $73/84$ & $31/84$ & $5.18$ & $1.08$ & $4.88$\\
+MPPI & $83/84$ & $79/84$ & $2.50$ & $1.26$ & $2.75$\\
+RPP & $79/84$ & $40/84$ & $4.81$ & $1.01$ & $4.02$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The summary reports no collisions among these $252$ trials. The ordinary and
+strict conditions are defined in Section~\ref{sec:nav-controller-selection}.
+The error columns are means over each controller's own successful trials:
+$73$, $83$ and $79$ observations. They consequently do not compare identical
+successful subsets. MPPI's reported completion and strict-pass counts
+motivate retaining it in the new comparison, but do not rank the revised
+profiles or establish a general deployment advantage.
+
+The later partial V2 account contains $134/168$ planned entries, with DWB
+passing $60/67$ and RPP $67/67$. Their strict-pass counts are $23/67$ and
+$27/67$, respectively. The incomplete coverage and absence of a completed
+three-controller comparison prevent extrapolating this subset to the full
+study. Targeted V3 trials reuse difficult development cases, so they do not
+establish performance on untouched environments. Paired uncertainty and the
+criteria in Table~\ref{tab:controller-selection-criteria} require the new
+trial records, including failures and runtime measurements.
+
+\paragraph{Benchmark still required.}
+Freeze the current profiles and evaluate them on the same stored paths and
+worlds, with the independent final-pose, contact and settling checks. Report
+completion alongside tracking, smoothness, oscillation and computational
+demand. Cases used to tune a profile remain development cases. Recovering old
+logs may clarify the historical account, but the new experiment can proceed
+independently and must provide the evidence for current-controller selection.
+

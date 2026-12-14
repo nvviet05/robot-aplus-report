@@ -1,0 +1,184 @@
+\subsubsection{Local Control as Repeated Feedback}
+\label{khang:joint-local-control}
+
+A global path specifies where the robot should travel; a local controller repeatedly determines how it should move. At control cycle $k$, the decision uses estimated pose $\hat q_k$, estimated velocity $\hat u_k$, reference path $\mathcal P_k$ and local costmap $\mathcal C_k$:
+\begin{equation}
+ u_k^\star=\pi_{\mathrm{local}}
+ (\hat q_k,\hat u_k,\mathcal P_k,\mathcal C_k),
+ \qquad u=(v,\omega)^\top.
+ \label{khang:joint-feedback-law}
+\end{equation}
+Here $v$ is forward velocity and $\omega$ is yaw rate. The robot moves during the next control interval, receives updated state information, and computes another command. It need not stop at each waypoint. The prediction horizon describes possible future motion; the control interval determines when a new decision is made. Feedback matters because localization updates, actuator response and newly observed obstacles can change the next decision. The predicted state $q_{k+j\mid k}$ means the state expected $j$ steps ahead using information available at cycle $k$; it is distinct from a later pose estimate~\cite{macenski2020nav2,khang_autonomy}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.96\linewidth}{!}{\input{Contributors/Khang/navigation/figures/tikz/feedback_path_following.tex}}
+\caption{Repeated motion updates along a reference path.}
+\label{khang:joint-feedback-figure}
+\end{figure}
+
+The robot poses in Figure~\ref{khang:joint-feedback-figure} represent successive updates. Each solid segment applies the current decision; the dashed continuation is an earlier prediction that can be replaced after feedback. The diagrams in this section are analytical or qualitative illustrations with stated assumptions. Experimental methods and comparative performance are addressed in Chapters~5 and~6.
+
+\paragraph{ROS 2 configuration.}
+The navigation profile runs the Controller Server nominally at $20$~Hz, or $0.05$~s per cycle. DWB is the default; RPP and MPPI are selectable alternatives supplying the \texttt{FollowPath} plugin. The local costmap and LiDAR operate at $10$~Hz, so successive control cycles can use the same observation~\cite{khang_source}.
+
+\subsubsection{Pure Pursuit and Regulated Pure Pursuit}
+\label{khang:joint-rpp}
+
+Pure Pursuit selects a lookahead point $P_L=(x_L,y_L)$ in the robot frame. Its distance and bearing are $L_d=\sqrt{x_L^2+y_L^2}$ and $\alpha=\operatorname{atan2}(y_L,x_L)$. Place the robot at the origin with its forward direction along $x_B$. A circle tangent to this direction has centre $(0,R)$, where $R$ is a signed turning radius. Requiring the circle to pass through $P_L$ gives the aligned derivation
+\begin{align}
+ x_L^2+(y_L-R)^2&=R^2,\\
+ x_L^2+y_L^2&=2Ry_L,\\
+ R&=\frac{L_d^2}{2y_L}
+   =\frac{L_d}{2\sin\alpha},\\
+ \kappa&=\frac{1}{R}=\frac{2y_L}{L_d^2},
+ \qquad \omega=v\kappa.
+ \label{khang:joint-pursuit-law}
+\end{align}
+For $y_L=0$, curvature is zero and the command is straight motion; computing an infinite radius is unnecessary. The sign of $y_L$ determines the turn direction. Curvature comes from geometry, while the chosen speed determines how quickly the robot traverses that curve~\cite{khang_rpp}.
+
+For constant $v$ and nonzero $\omega$, motion from the origin follows
+\begin{equation}
+ x(t)=\frac{v}{\omega}\sin(\omega t),\qquad
+ y(t)=\frac{v}{\omega}[1-\cos(\omega t)],\qquad
+ \theta(t)=\omega t.
+ \label{khang:joint-constant-arc}
+\end{equation}
+Its straight-motion limit is $(x,y,\theta)=(vt,0,0)$. A running controller recomputes the lookahead geometry, so its motion generally combines successive updated arcs.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\linewidth}{!}{\input{Contributors/Khang/navigation/figures/tikz/pure_pursuit_geometry.tex}}
+\caption{Lookahead geometry and robot motion along a constant-curvature arc.}
+\label{khang:joint-pursuit-figure}
+\end{figure}
+
+Figure~\ref{khang:joint-pursuit-figure} uses $L_d=0.60$~m, $\alpha=30^\circ$ and $v=0.20$~m/s, giving $R=0.60$~m and $\omega=1/3$~rad/s. The right panel places the Aplus polygon at $t=0,3,6$~s under that held command; these widely spaced poses make translation and rotation visible. They do not represent the controller's update period. The straight lookahead chord constructs the circle; it is not the route the robot drives. Each body arrow is tangent to the circular centre trajectory, while the polygon changes orientation with the robot. Its outer corners sweep a different region from the centre point.
+
+A shorter lookahead reacts strongly to nearby path changes; a longer one smooths the reference direction but can cut corners. Regulated Pure Pursuit adds curvature-based speed reduction, obstacle-proximity regulation, goal-approach slowing and forward collision checking. One curvature rule is
+\begin{equation}
+ v_\kappa=v_{\mathrm{des}}
+ \min\!\left(1,\frac{|R|}{R_{\min}}\right),
+\end{equation}
+where $R_{\min}$ is a regulation threshold, not necessarily a mechanical turning limit. A proposed arc can still be rejected by collision checking. Final-heading rotation can also be retained after reaching the XY tolerance, avoiding repeated switching back to position correction~\cite{khang_rpp,khang_rpp_impl}.
+
+\paragraph{ROS 2 configuration.}
+RPP declares \texttt{desired\_linear\_vel}=0.25~m/s and \texttt{lookahead\_dist}=0.60~m. Velocity-scaled lookahead is not enabled, so the referenced implementation uses this fixed base distance. The current heading settings are \texttt{rotate\_to\_heading\_angular\_vel}=0.30~rad/s, \texttt{max\_angular\_accel}=0.8~rad/s$^2$ and \texttt{stateful=true}. Collision detection and cost regulation are enabled; the inflation-decay factor $3.0$ matches the local costmap. Minimum regulated and approach speeds are respectively $0.08$ and $0.05$~m/s; stopping and in-place rotation remain separate operating conditions~\cite{khang_source,khang_rpp_impl}.
+
+\subsubsection{Dynamic Windows and DWB Trajectory Evaluation}
+\label{khang:joint-dwb}
+
+The Dynamic Window Approach searches velocity space. Starting from $(v_c,\omega_c)$, acceleration and braking bounds limit the commands reachable over interval $\Delta t$:
+\begin{align}
+ v&\in[v_c-a_v^-\Delta t,\;v_c+a_v^+\Delta t],\\
+ \omega&\in[\omega_c-a_\omega^-\Delta t,\;
+                \omega_c+a_\omega^+\Delta t].
+ \label{khang:joint-dynamic-window}
+\end{align}
+The positive magnitudes $a^+$ and $a^-$ describe allowed changes in the two directions. The search also intersects hardware velocity bounds and an obstacle-admissible region. Classical stopping admissibility requires enough free distance to brake along the candidate motion; the ideal straight-line stopping distance is $v^2/(2b)$ for braking magnitude $b>0$. Acceleration reachability alone therefore does not establish obstacle clearance~\cite{khang_dwa}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.76\linewidth}{!}{\input{Contributors/Khang/navigation/figures/tikz/dynamic_window_example.tex}}
+\caption{Acceleration-reachable commands over one update interval.}
+\label{khang:joint-window-figure}
+\end{figure}
+
+Figure~\ref{khang:joint-window-figure} uses teaching values $(v_c,\omega_c)=(0.10,0.20)$, symmetric bounds $a_v=0.12$~m/s$^2$, $a_\omega=0.60$~rad/s$^2$ and $\Delta t=0.10$~s. The resulting ranges are $[0.088,0.112]$~m/s and $[0.14,0.26]$~rad/s. The shaded rectangle represents acceleration reachability, following Fox, Burgard and Thrun~\cite{khang_dwa}; it contains no obstacle test.
+
+DWB separates trajectory generation from scoring. Each candidate command produces a predicted rollout $\tau(u)$, whose poses can be checked against obstacles. Among valid candidates, the controller minimizes a weighted critic score:
+\begin{equation}
+ u_k^\star=\arg\min_{u\in\mathcal U_k^{\mathrm{valid}}}
+ \sum_{j=1}^{N_c}s_jC_j(\tau(u)).
+ \label{khang:joint-dwb-score}
+\end{equation}
+Here $C_j$ evaluates a property such as obstacle cost, path agreement or goal progress, and $s_j$ weights that score. Invalid trajectories can be rejected rather than compensated by a favourable score elsewhere. Because critics use different constructions and scales, a larger coefficient does not directly imply greater physical importance. A path-distance critic rewards proximity to the route, while an alignment critic evaluates a directional relationship or projected point. Goal terms encourage progress toward the target. These objectives can compete at a bend: following the centreline closely may demand a tighter turn than maintaining comfortable footprint clearance~\cite{khang_dwb,khang_dwb_critics}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\linewidth}{!}{\input{Contributors/Khang/navigation/figures/tikz/dwb_rollout_principle.tex}}
+\caption{Alternative motion arcs and successive poses along one candidate.}
+\label{khang:joint-rollout-figure}
+\end{figure}
+
+Figure~\ref{khang:joint-rollout-figure} integrates $v=0.25$~m/s with five yaw rates over $3$~s. The illustrative robot and obstacle are discs of radii $0.12$ and $0.15$~m; their combined $0.27$~m radius defines the excluded centre region. The right panel follows the $+0.6$~rad/s candidate at $t=0,1.5,3$~s. It illustrates occupied space during motion, without assigning a winning critic score.
+
+The generator determines which velocity interval is sampled. Nav2's referenced \texttt{StandardTrajectoryGenerator} uses the prediction interval \texttt{sim\_time} to form its reachable range, then propagates velocity under acceleration limits. \texttt{LimitedAccelGenerator} instead uses its shorter acceleration period. Thus DWB need not use the textbook one-cycle window merely because the controller updates frequently. Sample density determines which target velocities are considered; integration granularity determines the poses evaluated along a rollout. Increasing one cannot automatically compensate for a coarse choice of the other~\cite{khang_dwb_generator}.
+
+Oscillation handling adds directional memory: repeated reversals can restrict subsequent choices until sufficient translation, rotation or an enabled time reset clears that memory. Increasing the angular reset threshold delays that reset condition, while other reset conditions can still act. This is distinct from a progress checker that asks whether enough motion occurred within a deadline~\cite{khang_dwb_critics}.
+
+\paragraph{ROS 2 configuration.}
+DWB permits forward speeds $0$--$0.25$~m/s and $|\omega|\leq0.70$~rad/s, with acceleration/braking magnitudes $0.25/0.45$~m/s$^2$ and angular magnitude $0.8$~rad/s$^2$. The nominal sample grid is $12\times1\times23$, before filtering, over a $1.4$~s horizon. No generator override is declared, so the referenced Standard default applies. At $v_c=0.10$~m/s, a hypothetical $0.05$~s window gives $[0.0775,0.1125]$~m/s; the Standard generator's $1.4$~s range clips to $[0,0.25]$~m/s~\cite{khang_source,khang_dwb_generator}.
+
+The profile combines reference-point obstacle cost with polygon checking. \texttt{BaseObstacle} and \texttt{ObstacleFootprint} scales are $0.02$ and $0.01$; \texttt{PathAlign}, \texttt{GoalAlign}, \texttt{PathDist} and \texttt{GoalDist} use $32$, $14$, $40$ and $28$. \texttt{RotateToGoal} uses scale $32$, slowing factor $5$ and lookahead time $-1$. The current \texttt{Oscillation.oscillation\_reset\_angle}=0.8~rad changes directional-memory retention; its critic scale is not overridden. It aims to retain a turn through small yaw reversals, while the shared progress checker independently requires sufficient translation or rotation~\cite{khang_source}.
+
+\subsubsection{MPPI and Receding-Horizon Control}
+\label{khang:joint-mppi}
+
+Model Predictive Path Integral control improves an entire future control sequence. From nominal sequence $U=(u_0,\ldots,u_{N-1})$, candidate $i$ uses perturbations $\epsilon_{i,j}$:
+\begin{equation}
+ \tilde u_{i,j}=u_j+\epsilon_{i,j},\qquad
+ q_{i,j+1}=f(q_{i,j},\tilde u_{i,j}),\qquad
+ q_{i,0}=\hat q_k.
+\end{equation}
+The model $f$ predicts each rollout. Its cost $S_i$ combines trajectory penalties and the applicable control and sampling terms. Normalized exponential weights and the central weighted update are
+\begin{align}
+ \rho_i&=\frac{\exp[-(S_i-S_{\min})/\lambda]}
+ {\sum_{r=1}^{K}\exp[-(S_r-S_{\min})/\lambda]},
+ \qquad S_{\min}=\min_i S_i,\\
+ u_j^+&=\sum_{i=1}^{K}\rho_i\tilde u_{i,j},
+ \qquad \sum_i\rho_i=1.
+ \label{khang:joint-mppi-update}
+\end{align}
+Here $K$ is the sample count and $\lambda>0$ is temperature. Lower costs receive greater influence; smaller temperature concentrates that influence. Subtracting $S_{\min}$ improves numerical stability without changing normalized weights. With unmodified additive perturbations, the update is equivalently $u_j^+=u_j+\sum_i\rho_i\epsilon_{i,j}$. Implementations additionally impose constraints and process the sequence~\cite{khang_mppi,khang_mppi_impl}.
+
+Only the first updated command is applied. The sequence then shifts forward, and a new optimization starts from fresh feedback. This receding horizon distinguishes prediction from execution: the entire predicted curve is not followed before reconsidering the decision.
+
+Sampling dispersion and temperature have different roles. Dispersion controls which alternatives are explored before scoring; temperature controls their relative influence afterward. A longer horizon exposes more future consequences, but also increases computation and dependence on model accuracy. The weights express preference under the chosen objective, rather than probabilities of successful navigation. Averaging controls likewise does not remove the need for constraint and obstacle handling~\cite{khang_mppi,khang_mppi_impl}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.95\linewidth}{!}{\input{Contributors/Khang/navigation/figures/tikz/mppi_receding_horizon.tex}}
+\caption{Weighted control updates and a moving prediction horizon.}
+\label{khang:joint-mppi-figure}
+\end{figure}
+
+For Figure~\ref{khang:joint-mppi-figure}, assigned costs $(1,2,3)$ and $\lambda=1$ give weights approximately $(0.6652,0.2447,0.0900)$. Constant candidates $(v,\omega)=(0.20,0.10)$, $(0.15,0.30)$ and $(0.10,-0.10)$ produce the displayed arcs and weighted command $(0.1788,0.1309)$. Units are m/s and rad/s. The $4$~s predictions and first $0.5$~s application interval explain the mechanism; the costs are mathematical inputs, not inferred from the curves. The updated curve integrates the weighted controls rather than averaging the displayed positions.
+
+\paragraph{ROS 2 configuration.}
+MPPI uses \texttt{DiffDrive}, $2000$ samples, one iteration, and $56$ steps of $0.05$~s, giving a $2.8$~s horizon. Sampling deviations are $0.15$~m/s and $0.35$~rad/s. Velocity bounds are $-0.25\leq v\leq0.25$~m/s and $|\omega|\leq0.70$~rad/s. Temperature is $0.3$; \texttt{gamma}=0.015 weights a control-cost term, not a reinforcement-learning discount factor~\cite{khang_source,khang_mppi_impl}.
+
+Enabled critics address constraints, footprint cost, path alignment/following, goal position, goal heading and forward preference. Position and orientation critic thresholds are $0.60$ and $0.18$~m; they govern scoring participation, not arrival acceptance. Forward preference remains a soft cost because reverse candidates are permitted. Model acceleration limits of $1.5$~m/s$^2$ and $2.5$~rad/s$^2$ exceed the smoother's limits, so predicted and executed changes need not coincide~\cite{khang_source}.
+
+\subsubsection{Command Smoothing and Goal Acceptance}
+\label{khang:joint-command-execution}
+
+A controller requests motion; downstream processing limits how quickly that request changes. For forward motion without a sign change, a scalar rate limiter can be written
+\begin{equation}
+ v_{k+1}^{s}=\operatorname{clip}
+ \left(v_k^{\mathrm{cmd}},\;
+ v_k^{s}-b_v\Delta t_s,\;
+ v_k^{s}+a_v^+\Delta t_s\right),
+\end{equation}
+where $\operatorname{clip}(z,l,h)=\min(\max(z,l),h)$ and $\Delta t_s$ is the smoothing period. Limiting angular velocity similarly can change the ratio $\omega/v$, hence the instantaneous curvature. Velocity smoothing changes commands; path smoothing changes reference geometry~\cite{khang_smoother}.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.80\linewidth}{!}{\input{Contributors/Khang/navigation/figures/tikz/velocity_smoothing_principle.tex}}
+\caption{A step request converted into bounded velocity increments.}
+\label{khang:joint-smoother-figure}
+\end{figure}
+
+Figure~\ref{khang:joint-smoother-figure} starts at $0.10$~m/s and requests $0.25$~m/s. With $a_v^+=0.25$~m/s$^2$ and $\Delta t_s=0.05$~s, each increment is $0.0125$~m/s; the target is reached after $12$ updates, or $0.60$~s. This calculated command ramp leaves actuator and contact dynamics outside the model.
+
+Goal acceptance is a separate decision. Position and heading errors are
+\begin{equation}
+ e_p=\sqrt{(x-x_g)^2+(y-y_g)^2},\qquad
+ e_\theta=|\operatorname{wrap}_{[-\pi,\pi)}(\theta-\theta_g)|.
+\end{equation}
+The angle wrap handles orientation periodicity. A stateful goal checker can remember positional acceptance while checking the remaining yaw error. This differs from the controller retaining its final-rotation phase. Both decisions use the available pose estimate; an independently measured settled pose answers the experimental question of final physical accuracy~\cite{khang_goal_checker,khang_rpp_impl}.
+
+\paragraph{ROS 2 configuration.}
+The $20$~Hz \texttt{OPEN\_LOOP} smoother uses its previous output as the velocity reference, while the surrounding navigation controller retains pose feedback. It limits speed to $|v_x|\leq0.25$~m/s and $|\omega|\leq0.70$~rad/s, forward acceleration/braking to $0.25/0.45$~m/s$^2$, and angular acceleration to $0.8$~rad/s$^2$. Collision Monitor processes \texttt{cmd\_vel\_smoothed} and outputs \texttt{cmd\_vel}, adding sensor-based intervention after smoothing. Its stop region extends from $-0.20$ to $0.30$~m longitudinally and $\pm0.20$~m laterally. Its footprint-based approach model uses a $1.5$~s time-before-collision threshold; both regions require at least four observation points. This final stage can alter a controller's request, so requested, smoothed and physically realized velocities are distinct signals~\cite{khang_source,khang_collision}.
+
+The shared \texttt{SimpleGoalChecker} uses $0.05$~m and $0.08$~rad tolerances with \texttt{stateful=true}. RPP's separate stateful setting is also true. \texttt{PoseProgressChecker} requires translation greater than $0.15$~m or orientation change greater than $0.30$~rad within $10$~s. This allows a purposeful in-place turn to count as progress, while retaining a separate criterion for completing the goal~\cite{khang_source}.

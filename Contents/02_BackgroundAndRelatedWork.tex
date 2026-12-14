@@ -2,6 +2,7 @@
 The study connects differential-drive robotics, classical navigation and continuous-control reinforcement learning. These foundations explain the interfaces being transferred and the limits of interpreting simulator results.
 
 \subsection{Mobile Robot Navigation}
+\label{sec:mobile-robot-navigation}
 A navigation system estimates robot state, represents free and occupied space, chooses a route and applies feedback control. Its observable behavior depends on localization, sensing, control and the timing of their interaction.
 
 \subsubsection{Differential-Drive Motion}
@@ -18,10 +19,20 @@ Wheel odometry integrates estimated displacement and heading and can drift under
 \subsubsection{LiDAR Sensing and Collision Geometry}
 A planar range scan samples rays from a particular sensor origin and height. Obstacle visibility therefore differs from the footprint used for collision checking. The policy's sparse eight-ray representation can miss obstacles between selected directions, motivating a separate all-beam collision guard. Equal observation dimensions establish interface compatibility, not equivalence of physical sensing distributions.
 
-\subsection{Classical Navigation: Nav2}
-Nav2 coordinates localization, planning, control and lifecycle-managed components in ROS~2. The following discussion introduces the principles first, then maps them to Khang's inspected navigation profile. The shared manuscript's historical experiments retain their own configuration and evidence context~\cite{macenski2020nav2,khang_source}.
+\subsection{Classical Navigation: Mapping and Planning}
+\label{sec:classical-navigation}
+The map-based navigation stack and the learned policies act on the same
+mobile platform. Nav2 makes pose estimation, obstacle representation,
+planning and motion control explicit; the learned policies later described
+in this chapter instead choose commands from their compact observations.
+The following foundations explain the classical pipeline and its ROS~2
+realization before the learning formulation is introduced~\cite{macenski2020nav2,khang_source}.
 
-\input{Contributors/Khang/navigation_theory_summary}
+\input{Contributors/Khang/navigation_foundations}
+
+\subsection{Local Motion Control and Command Execution}
+\label{sec:local-motion-control}
+\input{Contributors/Khang/navigation_control}
 
 \subsection{Reinforcement Learning Formulation}
 At step $t$, an agent receives observation $o_t$, selects action $a_t$, and obtains reward $r_t$ and the next observation. Training changes the policy using experience; evaluation holds its parameters fixed.

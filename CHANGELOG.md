@@ -1,3 +1,14 @@
+# One integrated team manuscript — 2026-12-14
+
+- Made `main.tex` the sole submission and review entry point, extending the existing Viết/team report rather than requiring a separate navigation report.
+- Integrated navigation foundations, local-controller derivations and native TikZ figures into Chapter 2, with ROS 2 configuration explained within each topic.
+- Brought the verified planner findings and all six unchanged benchmark figures into Chapter 6 before the retained PPO/SAC results; connected their interpretation to the common evaluation.
+- Placed the static-world description with the existing experimental environments, and kept benchmark requirements and evidence limits in the methods/results chapters.
+- Added navigation to the existing requirement table instead of maintaining a separate NAV requirement system.
+- Collapsed own-code citations to one project GitHub entry and removed the duplicate Nav2 paper reference. Kept academic and official implementation references.
+- Preserved the institutional cover and names, Viết's quantitative findings, empirical assets and Phase 2 plan. Kept historical controller data distinct from current configuration claims.
+- Exported one combined PDF. See `VALIDATION.md` for checks and scope.
+
 # Navigation evidence, V2 mapping and shared integration — 2026-12-14
 
 - Combined report `main` at `fecce8a4` into `khangn/report`, retaining the latest RL statistics and Phase 2 plan.

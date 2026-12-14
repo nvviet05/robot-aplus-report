@@ -22,11 +22,18 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=../robot-aplus-repo
 
 The preview is saved as `../robot-aplus-report-preview/main.pdf`.
 
+## One integrated team report
 
-## Khang navigation theory report
+`main.tex` is the submission and review entry point. The report extends the existing team manuscript on `main`, preserving the university cover, PPO/SAC derivations and numerical results, Gazebo integration evidence, and Phase 2 plan. Navigation material is part of the same chapter structure:
 
-The standalone English report starts at `Khang_Navigation_Report.tex` and is grounded in navigation source commit `818ec3e`. It opens with the navigation architecture, AMCL/SLAM modes, and Behavior Tree coordination, then explains each theory topic and its Aplus configuration together.
+- **Chapter 2:** mapping, AMCL, footprints and costmaps, Dijkstra/A*, RPP, DWB and MPPI; each topic introduces the theory before its ROS 2 configuration.
+- **Chapter 4:** implementation choices and interfaces, linked to the theory without duplicating it.
+- **Chapter 5:** environments, measurement definitions, component experiments and the common comparison design.
+- **Chapter 6:** the original planner figures and findings, historical controller limitations, PPO/SAC results, and system-level interpretation.
+- **Chapter 7:** combined conclusions and the remaining validation work within the existing team plan.
 
-Native TikZ diagrams inherit the document fonts, use short captions, and are explained in the following text. The six original benchmark figures remain unchanged. Compact numerical source citations are expanded into paths and line ranges in the source appendix.
+Project-code references use a single GitHub bibliography entry. Academic and official documentation references remain distinct. Native TikZ diagrams use the report fonts and short captions; the six original global-planner benchmark PDFs remain unchanged.
 
-See [the contributor guide](Contributors/Khang/README.md) for the reading order, Tectonic and XeLaTeX build commands, and the optional local font-cache search-path workaround. [The source map](Contributors/Khang/navigation/SOURCE_MAP.md) records evidence links. The shared English manuscript combines `main` at `fecce8a4` with navigation requirements, design rationale, audited benchmark environments and results, historical controller limitations, and the plan to qualify the classical baseline. The current V2 controller profiles require a new benchmark; old tuning results are not presented as their measured performance.
+The current RPP/DWB profiles were checked against navigation commit `818ec3e`; selecting among current RPP, DWB and MPPI still requires a new benchmark. Historical tuning summaries describe earlier configurations and do not establish current-profile performance.
+
+See [the navigation module guide](Contributors/Khang/README.md), [requirements traceability](TRACEABILITY.md), and [validation record](VALIDATION.md). The older standalone navigation manuscript is retained as historical drafting material; it is not a second submission or a required companion to `main.tex`.

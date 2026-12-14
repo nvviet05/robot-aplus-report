@@ -6,7 +6,7 @@ The system connects a numerical learning task to a differential-drive robot simu
 \label{sec:overall}
 The numerical environment provides inexpensive, reproducible interactions for learning. It represents the robot as a disk, senses analytically intersected rays and advances planar pose at a fixed interval. Training produces policy archives rather than a ROS node. Deployment loads an identified archive and constructs its expected input from asynchronous Gazebo measurements. An independent supervisor decides whether a requested command may reach the controller. Evaluation observes the robot and classifies episodes independently of the actor's reward estimate.
 
-Figure~\ref{fig:overall} shows the boundaries. PPO and SAC share the numerical input/output contract; Nav2 uses its own localization, map, planning and control pipeline. Only one method supplies candidates for a given experiment. The safety system and evaluator compare what a method requests with what the robot actually receives. Simulator ground truth is an evaluation measurement, not an additional neural-network feature.
+Figure~\ref{fig:overall} shows the supervised point-goal integration profile. Its supervisor owns the final \texttt{/cmd\_vel}; the controller-development profile in Section~\ref{khang:joint-command-execution} instead uses Collision Monitor at that interface. These command chains require separate execution qualification. PPO and SAC share the numerical input/output contract; Nav2 uses its own localization, map, planning and control pipeline. Only one method supplies candidates for a given experiment. The safety system and evaluator compare what a method requests with what the robot actually receives. Simulator ground truth is an evaluation measurement, not an additional neural-network feature.
 
 \begin{figure}[htbp]\centering
 \setstretch{1.0}\begin{tikzpicture}[
@@ -53,7 +53,7 @@ Figure~\ref{fig:overall} shows the boundaries. PPO and SAC share the numerical i
 \end{figure}
 
 \begin{table}[htbp]\centering\small
-\caption{Subsystem responsibilities and inspection sources. Source IDs refer to project paths listed in Appendix~\ref{sec:sourceindex}.}
+\caption{Subsystem responsibilities and inspection sources. Source IDs identify the artifact families in Appendix~\ref{sec:sourceindex}.}
 \begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
 Subsystem & Input and output & Responsibility / source\\\midrule
 Numerical environment & Normalized action $\to$ observation, reward, flags & Task dynamics and sensing [N1--N6]\\
@@ -123,20 +123,20 @@ A direct inference-to-drive bridge has fewer interfaces but couples command cont
 
 
 
-\subsubsection{Classical Navigation Decisions}
+\subsubsection{Nav2 Planning and Control Choices}
 \label{sec:navigation-design-decisions}
-The navigation branch provides an inspectable comparison of map-based planning and local feedback control. The following rationale distinguishes an implemented setting from a decision supported by measurements. It also separates functional roles that must cooperate, rather than treating every pair of components as competing alternatives.
+The Nav2 stack supplies map-based planning and local feedback control on the robot platform. Its design choices complement the learned-policy interfaces described above. Chapter~2 develops the governing principles and their ROS~2 configuration; this section explains how those choices support component evaluation and the eventual comparison of complete navigation methods.
 
 \paragraph{Mapping, localization and obstacle representation.}
-AMCL serves the known-map controller trials, where a supplied map and continuous pose estimation are required. The separate planner-only archive instead uses a fixed localization transform. SLAM supports map construction or refinement when the map is not already fixed. This is a choice of operating mode, not a claim that one method is universally more accurate. A polygonal footprint represents robot geometry; padding enlarges that geometry conservatively; inflation assigns a distance-dependent cost around obstacles. Their purposes are complementary. The configured values are traceable, but their optimality would require a geometry and parameter sensitivity study~\cite{khang_source,khang_amcl,khang_slam,khang_costmap,khang_inflation}.
+The known-map controller trials use AMCL feedback, while planner-only requests use a fixed localization transform to isolate path computation. SLAM supports the alternative task of constructing or refining a map. Section~\ref{sec:nav-localization} explains these operating modes. The footprint, padding and inflation settings in Section~\ref{sec:nav-costmaps} connect the robot's finite geometry to path feasibility and obstacle costs. Their selected values define a reproducible configuration; a geometry and parameter sensitivity study would be needed to establish their optimality~\cite{khang_source}.
 
 \paragraph{Global planner.}
-The archived NavFn comparison supports A* as a candidate for efficient route construction on the tested maps, while retaining Dijkstra as the reference. Section~\ref{sec:nav-results} quantifies the timing, search-effort and geometric trade-offs. This conclusion explains the use of an A* reference path in the controller protocol; it does not assert a universal shortest-path or motion-performance advantage. The launch default \texttt{GridBased} still selects Dijkstra, whereas the controller runner explicitly requests \texttt{AStar}. These are separate invocation choices, not two descriptions of the same experiment~\cite{khang_source,khang_gpl_archive,khang_local_protocol}.
+The NavFn comparison supports A* for efficient route construction on the tested maps, with Dijkstra retained as the reference. Section~\ref{sec:nav-global-planning} gives the search principles and configuration, and Section~\ref{sec:nav-results} presents the timing, search-effort and geometric trade-offs. The controller protocol requests \texttt{AStar} to generate one reference path for all local controllers. The general navigation launch retains \texttt{GridBased}, which selects Dijkstra. These invocation choices are recorded explicitly so that the planner used in each experiment is clear~\cite{khang_source}.
 
 \paragraph{Local controller and command processing.}
-RPP provides geometric path tracking with speed regulation, DWB evaluates sampled motions with configurable critics, and MPPI updates a predicted control sequence. These mechanisms motivate comparisons of completion, endpoint error, tracking, oscillation, smoothness and computation. DWB's default position in the launch file is an implementation fact; it does not establish that DWB has the strongest measured performance. The tuning note reports development decisions for earlier configurations; its raw trial folders are unavailable. Revision \texttt{818ec3e} now records DWB and RPP V2 settings consistently with that account. Auditing historical records may clarify development decisions, while a fresh comparison can proceed independently on the frozen revised profiles using the protocol in Section~\ref{sec:nav-controller-selection}~\cite{khang_rpp,khang_dwb,khang_mppi,khang_tuning_note,khang_source}.
+RPP, DWB and MPPI provide the controller alternatives developed in Section~\ref{khang:joint-local-control}. Their different tracking and optimization mechanisms motivate comparisons of completion, endpoint error, tracking, oscillation, smoothness and computation. DWB is the launch default; the revised controller profiles still require the benchmark in Section~\ref{sec:nav-controller-selection} before a final choice can be supported~\cite{khang_source}.
 
-Velocity smoothing constrains changes in commands, and collision monitoring can intervene in their execution. They remain downstream of whichever controller is selected. The final applied command and measured robot motion must both be retained: a bounded output command does not by itself establish bounded physical speed or successful stopping~\cite{khang_smoother,khang_collision,khang_local_protocol}.
+The command-processing chain in Section~\ref{khang:joint-command-execution} remains part of the evaluated configuration. Smoothing and collision monitoring affect the applied command downstream of local control. The experiments therefore retain requested commands, applied commands and measured robot motion; a command bound alone cannot establish physical speed or stopping performance~\cite{khang_source}.
 
 \subsection{Numerical Environment Architecture and Episode State}
 \label{sec:environment}

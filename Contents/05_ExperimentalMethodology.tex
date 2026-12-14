@@ -1,8 +1,8 @@
 \section{Experimental Methodology}
-The numerical studies compare learning outcomes under shared conditions. The Gazebo experiments examine integration, stopping and transfer to a physics-based simulator. Each cohort has its own selection rules and outcome measures.
+The evaluation follows both navigation approaches from their component decisions to robot execution. Numerical studies compare learned policies; the classical experiments compare global planners and define a common-path controller study. Gazebo trials assess integration, stopping and transfer. Each cohort retains its own selection rules and outcome measures.
 
 \subsection{Experimental Questions and Comparison Groups}
-The extended numerical study compares final PPO and SAC policies under the shared task contract and tests sensitivity to open, indoor and narrow geometry. The later configuration study compares a selected candidate with its own algorithm's baseline using matched training seeds and a new test cohort. Gazebo pilots test whether the integrated system can complete a point-goal task. The prospective PPO/SAC review defines the next learned-policy comparison. An earlier three-method design and the independent Nav2 planner and controller studies have separate protocols.
+The extended numerical study compares final PPO and SAC policies under the shared task contract and tests sensitivity to open, indoor and narrow geometry. The later configuration study compares a selected candidate with its own algorithm's baseline using matched training seeds and a new test cohort. Gazebo pilots test whether the integrated system can complete a point-goal task. The prospective PPO/SAC review defines the next learned-policy comparison. The classical planner and controller experiments examine the map-based pipeline before its inclusion in a common system comparison. Their component measurements are kept separate from episode-level policy outcomes.
 
 \begin{table}[htbp]\centering\small
 \renewcommand{\arraystretch}{1.13}
@@ -58,29 +58,19 @@ For planning only, an independent-binomial Wilson interval at an assumed 80\% su
 \subsubsection{Gazebo Test Scene Manifest}
 \input{Contributors/Dat/test_scene_manifest}
 
-\subsection{Compared Navigation Policies}
-Simple numerical baselines establish task difficulty and give a reference for policy performance. The Gazebo methods use distinct information and command routes, which must accompany any comparison.
-
-\subsubsection{Random and Goal-Heuristic Baselines}
-The random baseline samples each normalized action component independently from $\mathcal U[-1,1]$ [N7]. It uses a seeded NumPy generator and ignores the evaluator's \texttt{deterministic} flag. The invocation seed is unavailable, so the retained 150-episode result represents one realization.
-
-The goal heuristic is a hand-coded reactive reference policy using the same observation interface [N7]. Let $r_0,\ldots,r_7\in[0,1]$ be normalized ranges, ordered counter-clockwise from the forward ray, and let $\alpha=\operatorname{atan2}(\sin\beta,\cos\beta)$. The normalized yaw request is $u_\omega=\operatorname{clip}(4\alpha/\pi,-1,1)$. It estimates forward clearance as $f=\min(r_0,0.9r_1,0.9r_7)$ and uses $s=0.55/3.5$ as the normalized safety distance. Away from the obstacle-turning branch, its forward fraction is $q=\max(0,\cos\alpha)\min(1,f/(2s))$. If $f<s$, it sets $u_\omega=+1$ for $r_1+r_2\ge r_7+r_6$ and $u_\omega=-1$ otherwise. A tie turns left. It then sets $q=0$ when $r_0<0.7s$ or $q=0.15$ otherwise. Finally, it emits $u_v=2q-1$ and $u_\omega$. The action decoder gives $v=0.35q$ m/s and $\omega=1.5u_\omega$ rad/s, so $q=0.15$ yields 0.0525 m/s.
-
-This baseline directly steers toward the goal when clearance permits and makes a side choice from sparse local ranges when the estimated front clearance is small. It has no map, memory, learned parameters or explicit route planner. The code fixes eight rays, a 0.55 m safe distance and a heading gain of 2.0. The heuristic maps a fixed observation to a fixed action and has no controller random state. Episode replay requires the archived scene geometry, initial poses, simulator and evaluator versions, and any environment randomness. The shared scenario IDs allow a descriptive paired comparison. The retained evaluation provides one reference outcome per scenario.
-
-\subsubsection{PPO and SAC Learned Policies}
-Gazebo evaluation uses deterministic CPU inference from the existing final seed-0 checkpoints; the historical numerical study uses final checkpoints from all three seeds. The deployed comparison therefore concerns particular artifacts. General claims about PPO versus SAC require independently trained seeds and controlled budgets; scenario repetition cannot replace training-seed replication.
-
-\subsubsection{Nav2 Classical Navigation Baseline}
-MPPI/NavFn is the recorded incumbent in the earlier common point-goal design. The completed shared open validation pilot used RPP/NavFn. A future task-level comparison would fix the map, localization, footprint, planner, controller and supervisor settings before execution. The independent stored-route controller protocol compares DWB, MPPI and RPP under its own endpoint rules.
-
-\subsection{Independent Navigation Benchmarks}
-\label{sec:nav-benchmark-methods}
-The planner archive and local-controller protocol address different levels of the stack. Table~\ref{tab:navigation-environments} describes their source geometry. The uploaded world archive contains several scenario versions; the global study identifies \texttt{navigation\_scenarios\_unique\_v3}. All 39 SDF, map-YAML and PGM triplets in that version match the stored global-study inputs byte for byte. The 39 declared layouts contain 37 unique SDF/PGM pairs. Indoor test layouts 01 and 06 duplicate validation layouts 01 and 00 respectively, and are excluded from the primary planner cohort~\cite{khang_gpl_archive,khang_gpl_worlds}.
+\subsubsection{Static Worlds for Classical Navigation}
+\label{sec:classical-worlds}
+The classical benchmark uses Open, Indoor and Narrow families from the
+project's generated Gazebo worlds. The retained test set contains $28$
+worlds and $280$ start--goal pairs, as detailed in
+Table~\ref{tab:navigation-environments}. Nine validation layouts and two
+test-labelled layouts that duplicate validation geometry are excluded from
+the primary planner analysis. This keeps the reported test geometry separate
+from those validation cases~\cite{khang_source}.
 
 \begin{table}[H]
 \centering\small
-\caption{Static environments in the independent navigation dataset.}
+\caption{Static worlds used for the classical navigation experiments.}
 \label{tab:navigation-environments}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.13\linewidth}>{\raggedright\arraybackslash}Xrr@{}}
 \toprule
@@ -95,21 +85,60 @@ Retained test & Nine validation layouts and two overlapping test-labelled layout
 \end{tabularx}
 \end{table}
 
-The represented map rectangle is $10\times8$~m with origin $(-5,-4)$~m; the interior between wall faces is $9.8\times7.8$~m. The global-planner maps have $100\times80$ cells at $0.10$~m/cell. Obstacles are static, axis-aligned boxes. In particular, names such as \texttt{crossing\_obstacle} and \texttt{patrol\_obstacle} do not indicate moving actors in these benchmark SDFs. Dynamic-obstacle avoidance is not tested by this dataset. The separate uploaded \texttt{aplus\_indoor\_world.sdf} is not one of the archived global benchmark inputs~\cite{khang_gpl_worlds}.
+The maps represent a $10\times8$~m rectangle, with origin $(-5,-4)$~m and
+$100\times80$ cells at $0.10$~m per cell. The inner wall faces enclose
+$9.8\times7.8$~m. Obstacles in this benchmark are static boxes; the Narrow
+family has two divided barriers with $0.9$~m openings. Thus these results
+characterize static connectivity and passage constraints, not moving-obstacle
+avoidance. The supplied SDF and map files were checked against the archived
+experiment inputs. The controller protocol derives its finer $0.025$~m maps
+from the same obstacle geometry; this does not change the resolution of the
+older planner experiment~\cite{khang_source}.
+
+\subsection{Compared Navigation Policies}
+Simple numerical baselines establish task difficulty and give a reference for policy performance. The Gazebo methods use distinct information and command routes, which must accompany any comparison.
+
+\subsubsection{Random and Goal-Heuristic Baselines}
+The random baseline samples each normalized action component independently from $\mathcal U[-1,1]$ [N7]. It uses a seeded NumPy generator and ignores the evaluator's \texttt{deterministic} flag. The invocation seed is unavailable, so the retained 150-episode result represents one realization.
+
+The goal heuristic is a hand-coded reactive reference policy using the same observation interface [N7]. Let $r_0,\ldots,r_7\in[0,1]$ be normalized ranges, ordered counter-clockwise from the forward ray, and let $\alpha=\operatorname{atan2}(\sin\beta,\cos\beta)$. The normalized yaw request is $u_\omega=\operatorname{clip}(4\alpha/\pi,-1,1)$. It estimates forward clearance as $f=\min(r_0,0.9r_1,0.9r_7)$ and uses $s=0.55/3.5$ as the normalized safety distance. Away from the obstacle-turning branch, its forward fraction is $q=\max(0,\cos\alpha)\min(1,f/(2s))$. If $f<s$, it sets $u_\omega=+1$ for $r_1+r_2\ge r_7+r_6$ and $u_\omega=-1$ otherwise. A tie turns left. It then sets $q=0$ when $r_0<0.7s$ or $q=0.15$ otherwise. Finally, it emits $u_v=2q-1$ and $u_\omega$. The action decoder gives $v=0.35q$ m/s and $\omega=1.5u_\omega$ rad/s, so $q=0.15$ yields 0.0525 m/s.
+
+This baseline directly steers toward the goal when clearance permits and makes a side choice from sparse local ranges when the estimated front clearance is small. It has no map, memory, learned parameters or explicit route planner. The code fixes eight rays, a 0.55 m safe distance and a heading gain of 2.0. The heuristic maps a fixed observation to a fixed action and has no controller random state. Episode replay requires the archived scene geometry, initial poses, simulator and evaluator versions, and any environment randomness. The shared scenario IDs allow a descriptive paired comparison. The retained evaluation provides one reference outcome per scenario.
+
+\subsubsection{PPO and SAC Learned Policies}
+Gazebo evaluation uses deterministic CPU inference from the existing final seed-0 checkpoints; the historical numerical study uses final checkpoints from all three seeds. The deployed comparison therefore concerns particular artifacts. General claims about PPO versus SAC require independently trained seeds and controlled budgets; scenario repetition cannot replace training-seed replication.
+
+\subsubsection{Nav2 Classical Navigation Baseline}
+MPPI/NavFn is the recorded incumbent in the earlier common point-goal design. The completed shared open validation pilot used RPP/NavFn. A future task-level comparison would fix the map, localization, footprint, planner, controller and supervisor settings before execution. The stored-route controller protocol compares DWB, MPPI and RPP under the endpoint rules defined below, before the selected configuration enters a common point-goal comparison.
+
+\subsection{Classical Navigation Experiments}
+\label{sec:nav-benchmark-methods}
+Global planning and local control are evaluated separately to determine
+which component produces a measured difference. The planner comparison uses
+the static worlds described in Section~\ref{sec:classical-worlds}; the controller
+protocol then holds the reference path fixed while the robot moves.
 
 \subsubsection{Planner Requests, Metrics and Aggregation}
-Each world contributes ten selected start--goal pairs. The robot remains stationary at the origin with a fixed localization transform; an explicit start is supplied to \texttt{ComputePathToPose}. AMCL, local path execution and \texttt{NavigateToPose} are absent. Each planner receives one warm-up request and 30 measured requests per route, with planner order alternated. Three simulation instances share the recorded host~\cite{khang_gpl_archive}.
+Each world contributes ten selected start--goal pairs. The robot remains stationary at the origin with a fixed localization transform; an explicit start is supplied to \texttt{ComputePathToPose}. AMCL, local path execution and \texttt{NavigateToPose} are absent. Each planner receives one warm-up request and 30 measured requests per route, with planner order alternated. Three simulation instances share the recorded host~\cite{khang_source}.
 
-The baseline campaign measures Nav2-reported planning time, returned path length and a lower bound on path-centerline clearance. For returned waypoints $p_0,\ldots,p_N$, length is $L=\sum_{i=0}^{N-1}\|p_{i+1}-p_i\|$. Clearance is measured from the path centerline; the robot footprint is not subtracted. It cannot establish body clearance during execution. Valid-path counts include every measured request, while paired timing and geometry require equal pre-request grid hashes. Such hashes do not prove that the internal grid remained unchanged throughout processing~\cite{khang_gpl_archive}.
+The baseline campaign measures Nav2-reported planning time, returned path length and a lower bound on path-centerline clearance. For returned waypoints $p_0,\ldots,p_N$, length is $L=\sum_{i=0}^{N-1}\|p_{i+1}-p_i\|$. Clearance is measured from the path centerline; the robot footprint is not subtracted. It cannot establish body clearance during execution. Valid-path counts include every measured request, while paired timing and geometry require equal pre-request grid hashes. Such hashes do not prove that the internal grid remained unchanged throughout processing~\cite{khang_source}.
 
-A separate instrumented campaign counts distinct cells passed to the NavFn potential-update routine. Repeated visits count once in that metric and separately in total cell visits; an update call need not lower potential. Its paired comparison requires identical input grids captured inside NavFn. Instrumentation changes workload, so those timings are not substituted for baseline times. Eligible observations are summarized by a median within each route and then a median across routes. Percentage reductions are computed within routes before aggregation; taking a ratio of the two aggregate medians answers a different question~\cite{khang_gpl_archive,khang_gpl_metrics}.
+Action round-trip latency measures the request-to-result interval and is reported separately from the planner's own duration. The retrospective integrated path cost is
+\begin{equation}
+J_C=\int_{\mathcal P} C(s)\,\mathrm ds
+\simeq\sum_i\frac{C(\tilde p_i)+C(\tilde p_{i+1})}{2}
+\|\tilde p_{i+1}-\tilde p_i\|,
+\end{equation}
+where $C$ is the recorded grid cost and consecutive samples are at most one-fifth of a map cell apart. This cost-weighted length is a post-processing metric; it does not replace NavFn's internal potential calculation or measure physical clearance~\cite{khang_source}.
+
+A separate instrumented campaign counts distinct cells passed to the NavFn potential-update routine. Repeated visits count once in that metric and separately in total cell visits; an update call need not lower potential. Its paired comparison requires identical input grids captured inside NavFn. Instrumentation changes workload, so those timings are not substituted for baseline times. Eligible observations are summarized by a median within each route and then a median across routes. Percentage reductions are computed within routes before aggregation; taking a ratio of the two aggregate medians answers a different question~\cite{khang_source}.
 
 \subsubsection{Controller Trials and Independent Acceptance}
-The controller protocol reconstructs a $0.025$~m navigation map from the same SDF box geometry and preserves the original $0.10$~m map for traceability. A* generates one stored path per route at the navigation-map resolution. DWB, RPP and MPPI then receive that identical path through \texttt{FollowPath}; AMCL supplies their estimated pose and Gazebo model poses provide the measurement reference. Replanning and recovery are disabled to isolate execution. This is a moving-robot experiment and cannot be inferred from the stationary global-planner results~\cite{khang_local_protocol}.
+The controller protocol reconstructs a $0.025$~m navigation map from the same SDF box geometry and preserves the original $0.10$~m map for traceability. A* generates one stored path per route at the navigation-map resolution. DWB, RPP and MPPI then receive that identical path through \texttt{FollowPath}; AMCL supplies their estimated pose and Gazebo model poses provide the measurement reference. Replanning and recovery are disabled to isolate execution. This is a moving-robot experiment and cannot be inferred from the stationary global-planner results~\cite{khang_source}.
 
-For path length $L$ in metres, the specified simulation-time deadline is $\max(30,12L+10)$~s. A valid success requires successful action status and result code, no non-floor contact, retained floor contact, and settled ground-truth errors no greater than $0.15$~m and $0.15$~rad. The protocol observes one simulated second after the action and checks the last four sampling intervals for translation below $5$~mm and yaw change below $0.01$~rad. The Nav2 checker uses the tighter $0.05$~m and $0.08$~rad tolerances on estimated pose. These are distinct decision and measurement criteria~\cite{khang_local_protocol}.
+For path length $L$ in metres, the specified simulation-time deadline is $\max(30,12L+10)$~s. A valid success requires successful action status and result code, no non-floor contact, retained floor contact, and settled ground-truth errors no greater than $0.15$~m and $0.15$~rad. The protocol observes one simulated second after the action and checks the last four sampling intervals for translation below $5$~mm and yaw change below $0.01$~rad. The Nav2 checker uses the tighter $0.05$~m and $0.08$~rad tolerances on estimated pose. A strict pass additionally requires the same settled ground-truth pose to satisfy $0.05$~m and $0.08$~rad, while retaining all valid trials in the denominator. These are distinct online decision and independent measurement criteria~\cite{khang_source}.
 
-The source defines a 27-trial pilot and a 4,200-trial main design (280 routes, five repeats and three controllers). The tuning note instead describes historical trials, including a V1 subset of 84 routes per controller and a partially completed V2 comparison. These used earlier configurations. Neither is relabelled as completion of the 4,200-trial design or as qualification of a revised profile. Pre-action initialization failures and retries belong in a separate infrastructure ledger; valid collision, timeout, stuck, pose-error and unsettled outcomes remain in their stated trial denominator~\cite{khang_local_protocol,khang_tuning_note}.
+The source defines a 27-trial pilot and a 4,200-trial main design (280 routes, five repeats and three controllers). The tuning note instead describes historical trials, including a V1 subset of 84 routes per controller and a partially completed V2 comparison. These used earlier configurations. Neither is relabelled as completion of the 4,200-trial design or as qualification of a revised profile. Pre-action initialization failures and retries belong in a separate infrastructure ledger; valid collision, timeout, stuck, pose-error and unsettled outcomes remain in their stated trial denominator~\cite{khang_source}.
 
 \subsubsection{Criteria for Selecting RPP, DWB or MPPI}
 \label{sec:nav-controller-selection}
@@ -133,7 +162,7 @@ Reproducibility and transfer & Frozen world/path/configuration hashes, attempt l
 \end{tabularx}
 \end{table}
 
-The runner provides world-clustered bootstrap comparisons for its prescribed repeated-trial design. They require sufficient completed coverage and matched identifiers; they cannot be reconstructed from three aggregate success counts. DWB permits only forward motion in the inspected profile, whereas MPPI permits reverse motion. The comparison therefore evaluates each algorithm together with its configuration, not the algorithm name in isolation~\cite{khang_local_protocol,khang_source}.
+The runner provides world-clustered bootstrap comparisons for its prescribed repeated-trial design. They require sufficient completed coverage and matched identifiers; they cannot be reconstructed from three aggregate success counts. DWB permits only forward motion in the inspected profile, whereas MPPI permits reverse motion. The comparison therefore evaluates each algorithm together with its configuration, not the algorithm name in isolation~\cite{khang_source}.
 
 \subsubsection{From Controller Qualification to the Nav2--DRL Baseline}
 \label{sec:nav-baseline-qualification}

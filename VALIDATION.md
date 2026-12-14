@@ -1,0 +1,47 @@
+# Integrated team report validation — 2026-12-14
+
+## Deliverable
+
+- Entry point: `main.tex`.
+- Output: one English team report, **106 pages**, including the existing cover and appendices.
+- PDF exported as `Robot_Aplus_Shared_Report_Updated.pdf`.
+- Local build SHA-256 before external storage metadata: `731bafc8118cd4547ac428520d7ade75c18014ffe94ad373df3bf2986c93c2a1`.
+- Main report baseline: `fecce8a4dfa08693fcc5818076c28106e5d8a599`.
+- Inspected navigation implementation: `818ec3e6009e70f818bb26c59a527a43a506121b`.
+
+The older standalone navigation manuscript is historical drafting material. It is not the current submission or a required companion to this PDF.
+
+## Integration checks
+
+- The existing seven-chapter team report remains the organizing structure.
+- Navigation foundations and controller explanations are integrated into Chapter 2. Theory and equations precede the ROS 2 realization within each topic.
+- Implementation, environments, evaluation criteria and measured results appear in Chapters 4–6 alongside the retained learning work.
+- The common requirements table includes navigation as F4, F5 and N3. There is no separate NAV requirement table in the active report.
+- The implementation-profile distinction is explicit: the controller-development command chain and supervised point-goal chain are not represented as the same qualified runtime.
+- Own-code sources use one project GitHub bibliography entry. Academic/official references remain. No per-file/line source appendix is required to read the active navigation text.
+
+## Preservation checks against main
+
+The official cover, existing empirical image/data assets and model contributor files are byte-identical. Viết's implementation text from the numerical-environment section onward, quantitative results and statistical interpretation are retained. Layout-only wrappers keep two paragraphs intact without altering their wording. The two original empirical abstract paragraphs, original conclusion findings and the complete Phase 2 plan are retained.
+
+All six global-planner PDF figures match their recorded SHA-256 hashes and current navigation-archive copies byte for byte. The nine native TikZ diagrams are unchanged by this integration; their declared geometry remains distinct from experimental evidence.
+
+## Build and visual review
+
+Built with Tectonic using the existing university template and Latin Modern fonts. The active input graph contains 48 files, 101 labels and 35 bibliography entries. Every reference and citation resolves, with no duplicate labels, missing characters, overfull boxes or oversized floats. Poppler confirms that all 59 font objects are embedded, including Type 3 fonts in original empirical plots.
+
+Reviewed the cover and contents, theory/configuration flow, mathematical alignment, nine navigation diagrams, requirement table, original planner plots, controller evidence table and transitions to PPO/SAC results. Corrected the AMCL figure/explanation order, one model-paragraph widow and a confirmation paragraph interrupted by a floating table page. Captions remain short for the navigation figures, with interpretation in the following text.
+
+Reproduction command from the repository root:
+
+```sh
+tectonic -X compile \
+  -Z search-path=/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm \
+  --keep-logs --outdir ../robot-aplus-report-preview main.tex
+```
+
+The extra font search path is specific to the local cache; a full TeX installation can use the `latexmk` command in the root README.
+
+## Evidence scope
+
+This revision edits and verifies the report; it does not execute a new ROS, Gazebo, controller or hardware benchmark. Existing Dijkstra/A* archive findings support the stated static-map planner decision. Historical controller summaries concern older configurations and lack the raw trial archives needed for independent verification. Selecting among the current RPP/DWB/MPPI profiles and completing the common Nav2–PPO/SAC comparison require the benchmarks defined in Chapter 5.
