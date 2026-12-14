@@ -1,0 +1,94 @@
+% Native TikZ input; requires tikz/arrows.meta and the document's NavBlue.
+% Qualitative conceptual map. All coordinates are diagram coordinates.
+% The map and two pose modes are symmetric under a half-turn.
+% The final panel overplots duplicate draws at the selected particle poses.
+\begin{tikzpicture}[
+  font=\small, >={Latex[length=1.4mm,width=0.9mm]},
+  mapwall/.style={draw=black!65,line width=0.65pt},
+  landmark/.style={draw=black!65,fill=black!15,line width=0.55pt},
+  heading/.style={->,draw=NavBlue,line width=0.65pt},
+  scanray/.style={draw=NavBlue!55,densely dashed,line width=0.45pt},
+  connector/.style={->,draw=black!45,line width=0.55pt},
+  paneltitle/.style={align=center,text width=3.35cm,anchor=south},
+  panelnote/.style={font=\footnotesize,align=center,text width=3.25cm,anchor=north}
+]
+  % A symmetric closed corridor with two identical fixed landmarks.
+  \newcommand{\AMCLmap}{%
+    \draw[mapwall] (0,0) rectangle (3,1.8);
+    \path[landmark] (0.65,1.42) rectangle (0.85,1.62);
+    \path[landmark] (2.15,0.18) rectangle (2.35,0.38);
+  }
+  % Pose glyph: x, y, heading in degrees, dot radius in points.
+  \newcommand{\AMCLpose}[4]{%
+    \fill[NavBlue] (#1,#2) circle[radius=#4pt];
+    \draw[heading] (#1,#2) -- ++(#3:0.26);
+  }
+  \begin{scope}
+    \node[paneltitle] at (1.5,2.05) {\mbox{(a) Candidates}\\$\mathbf q_{t-1}^{(j)}$};
+    \AMCLmap
+    \AMCLpose{0.70}{0.63}{5}{1.15}
+    \AMCLpose{0.85}{0.73}{0}{1.15}
+    \AMCLpose{0.72}{0.85}{15}{1.15}
+    \AMCLpose{0.91}{0.90}{-10}{1.15}
+    \AMCLpose{2.30}{1.17}{185}{1.15}
+    \AMCLpose{2.15}{1.07}{180}{1.15}
+    \AMCLpose{2.28}{0.95}{195}{1.15}
+    \AMCLpose{2.09}{0.90}{170}{1.15}
+    \node[panelnote] at (1.5,-0.22) {Two plausible pose modes};
+  \end{scope}
+
+  \begin{scope}[xshift=3.85cm]
+    \node[paneltitle] at (1.5,2.05) {\mbox{(b) Prediction}\\$\bar{\mathbf q}_t^{(j)}$};
+    \AMCLmap
+    \AMCLpose{0.8992}{0.6474}{5}{1.15}
+    \AMCLpose{1.0500}{0.7300}{0}{1.15}
+    \AMCLpose{0.9132}{0.9018}{15}{1.15}
+    \AMCLpose{1.1070}{0.8653}{-10}{1.15}
+    \AMCLpose{2.1008}{1.1526}{185}{1.15}
+    \AMCLpose{1.9500}{1.0700}{180}{1.15}
+    \AMCLpose{2.0868}{0.8982}{195}{1.15}
+    \AMCLpose{1.8930}{0.9347}{170}{1.15}
+    \draw[->,draw=black!65,line width=0.55pt] (0.42,0.35) -- (0.92,0.35)
+      node[midway,above=1pt] {$\mathbf d_t$};
+    \draw[->,draw=black!65,line width=0.55pt] (2.58,1.45) -- (2.08,1.45)
+      node[midway,below=1pt] {$\mathbf d_t$};
+    \node[panelnote] at (1.5,-0.22) {Move each pose in its body frame};
+  \end{scope}
+
+  \begin{scope}[xshift=7.70cm]
+    \node[paneltitle] at (1.5,2.05) {\mbox{(c) LiDAR update}\\$w_t^{(j)}$};
+    \AMCLmap
+    % Matched half-turn rays show why symmetry need not resolve both modes.
+    \draw[scanray] (1.05,0.73) -- (0.78,1.42);
+    \draw[scanray] (1.05,0.73) -- (0,0.73);
+    \draw[scanray] (1.05,0.73) -- (1.05,0);
+    \draw[scanray] (1.95,1.07) -- (2.22,0.38);
+    \draw[scanray] (1.95,1.07) -- (3,1.07);
+    \draw[scanray] (1.95,1.07) -- (1.95,1.8);
+    \AMCLpose{0.8992}{0.6474}{5}{0.85}
+    \AMCLpose{1.0500}{0.7300}{0}{2.15}
+    \AMCLpose{0.9132}{0.9018}{15}{1.45}
+    \AMCLpose{1.1070}{0.8653}{-10}{0.85}
+    \AMCLpose{2.1008}{1.1526}{185}{0.85}
+    \AMCLpose{1.9500}{1.0700}{180}{2.15}
+    \AMCLpose{2.0868}{0.8982}{195}{1.45}
+    \AMCLpose{1.8930}{0.9347}{170}{0.85}
+    \node[panelnote] at (1.5,-0.22) {Compare $\mathbf z_t$ with the fixed map};
+  \end{scope}
+
+  \begin{scope}[xshift=11.55cm]
+    \node[paneltitle] at (1.5,2.05) {\mbox{(d) Resampling}\\$\mathbf q_t^{(j)}$};
+    \AMCLmap
+    % Repeated draws intentionally coincide; no jitter is added by resampling.
+    \foreach \amclRepeat in {1,2,3}{%
+      \AMCLpose{1.0500}{0.7300}{0}{1.15}
+      \AMCLpose{1.9500}{1.0700}{180}{1.15}
+    }
+    \AMCLpose{0.9132}{0.9018}{15}{1.15}
+    \AMCLpose{2.0868}{0.8982}{195}{1.15}
+    \node[panelnote] at (1.5,-0.22) {Both symmetric modes can remain};
+  \end{scope}
+  \draw[connector] (3.13,0.9) -- (3.69,0.9);
+  \draw[connector] (6.98,0.9) -- (7.54,0.9);
+  \draw[connector] (10.83,0.9) -- (11.39,0.9);
+\end{tikzpicture}

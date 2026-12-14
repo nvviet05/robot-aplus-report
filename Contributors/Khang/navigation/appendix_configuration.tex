@@ -17,7 +17,7 @@ Inspection date & December 14, 2026.\\
 \subsection{Selected Parameters and Source Locations}
 \small
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.36\textwidth}@{}}
-\caption[Parameter traceability matrix]{Declared values used to connect the theoretical discussion to the implementation. Abbreviated filenames are expanded by the source links following the table.}\\
+\caption[Parameter traceability matrix]{Selected Aplus parameters and their source locations.}\\
 \toprule
 Group & Value & File / location\\
 \midrule\endfirsthead
@@ -43,9 +43,10 @@ Branch watchdog & Declared timeout $0.5$~s & \code{simulation.urdf.xacro}, lines
 \bottomrule
 \end{longtable}
 \normalsize
-Sources: common configuration,\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{1}{340}
-controller profiles,\srcfile{src/robot_aplus_navigation/config/controllers/dwb.yaml}{1}{45}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/controllers/rpp.yaml}{1}{15}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/config/controllers/mppi.yaml}{1}{93}
-and simulation plugins.\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{45}{72}
+Full source paths and cited line ranges are listed in Section~\ref{khang:source-locations}.
+Sources: common configuration,\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{1}{340}}
+controller profiles,\sourcecite{khang_project_07,khang_project_09,khang_project_08}{\srcfile{src/robot_aplus_navigation/config/controllers/dwb.yaml}{1}{45}\srcfile{src/robot_aplus_navigation/config/controllers/rpp.yaml}{1}{15}\srcfile{src/robot_aplus_navigation/config/controllers/mppi.yaml}{1}{93}}
+and simulation plugins.\sourcecite{khang_project_23}{\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{45}{72}}
 
 \clearpage
 \subsection{Experimental Contexts and Interpretation}
@@ -61,11 +62,58 @@ Shared DRL / Open pilot & Separate profiles recorded in the shared report, inclu
 \end{longtable}
 
 \subsection{Reproducing the Document}
-The report is organized into topic-specific files under \code{Contributors/Khang/navigation}; its compilation entry point is \code{Khang_Navigation_Report.tex}. The accompanying \code{scripts/generate_controller_diagrams.py} script generates the five controller teaching diagrams from explicit mathematical inputs. Their equations, sources and values are recorded in \code{figures/controller_diagrams_provenance.json}. The six original benchmark PDFs are preserved unchanged under \code{figures/benchmark}, with a separate source-path and checksum manifest. The \code{configuration_snapshot.json} file records the inspected source configuration and file checksums. \code{SOURCE_MAP.md} connects individual sections to repository evidence.
+The compilation entry point for the detailed English report is
+\code{Khang_Navigation_Report.tex}. Its topic files are under
+\code{Contributors/Khang/navigation}. The report begins with navigation
+architecture, Behavior Trees, and operating modes. Each subsequent
+topic develops its theory and worked examples before its corresponding
+Aplus configuration. AMCL and SLAM are introduced through their
+estimation tasks and practical examples before the mathematical
+formulations.
 
-From the report repository root, compile with a complete TeX Live installation:
-\begin{quote}\small\ttfamily
-latexmk -pdf -interaction=nonstopmode -halt-on-error\\
-\hspace*{1em}-outdir=../khang-navigation-build Khang\_Navigation\_Report.tex
+The analytical diagrams are native TikZ inputs under
+\code{figures/tikz}, compiled with the document and inheriting its
+Latin Modern fonts. Their provenance is retained in
+\code{figures/tikz/provenance_figures.json} and
+\code{figures/tikz/provenance_controllers.json}.
+Short captions identify what each figure shows; the explanations,
+assumptions, and source attribution follow in the text.
+The six original benchmark PDFs remain unchanged under
+\code{figures/benchmark}, with their source paths and checksums in a
+separate provenance manifest.
+
+The main text uses compact numerical source citations. The source
+location appendix expands them into repository paths and cited line
+ranges. \code{configuration_snapshot.json} retains the inspected
+configuration and file checksums, while \code{SOURCE_MAP.md} and
+\code{source_traceability.json} record the connections between the
+report and its source evidence.
+
+From the report repository root, a normal Tectonic build is:
+\begin{quote}
+\small
+\begin{verbatim}
+mkdir -p ../khang-navigation-build
+tectonic --keep-logs \
+  --outdir ../khang-navigation-build \
+  Khang_Navigation_Report.tex
+\end{verbatim}
 \end{quote}
-The source also supports XeLaTeX/Tectonic through an engine-aware font setup. The shared English manuscript continues to use \code{main.tex}, with a condensed navigation background included through a dedicated contributor file. Both documents are written in English; the standalone report provides the detailed derivations and implementation analysis.
+
+A complete TeX Live installation can instead build with XeLaTeX through
+\code{latexmk}:
+\begin{quote}
+\small
+\begin{verbatim}
+latexmk -xelatex -interaction=nonstopmode \
+  -halt-on-error -outdir=../khang-navigation-build \
+  Khang_Navigation_Report.tex
+\end{verbatim}
+\end{quote}
+The shared English manuscript continues to use \code{main.tex}, with
+the condensed navigation background included through a contributor
+file. The standalone report contains the detailed derivations,
+same-topic implementation discussion, and evidence interpretation.
+
+\clearpage
+\input{Contributors/Khang/navigation/source_locations}

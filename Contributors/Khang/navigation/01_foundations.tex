@@ -135,6 +135,55 @@ For a moving robot, all transformations in such a chain must describe
 compatible observation times; otherwise the calculation combines
 geometries that never existed simultaneously.
 
+\subsubsection{Aplus Frames and Transform Authorities}
+
+The model places \code{base_link} $0.065$~m above
+\code{base_footprint}. The fixed LiDAR offset relative to
+\code{base_link} is
+$z=0.100+0.010/2+0.040/2=0.125$~m, giving a nominal height of
+$0.190$~m above the footprint plane. The frames share planar position
+and yaw in the nominal configuration, but differ in height.
+\sourcecite{khang_project_05}{\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{14}{25}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{127}{134}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{210}{214}}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+ frame/.style={draw,rounded corners=2pt,minimum width=2.5cm,
+               minimum height=0.64cm,align=center}]
+ \node[frame] (map) at (0,0) {\texttt{map}};
+ \node[frame] (odom) at (0,-1.10) {\texttt{odom}};
+ \node[frame] (foot) at (0,-2.20) {\texttt{base\_footprint}};
+ \node[frame] (base) at (0,-3.30) {\texttt{base\_link}};
+ \node[frame] (left) at (-3.4,-4.65) {\texttt{left\_wheel\_link}};
+ \node[frame] (lidar) at (0,-4.65) {\texttt{lidar\_link}};
+ \node[frame] (right) at (3.4,-4.65) {\texttt{right\_wheel\_link}};
+ \draw[->] (map) -- node[right,xshift=2mm]{AMCL or SLAM Toolbox} (odom);
+ \draw[->] (odom) -- node[right,xshift=2mm]{DiffDrive via bridge} (foot);
+ \draw[->] (foot) -- node[right,xshift=2mm]{URDF: $z=0.065$ m} (base);
+ \draw[->] (base) -- node[right,xshift=1mm]{fixed} (lidar);
+ \draw[->] (base) -- (left);
+ \draw[->] (base) -- (right);
+ \node[align=center,font=\footnotesize] at (0,-5.45)
+ {URDF transforms are published by \texttt{robot\_state\_publisher};\\
+ wheel angles are obtained from \texttt{/joint\_states}.};
+\end{tikzpicture}
+\caption[TF tree for Aplus navigation]{Principal TF tree and transform
+authorities for Aplus navigation.}
+\label{khang:fig:tf-tree}
+\end{figure}
+
+The edges represent coordinate relationships in the TF tree.
+The arrows do not represent the flow of velocity commands.
+
+The simulation launch starts \code{robot_state_publisher}, while the
+bridge transfers TF and joint states from Gazebo.
+\sourcecite{khang_project_22,khang_project_21}{\srcfile{src/robot_aplus_simulation/launch/simulation.launch.py}{45}{53}\srcfile{src/robot_aplus_simulation/config/bridge.yaml}{11}{20}}
+Each transform has one authority: the selected localization component
+owns \code{map}--\code{odom}, DiffDrive supplies the odometry transform,
+and the robot model supplies the body and sensor relationships.
+This realizes the distinction between global correction and continuous
+local motion in Equation~\eqref{khang:eq:map-odom}.
+
 \subsection{Differential-Drive Kinematics}
 \label{khang:differential-drive}
 
@@ -237,6 +286,16 @@ motion between sampled poses. These equations describe geometry and
 velocity; wheel slip, available traction, and actuator acceleration
 place additional limits on physical execution.
 
+\subsubsection{Aplus Wheel Geometry}
+
+The Aplus Xacro model places the body reference at the midpoint of the
+driven-wheel axle, with declared wheel radius
+$r=0.065$~m and separation $L=0.290$~m. Wheel centers are at
+$y=\pm L/2$, and the declared joint axes follow the sign convention used
+in Equations~\eqref{khang:eq:forward-drive} and
+\eqref{khang:eq:inverse-drive}.
+\sourcecite{khang_project_05}{\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{4}{13}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{119}{124}\srcfile{src/robot_aplus_description/urdf/mobile_robot.urdf.xacro}{180}{182}}
+
 \subsection{Wheel Odometry and Accumulated Uncertainty}
 \label{khang:odometry}
 
@@ -298,6 +357,16 @@ A global correction can change the relationship between the references
 without forcing the local odometry history to become discontinuous.
 This is the distinction formalized by REP-105~\cite{khang_rep105}.
 
+\subsubsection{Aplus Odometry Source}
+
+The Gazebo DiffDrive plugin uses the same geometric parameters.
+It configures odometry publication at 50~Hz and publishes the
+\code{odom}--\code{base_footprint} transform.
+\sourcecite{khang_project_23}{\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{47}{57}}
+This implements the local motion estimate developed above.
+The simulator's model pose is a separate quantity when used as an
+evaluation reference.
+
 \subsection{Planar LiDAR Measurements}
 \label{khang:lidar-model}
 
@@ -343,8 +412,119 @@ entirely below its plane, and an occluded region remains unobserved.
 These geometric properties motivate both probabilistic localization
 and the explicit distinction between free and unknown map space.
 
-\subsection{Bayesian Localization and Adaptive Particle Filtering}
+\subsubsection{Aplus LiDAR Configuration}
+
+The \code{gpu_lidar} sensor declares 360 samples over $[-\pi,\pi]$,
+an output frequency of 10~Hz, a range of $0.08$--$10$~m, and range
+\code{resolution=0.01}. Endpoint reconstruction uses the angle metadata
+in each scan rather than assuming exactly one degree per index.
+The sensor block contains no separate \code{noise} declaration.
+\sourcecite{khang_project_23}{\srcfile{src/robot_aplus_simulation/urdf/simulation.urdf.xacro}{22}{43}}
+
+\subsection{Adaptive Monte Carlo Localization (AMCL)}
 \label{khang:amcl-theory}
+
+\subsubsection{Localization as a Set of Candidate Poses}
+
+Adaptive Monte Carlo Localization, abbreviated AMCL, estimates where a
+robot is within an existing map. It combines two complementary sources:
+odometry suggests how the robot has moved, and a laser scan tests whether
+the surrounding geometry agrees with a candidate position and heading.
+The map is treated as a reference during this process. AMCL therefore
+provides a pose estimate for navigation; it does not choose the route or
+construct a new map~\cite{khang_amcl,khang_autonomy}.
+
+The essential idea is to retain several plausible answers to the
+question \emph{Where could the robot be?} Each \emph{particle} represents
+one candidate pose, including its heading, together with a weight
+expressing relative support. The particles are hypotheses about one
+robot, not separate robots. A cluster concentrated in one region
+expresses a different belief from two clusters in similar-looking
+corridors. The word \emph{Monte Carlo} refers to this sampled
+representation; \emph{adaptive} refers to adjusting the particle
+population to the spread of the belief~\cite{khang_kld}.
+
+\subsubsection{A Practical Prediction--Measurement Cycle}
+
+Consider a deliberately small mathematical example with two equally
+weighted candidate poses in a hypothetical map:
+$\mathbf q^{(A)}=(1,2,0)$ and
+$\mathbf q^{(B)}=(1,2,\pi/2)$, with positions in metres and headings in
+radians. Both hypotheses place the robot at the same point but facing
+different directions. Their initial weights are $0.5$ and $0.5$.
+The localization cycle can be understood through four operations
+\cite[Sections~12.4.2 and~13.6]{khang_autonomy}.
+
+\begin{enumerate}[leftmargin=*,label=\arabic*.]
+\item \textbf{Predict from odometry.}
+Suppose odometry reports $0.20$~m of forward travel with no turn.
+Under the ideal motion model, candidate $A$ predicts
+$(1.20,2,0)$, while candidate $B$ predicts
+$(1,2.20,\pi/2)$. The same body-frame displacement produces different
+map-frame displacements because the headings differ. A particle
+filter also samples motion uncertainty around these predictions.
+
+\item \textbf{Evaluate the laser observation.}
+For each predicted pose, the scan is placed in the map using the
+coordinate transformation derived earlier. A pose whose scan endpoints
+align with mapped walls receives more support than a pose whose
+endpoints fall in places inconsistent with those walls. To illustrate
+the arithmetic, suppose the resulting relative likelihood scores are
+$0.8$ for $A$ and $0.2$ for $B$. These two scores are chosen teaching
+inputs, not computed Aplus sensor measurements.
+
+\item \textbf{Normalize the weights.}
+Multiplying the prior weights by the observation scores gives
+$0.5(0.8)=0.4$ and $0.5(0.2)=0.1$.
+Dividing by their sum, $0.5$, gives normalized weights
+$0.8$ and $0.2$. Normalization makes the relative contributions sum to
+one while retaining their ratio.
+
+\item \textbf{Resample the representation.}
+New particles are drawn according to the normalized weights.
+For ten draws in this simplified example, the expected counts are eight
+from $A$ and two from $B$; the realized random counts need not equal
+those expectations. After resampling, the repeated samples represent
+the belief, and a subsequent motion update can spread them again.
+Resampling changes the representation of uncertainty, not the physical
+position of the robot.
+\end{enumerate}
+
+The example illustrates how an informative scan can favor one
+hypothesis. A symmetric environment presents an equally important
+case: two different poses can predict similar observations, so both
+may remain plausible. Figure~\ref{khang:fig:amcl-particle-cycle}
+illustrates that ambiguity. Additional motion and observations of
+distinctive structure can help separate the hypotheses; a single scan
+need not identify a unique pose.
+
+\begin{figure}[htbp]
+\centering
+\input{\figpath/tikz/amcl_particle_cycle.tex}
+\caption[AMCL prediction, weighting, and resampling]{Candidate poses,
+odometry prediction, laser-based weighting, and resampling in AMCL.}
+\label{khang:fig:amcl-particle-cycle}
+\end{figure}
+
+In the panel labels, $t$ denotes the localization update and $j$ a
+particle index. A previous candidate $\mathbf q_{t-1}^{(j)}$ becomes
+the predicted pose $\bar{\mathbf q}_t^{(j)}$; its observation support
+is expressed by the normalized weight $w_t^{(j)}$, and resampling
+produces the new candidates $\mathbf q_t^{(j)}$.
+The pose arrows indicate candidate headings, and the marker sizes show
+relative support qualitatively. The map is held fixed while odometry
+moves the hypotheses and laser observations change their weights.
+Coincident copies produced by resampling overlap in the final panel,
+so the number of distinct glyphs does not indicate the particle count.
+Its deliberately symmetric geometry allows two pose clusters to remain
+plausible after resampling; observing distinctive structure can later
+help distinguish them. This conceptual drawing contains no numerical
+likelihood values or Aplus measurements. Its inference sequence follows
+the particle-filter and localization treatments
+in~\cite[Sections~12.4.2 and~13.6]{khang_autonomy}.
+
+
+\subsubsection{The Bayesian Formulation}
 
 Localization estimates the pose from motion information and observations
 of a known map. Let $m$ denote that map, $\mathbf z_t$ the scan at update
@@ -383,13 +563,7 @@ resamples. Resampling assigns more particles to hypotheses with greater
 support, while motion uncertainty allows the population to spread again
 \cite[Section~12.4.2, pp.~319--321]{khang_autonomy}.
 
-For a simplified two-hypothesis example, suppose the prior assigns
-equal probability to two possible poses and a discrete observation has
-likelihoods $0.8$ and $0.2$ under those poses. Their unnormalized
-posterior weights are $0.5(0.8)=0.4$ and $0.5(0.2)=0.1$.
-After normalization, the weights become $0.8$ and $0.2$.
-The observation changes the relative support for the hypotheses; it
-does not mechanically move every hypothesis to the same position.
+\subsubsection{How a Likelihood Field Scores a Pose}
 
 A likelihood field scores a pose by transforming scan endpoints into
 the map and measuring how closely they match occupied structure.
@@ -412,6 +586,8 @@ For the illustrative scale $\sigma_{\mathrm{hit}}=0.10$~m, the
 exponential is $1$ at $d_i=0$, about $0.607$ at $0.10$~m, and about
 $0.135$ at $0.20$~m. Increasing the scale makes the score less sensitive
 to a given endpoint displacement.
+
+\subsubsection{Adapting the Particle Population}
 
 Adaptive Monte Carlo Localization changes the number of particles
 according to the complexity of the current belief. A concentrated belief
@@ -436,15 +612,103 @@ Its statistical bound concerns approximation of a distribution; it is
 not a position tolerance in metres or a probability that the physical
 robot is correctly localized.
 
-\subsection{Simultaneous Localization and Mapping}
+\subsubsection{AMCL in the Aplus Configuration}
+
+The Aplus configuration applies the particle-filter framework with
+population limits
+\code{min_particles=500} and \code{max_particles=2000}, with
+\code{pf_err=0.05} and \code{pf_z=0.99}.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{20}{29}}
+The last value is a numerical parameter in the adaptive-sampling
+formula, not a claim of 99\% localization accuracy. The Nav2
+documentation identifies $2.33$ as the normal quantile corresponding
+to 99\%~\cite{khang_amcl}.
+
+The configured motion model is \code{DifferentialMotionModel}, with
+$\alpha_1,\ldots,\alpha_4=0.01$. The source identifies these as
+simulation-odometry settings requiring refitting from hardware data.
+The observation parameters include \code{sigma_hit=0.12},
+\code{z_hit=0.5}, and \code{z_rand=0.5}.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{3}{7}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{29}{40}}
+The configured \code{likelihood_field} model uses beam scores of the
+form in Equation~\eqref{khang:eq:likelihood-field}. The Jazzy
+implementation combines them with the multiplier
+$1+\sum_i\ell_i^3$ and skips maximum-range and NaN returns
+\cite{khang_amcl_impl}.
+
+The setting \code{max_beams=72} controls beam selection within the
+incoming scan. Update thresholds of $0.04$~m and $0.06$~rad regulate
+localization updates according to motion rather than imposing one
+fixed processing frequency.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{19}{22}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{34}{41}}
+The parameter \code{transform_tolerance=1.0} postdates the corrective
+TF timestamp according to AMCL's publication mechanism
+\cite{khang_amcl}.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{30}{36}}
+The default initial-pose values are zero; the launch supplies the
+initial-pose parameters used when \code{set_initial_pose} is enabled.
+\sourcecite{khang_project_13}{\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{126}{145}}
+This initialization must represent the intended robot/map relationship.
+
+\subsection{Simultaneous Localization and Mapping (SLAM)}
 \label{khang:slam-theory}
 
-When a reliable map is not yet available, the robot must estimate its
-motion and the environment together. This is simultaneous localization
-and mapping, or SLAM. The difficulty is coupled: placing a scan in the
-map requires a pose estimate, while using the map to improve the pose
-requires previously placed observations. Repeated observations provide
-constraints that can reduce the uncertainty accumulated during motion.
+\subsubsection{Building a Map While Estimating Motion}
+
+Simultaneous Localization and Mapping, abbreviated SLAM, addresses the
+situation in which the robot enters an environment without a reliable
+map. It estimates the geometry around the robot together with the
+robot's changing pose. AMCL answers a localization question using a
+map treated as known; SLAM must also establish that spatial reference
+from observations. In a LiDAR-based system, odometry supplies an
+initial estimate of relative motion, and overlapping scans provide
+geometric evidence for correcting that estimate
+\cite[Section~14.7, pp.~374--377]{khang_autonomy}.
+
+Imagine placing the robot in an unfamiliar room. Its first scan shows
+surfaces at distances and directions relative to the sensor, but does
+not establish an absolute location in the building. The mapping system
+can choose the initial pose as $(0,0,0)$ to define a local map origin.
+After the robot moves, a second scan must be placed relative to the
+first. Odometry gives a starting guess for that placement.
+\emph{Scan matching} adjusts the relative pose so that corresponding
+walls and other observed structures align. Accepted scan poses and
+their geometric relationships can then be stored, while the aligned
+observations are converted into an occupancy map
+\cite{khang_slam,khang_slam_impl}.
+
+This process is coupled. An error in the estimated pose places a wall
+in the wrong location; an incorrectly placed wall can then affect later
+pose estimates. Repeated observations of the same structure provide
+constraints that help resolve the mismatch. The purpose of SLAM is to
+maintain a geometrically coherent explanation of the observations and
+motion, rather than simply accumulating every scan at the pose obtained
+by integrating wheel travel.
+
+\subsubsection{A Familiar Loop-Closure Example}
+
+Consider a hypothetical route around a square room that returns to
+the original pose. Suppose accumulated odometry instead predicts a
+final pose $(0.10,-0.05,0.03)$ relative to the initial frame, with
+position in metres and heading in radians. These illustrative values
+describe a small translation and heading mismatch. Matching the new
+scan with the initial observation can provide a
+\emph{loop-closure constraint} indicating a relative transform close
+to the identity in this example. In general, a place can be revisited
+from a different pose; a loop closure constrains the relative
+transformation rather than requiring the two poses to be equal.
+
+A loop closure is more informative than resetting the latest pose to
+the origin. The map also contains the walls seen along the route, so a
+consistent correction should account for the intermediate poses that
+placed those walls. Pose-graph optimization distributes the correction
+across the stored pose sequence while balancing the other relative
+measurements. It retains one pose or another prior as the global
+reference. Similar-looking locations can create ambiguous associations,
+so identifying the correct revisited place is an essential part of
+the problem~\cite[Section~14.7, pp.~374--377]{khang_autonomy}.
+
+\subsubsection{The Pose-Graph Formulation}
 
 In pose-graph SLAM, each vertex $X_i\in SE(2)$ represents a robot pose as
 a homogeneous transformation. An edge $(i,j)$ in the edge set
@@ -485,6 +749,36 @@ between similar-looking corridors introduces a geometrically
 inconsistent constraint. SLAM Toolbox is one implementation of this
 pose-graph approach, using LiDAR scans and odometry to construct and
 optimize the graph~\cite{khang_slam}.
+
+\subsubsection{SLAM Toolbox in the Aplus Configuration}
+
+SLAM Toolbox supplies the alternative pose-graph implementation.
+The configuration selects \code{CeresSolver},
+\code{SPARSE_NORMAL_CHOLESKY}, and
+\code{LEVENBERG_MARQUARDT}. With
+\code{ceres_loss_function=None}, the objective uses ordinary squared
+error rather than an explicitly configured robust loss.
+\sourcecite{khang_project_11}{\srcfile{src/robot_aplus_navigation/config/slam.yaml}{1}{8}}
+The launch includes \code{online_sync_launch.py} and a separately
+managed map saver.
+\sourcecite{khang_project_14}{\srcfile{src/robot_aplus_navigation/launch/slam.launch.py}{39}{64}}
+
+SLAM map resolution is $0.05$~m/cell. The configured map and TF
+publication intervals are 2~s and $0.02$~s, respectively; the
+scan-processing thresholds include $0.5$~s, $0.2$~m, and $0.2$~rad.
+\sourcecite{khang_project_11}{\srcfile{src/robot_aplus_navigation/config/slam.yaml}{9}{36}}
+Loop closure is enabled with \code{do_loop_closing=true}.
+The option \code{restamp_tf=true} affects the timestamp of the
+published correction. Publication intervals and timestamp policies
+are distinct from optimizer completion time and observation age.
+\sourcecite{khang_project_11}{\srcfile{src/robot_aplus_navigation/config/slam.yaml}{20}{22}\srcfile{src/robot_aplus_navigation/config/slam.yaml}{39}{46}}
+
+A saved map image and YAML file support map-server/AMCL use.
+Resuming pose-graph optimization additionally requires the serialized
+\code{.posegraph}/\code{.data} pair. The launch checks these files and
+requires \code{map_start_pose} or \code{map_start_at_dock} when loading
+a graph.
+\sourcecite{khang_project_14}{\srcfile{src/robot_aplus_navigation/launch/slam.launch.py}{16}{35}}
 
 Localization against an existing map and simultaneous mapping solve
 different estimation problems. In the first, the map is a reference;

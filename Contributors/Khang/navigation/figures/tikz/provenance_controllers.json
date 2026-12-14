@@ -1,0 +1,558 @@
+{
+  "schema_version": 1,
+  "created_date": "2026-12-14",
+  "purpose": "Provenance and validation of the five native controller teaching diagrams in the Khang navigation report.",
+  "source_project_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+  "referenced_nav2_jazzy_commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+  "rendering": {
+    "engine": "Tectonic / XeTeX",
+    "font_setup": "fontspec Latin Modern Roman; standard LaTeX math packages matching the report",
+    "drawing": "Native TikZ paths, inherited report font family; no external raster figure inputs, PGFPlots or pattern library required.",
+    "width_limit_cm": 15.8,
+    "unit_conversion": "1 TeX pt = 2.54/72.27 cm",
+    "preview_pdf": "/workspace/scratch/d42bc4578461/work/revision3/controller_native_preview.pdf",
+    "preview_sha256": "9b55ab0ab7fa91af5e1d338f61d761a53d8275b94ab5b8fee5e66458c0cd8e60",
+    "preview_pages": 5,
+    "private_wrapper": "/workspace/scratch/d42bc4578461/work/revision3/controller_native_preview.tex",
+    "command": "tectonic -Z search-path=/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm --keep-logs --keep-intermediates controller_native_preview.tex"
+  },
+  "global_checks": {
+    "all_widths_below_limit": true,
+    "overfull_box_warnings": false,
+    "missing_character_warnings": false,
+    "visual_review": "All five diagrams rendered and inspected; revised Pure Pursuit, DWB and MPPI diagrams re-rendered after fixes. No remaining clipping or label collisions observed.",
+    "font_check": "Embedded Latin Modern Roman text and LaTeX Computer Modern mathematical glyph fonts match the report font setup.",
+    "scope": "No ROS nodes, Gazebo physics, controller experiment or benchmark was run to create these diagrams.",
+    "terminal_extent_review": "DWB candidate and successive-pose arcs terminate at T=3 s; MPPI sample/weighted curves terminate at T=4 s and its applied segment at 0.5 s. Pure Pursuit reference/direction curves are geometric guides with their extents recorded separately. The smoother displays a constant hold after reaching its target."
+  },
+  "bibliography_references": {
+    "khang_rpp": {
+      "title": "Regulated pure pursuit for robot path tracking",
+      "doi": "10.1007/s10514-023-10097-6",
+      "url": "https://arxiv.org/abs/2305.20026"
+    },
+    "khang_dwa": {
+      "title": "The Dynamic Window Approach to Collision Avoidance",
+      "doi": "10.1109/100.580977",
+      "url": "https://www.cs.cmu.edu/~dfox/abstracts/colli-ieee.abstract.html"
+    },
+    "khang_dwb": {
+      "title": "DWB Controller, Nav2 Jazzy Configuration Guide",
+      "url": "https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/controller_plugins/dwb_controller/"
+    },
+    "khang_dwb_generator": {
+      "title": "Navigation2 DWB trajectory generators",
+      "upstream_commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+      "urls": [
+        "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_plugins/src/standard_traj_generator.cpp",
+        "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_plugins/src/limited_accel_generator.cpp",
+        "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_core/src/dwb_local_planner.cpp"
+      ]
+    },
+    "khang_dwb_critics": {
+      "title": "Navigation2 DWB critic evaluation",
+      "upstream_commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+      "urls": [
+        "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_critics/src/base_obstacle.cpp",
+        "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_critics/src/obstacle_footprint.cpp",
+        "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_dwb_controller/dwb_critics/include/dwb_critics/map_grid.hpp"
+      ]
+    },
+    "khang_mppi": {
+      "title": "Information-Theoretic Model Predictive Control: Theory and Applications to Autonomous Driving",
+      "doi": "10.1109/TRO.2018.2865891",
+      "url": "https://arxiv.org/abs/1707.02342"
+    },
+    "khang_mppi_impl": {
+      "title": "Navigation2 MPPI implementation",
+      "upstream_commit": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+      "url": "https://github.com/ros-navigation/navigation2/tree/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_mppi_controller"
+    },
+    "khang_smoother": {
+      "title": "Velocity Smoother, Nav2 Jazzy Configuration Guide",
+      "url": "https://docs.nav2.org/jazzy/configuration_and_development/configuration_guide/core_servers/configuring_velocity_smoother/"
+    },
+    "khang_source": {
+      "title": "Autonomous-Robot-Aplus navigation source",
+      "source_commit": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/tree/ddce1b0ed8390a645def5406ff3a14fa1de36df5"
+    }
+  },
+  "figures": [
+    {
+      "file": "Contributors/Khang/navigation/figures/tikz/pure_pursuit_geometry.tex",
+      "format": "native LaTeX TikZ input",
+      "sha256": "c935318a38c2f238ae92a4bdc9cbcb14efba5334bb92d00033bd3bb0bef96904",
+      "bytes": 2227,
+      "data_origin": "Analytical teaching construction; no ROS, Nav2, Gazebo or hardware execution data.",
+      "parameters": {
+        "lookahead_distance_m": 0.6,
+        "bearing_rad": 0.5235987755982988,
+        "bearing_degrees": 30,
+        "lookahead_point_m": [
+          0.5196152422706632,
+          0.3
+        ],
+        "signed_radius_m": 0.6,
+        "curvature_per_m": 1.6666666666666667,
+        "linear_velocity_m_s": 0.2,
+        "angular_velocity_rad_s": 0.3333333333333333,
+        "sample_times_s": [
+          0,
+          3,
+          6
+        ],
+        "sample_poses_x_y_theta": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.504882590884738,
+            0.2758186164791162,
+            1.0
+          ],
+          [
+            0.5455784560954091,
+            0.8496881019282856,
+            2.0
+          ]
+        ],
+        "footprint_m": [
+          [
+            0.17,
+            0.12
+          ],
+          [
+            0.065,
+            0.155
+          ],
+          [
+            -0.065,
+            0.155
+          ],
+          [
+            -0.17,
+            0.12
+          ],
+          [
+            -0.17,
+            -0.12
+          ],
+          [
+            -0.065,
+            -0.155
+          ],
+          [
+            0.065,
+            -0.155
+          ],
+          [
+            0.17,
+            -0.12
+          ]
+        ],
+        "footprint_padding_applied": false,
+        "axis_scale_cm_per_m": 4,
+        "display_constructions": {
+          "panel_a_complete_geometric_circle_degrees": [
+            0,
+            360
+          ],
+          "panel_b_gray_reference_curve_degrees": [
+            0,
+            120
+          ],
+          "panel_b_blue_direction_guide_degrees": [
+            5,
+            111
+          ],
+          "actual_robot_snapshot_times_s": [
+            0,
+            3,
+            6
+          ],
+          "actual_robot_snapshot_heading_rad": [
+            0,
+            1,
+            2
+          ],
+          "interpretation": "The gray curve extends the geometric reference circle; the blue partial arrow indicates motion direction. Neither display extent asserts an execution or prediction horizon. Robot snapshots follow the stated frozen command at 0, 3 and 6 s."
+        }
+      },
+      "formulas": {
+        "circle": "x_L^2 + (y_L - R)^2 = R^2",
+        "radius": "R = L_d^2/(2 y_L) = L_d/(2 sin(alpha))",
+        "curvature": "kappa = 1/R = 2 y_L/L_d^2",
+        "yaw_rate": "omega = v kappa",
+        "motion": {
+          "initial_pose": "q(0) = (0, 0, 0)",
+          "constant_control_nonzero_yaw": "q(t) = ((v/omega) sin(omega t), (v/omega)(1 - cos(omega t)), omega t)",
+          "straight_motion": "q(t) = (v t, 0, 0), if omega = 0",
+          "units": {
+            "position": "m",
+            "time": "s",
+            "linear_velocity": "m/s",
+            "angular_velocity": "rad/s",
+            "heading": "rad"
+          }
+        }
+      },
+      "bibliography_keys": [
+        "khang_rpp",
+        "khang_source"
+      ],
+      "interpretation_limits": [
+        "The pose panel deliberately holds one command constant beyond the initial lookahead point.",
+        "Three-second pose spacing is a visualization interval, not the actual control period.",
+        "Footprint geometry is taken from the declared unpadded project polygon; the trajectory is analytical."
+      ],
+      "preview": {
+        "width_pt": 388.41687,
+        "height_pt": 198.07938,
+        "width_cm": 13.651291681195518,
+        "height_cm": 6.96169399750934
+      },
+      "checks": [
+        "Tangent circle, chord, coordinate projections and 30-degree bearing visually checked.",
+        "Poses at 0, 3 and 6 s and their orientation are consistent with exact constant-command integration.",
+        "Separated vertical R and y_L labels; q_0 no longer overlaps the panel label.",
+        "Display extents reviewed: the 120-degree gray reference and 5-to-111-degree blue direction guide are geometric annotations, separate from the three robot snapshot times."
+      ],
+      "source_anchors": [
+        {
+          "bibliography_key": "khang_source",
+          "path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+          "lines": [
+            120,
+            123
+          ],
+          "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/nav2_params.yaml#L120-L123"
+        }
+      ]
+    },
+    {
+      "file": "Contributors/Khang/navigation/figures/tikz/dynamic_window_example.tex",
+      "format": "native LaTeX TikZ input",
+      "sha256": "e94e10770329ccb046492afd381f0a925e21ed743c35caab89c20ab397eef43e",
+      "bytes": 1055,
+      "data_origin": "Analytical teaching construction; no ROS, Nav2, Gazebo or hardware execution data.",
+      "parameters": {
+        "current_linear_velocity_m_s": 0.1,
+        "current_angular_velocity_rad_s": 0.2,
+        "symmetric_linear_acceleration_m_s2": 0.12,
+        "symmetric_angular_acceleration_rad_s2": 0.6,
+        "frequency_hz": 10,
+        "control_period_s": 0.1,
+        "reachable_linear_interval_m_s": [
+          0.088,
+          0.112
+        ],
+        "reachable_angular_interval_rad_s": [
+          0.14,
+          0.26
+        ]
+      },
+      "formulas": {
+        "linear_window": "[v_c - a_v Delta_t_c, v_c + a_v Delta_t_c]",
+        "angular_window": "[omega_c - a_omega Delta_t_c, omega_c + a_omega Delta_t_c]",
+        "window_widths": "2 a_v Delta_t_c and 2 a_omega Delta_t_c"
+      },
+      "bibliography_keys": [
+        "khang_dwa"
+      ],
+      "interpretation_limits": [
+        "These are the explicit 10 Hz teaching inputs, not the Robot Aplus profile.",
+        "The rectangle describes acceleration reachability only; speed bounds and collision-stopping admissibility impose additional conditions.",
+        "The axes show velocity coordinates, not physical room coordinates."
+      ],
+      "preview": {
+        "width_pt": 371.00175,
+        "height_pt": 198.57735,
+        "width_cm": 13.039220215857204,
+        "height_cm": 6.9791956413449565
+      },
+      "checks": [
+        "Intervals and central point independently recomputed.",
+        "Axis ticks, dimensional labels and rectangle extents visually checked."
+      ]
+    },
+    {
+      "file": "Contributors/Khang/navigation/figures/tikz/dwb_rollout_principle.tex",
+      "format": "native LaTeX TikZ input",
+      "sha256": "d1a5cd6245aa682f01b0e3a794f06eb892e9eb0d2eb56285e72b563235703a1d",
+      "bytes": 2136,
+      "data_origin": "Analytical teaching construction; no ROS, Nav2, Gazebo or hardware execution data.",
+      "parameters": {
+        "linear_velocity_m_s": 0.25,
+        "angular_velocities_rad_s": [
+          -0.6,
+          -0.3,
+          0,
+          0.3,
+          0.6
+        ],
+        "teaching_horizon_s": 3,
+        "robot_disc_radius_m": 0.12,
+        "obstacle_center_m": [
+          0.65,
+          0
+        ],
+        "obstacle_radius_m": 0.15,
+        "excluded_robot_center_radius_m": 0.27,
+        "illustrated_angular_velocity_rad_s": 0.6,
+        "pose_times_s": [
+          0,
+          1.5,
+          3
+        ],
+        "illustrated_poses_x_y_theta": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.3263862123447847,
+            0.15766251322055647,
+            0.8999999999999999
+          ],
+          [
+            0.40576984619924805,
+            0.5113342061221196,
+            1.7999999999999998
+          ]
+        ],
+        "axis_scale_cm_per_m": 4.5,
+        "successive_pose_panel_curve_domain_s": [
+          0,
+          3
+        ]
+      },
+      "formulas": {
+        "motion": {
+          "initial_pose": "q(0) = (0, 0, 0)",
+          "constant_control_nonzero_yaw": "q(t) = ((v/omega) sin(omega t), (v/omega)(1 - cos(omega t)), omega t)",
+          "straight_motion": "q(t) = (v t, 0, 0), if omega = 0",
+          "units": {
+            "position": "m",
+            "time": "s",
+            "linear_velocity": "m/s",
+            "angular_velocity": "rad/s",
+            "heading": "rad"
+          }
+        },
+        "disc_exclusion": "r_excluded = r_robot + r_obstacle = 0.12 + 0.15 = 0.27 m"
+      },
+      "bibliography_keys": [
+        "khang_dwa",
+        "khang_dwb",
+        "khang_dwb_generator",
+        "khang_dwb_critics"
+      ],
+      "interpretation_limits": [
+        "The arcs are constant-command kinematic constructions, not StandardTrajectoryGenerator output.",
+        "The disc footprint, obstacle and three-second horizon are teaching choices.",
+        "Blue versus dashed curves describes the illustrative geometry, not measured critic scores or a controller ranking.",
+        "The positive 0.6 rad/s candidate is chosen only to show successive poses.",
+        "The 0.27 m dashed circle is an excluded robot-centre region for the disc model, not the configured costmap inflation radius."
+      ],
+      "preview": {
+        "width_pt": 398.27,
+        "height_pt": 204.05331,
+        "width_cm": 13.997589594575896,
+        "height_cm": 7.171653623910338,
+        "source_change_after_recorded_preview": "Only the panel (b) curve endpoint changed from 3.18 to 3.0 s; the recorded preview and width measurement precede this correction."
+      },
+      "checks": [
+        "Parenthesized negative angular-velocity denominators to avoid PGF parsing failure.",
+        "Negative and positive arcs verified as symmetric constant-command integrations.",
+        "Rendered robot, obstacle and exclusion-circle diameters checked as 10.8, 13.5 and 24.3 mm under the 4.5 cm/m drawing scale.",
+        "Rotated pose discs remain circular; native cubic-circle approximation differs by less than 0.003 mm in inspected diameters.",
+        "Moved q_0 away from the panel label.",
+        "Root corrected panel (b) curve domain from 0:3.18 to 0:3 s after the recorded preview, aligning its endpoint with the declared three-second horizon. Final source inspected and hash/byte count refreshed; no subsequent preview render is claimed here."
+      ]
+    },
+    {
+      "file": "Contributors/Khang/navigation/figures/tikz/mppi_receding_horizon.tex",
+      "format": "native LaTeX TikZ input",
+      "sha256": "50ca5a964b972e2fddd1bc77d65d7e2aeba144c21e2844aa2f8ed7226541fa88",
+      "bytes": 2109,
+      "data_origin": "Analytical teaching construction; no ROS, Nav2, Gazebo or hardware execution data.",
+      "parameters": {
+        "supplied_costs": [
+          1,
+          2,
+          3
+        ],
+        "temperature": 1,
+        "constant_candidate_controls_v_omega": [
+          [
+            0.2,
+            0.1
+          ],
+          [
+            0.15,
+            0.3
+          ],
+          [
+            0.1,
+            -0.1
+          ]
+        ],
+        "normalized_weights": [
+          0.6652409557748218,
+          0.24472847105479764,
+          0.09003057317038046
+        ],
+        "weighted_control_v_omega": [
+          0.17876051913022206,
+          0.13093957957688343
+        ],
+        "drawn_weighted_control_v_omega": [
+          0.178760519,
+          0.13093958
+        ],
+        "teaching_horizon_s": 4,
+        "first_application_interval_s": 0.5,
+        "first_state_x_y_theta": [
+          0.0893164215789931,
+          0.002924808462951323,
+          0.06546978978844172
+        ],
+        "drawn_first_state_position_m": [
+          0.089316422,
+          0.002924808
+        ],
+        "axis_scale_cm_per_m": 6.3
+      },
+      "formulas": {
+        "weights": "rho_i = exp(-(S_i - min(S))/lambda) / sum_r exp(-(S_r - min(S))/lambda)",
+        "weighted_control": "u_plus = sum_i rho_i u_i",
+        "motion": {
+          "initial_pose": "q(0) = (0, 0, 0)",
+          "constant_control_nonzero_yaw": "q(t) = ((v/omega) sin(omega t), (v/omega)(1 - cos(omega t)), omega t)",
+          "straight_motion": "q(t) = (v t, 0, 0), if omega = 0",
+          "units": {
+            "position": "m",
+            "time": "s",
+            "linear_velocity": "m/s",
+            "angular_velocity": "rad/s",
+            "heading": "rad"
+          }
+        },
+        "horizon_shift": "Apply only the first Delta_t = 0.5 s; shift the four-second window and obtain a new state before reoptimization."
+      },
+      "bibliography_keys": [
+        "khang_mppi",
+        "khang_mppi_impl"
+      ],
+      "interpretation_limits": [
+        "The candidate costs are supplied arithmetic inputs; they are not computed from the displayed curves.",
+        "Each illustrative candidate is constant over the four-second horizon.",
+        "Only the first half-second is marked for application.",
+        "Later horizon windows illustrate scheduling, not fabricated subsequent optimization solutions.",
+        "These teaching intervals differ from the project MPPI parameters."
+      ],
+      "preview": {
+        "width_pt": 402.75455,
+        "height_pt": 152.70116,
+        "width_cm": 14.155203500761036,
+        "height_cm": 5.36683196900512
+      },
+      "checks": [
+        "Weights and weighted command independently recomputed in double precision.",
+        "Exact first state verified as approximately (0.0893164216 m, 0.0029248085 m, 0.0654697898 rad).",
+        "Corrected first-state marker rounding and separated the first two time-axis labels.",
+        "Negative-yaw candidate parsing corrected by parenthesizing its denominator.",
+        "All rollout, time-window and state labels visually reviewed."
+      ]
+    },
+    {
+      "file": "Contributors/Khang/navigation/figures/tikz/velocity_smoothing_principle.tex",
+      "format": "native LaTeX TikZ input",
+      "sha256": "745b22ec468979acabe7cf00db29847d46e9284b16ee0652b3284dbd5dc4920a",
+      "bytes": 1001,
+      "data_origin": "Analytical teaching construction; no ROS, Nav2, Gazebo or hardware execution data.",
+      "parameters": {
+        "initial_velocity_m_s": 0.1,
+        "target_velocity_m_s": 0.25,
+        "forward_acceleration_m_s2": 0.25,
+        "smoothing_period_s": 0.05,
+        "velocity_increment_m_s": 0.0125,
+        "updates_to_target": 12,
+        "time_to_target_s": 0.6,
+        "initial_index": 0,
+        "final_index": 12,
+        "sample_times_s": [
+          0.0,
+          0.05,
+          0.1,
+          0.15,
+          0.2,
+          0.25,
+          0.3,
+          0.35,
+          0.4,
+          0.45,
+          0.5,
+          0.55,
+          0.6
+        ],
+        "sample_velocities_m_s": [
+          0.1,
+          0.1125,
+          0.125,
+          0.1375,
+          0.15,
+          0.1625,
+          0.175,
+          0.1875,
+          0.2,
+          0.2125,
+          0.225,
+          0.2375,
+          0.25
+        ],
+        "displayed_output_hold_end_s": 0.832,
+        "post_target_display": "The plot holds the attained 0.25 m/s command beyond 0.60 s to a display endpoint at 0.832 s. This is a constant-output continuation, not an additional acceleration interval."
+      },
+      "formulas": {
+        "discrete_update": "v_(k+1) = min(v_target, v_k + a Delta_t), for this positive acceleration example",
+        "required_updates": "ceil((0.25 - 0.10)/(0.25*0.05)) = 12",
+        "inter_sample_display": "Zero-order hold between discrete command updates."
+      },
+      "bibliography_keys": [
+        "khang_smoother",
+        "khang_source"
+      ],
+      "interpretation_limits": [
+        "This is an analytical command sequence, not a measured drivetrain response.",
+        "The displayed initial value is at k=0; the target is reached at k=12.",
+        "The example matches declared smoother frequency and forward acceleration, but makes no claim about runtime timing or physical tracking."
+      ],
+      "preview": {
+        "width_pt": 374.29102,
+        "height_pt": 175.53026,
+        "width_cm": 13.15482483464785,
+        "height_cm": 6.169183069046631
+      },
+      "checks": [
+        "Step increments, initial sample and twelfth update visually and numerically checked.",
+        "Target line, output staircase, axes and legend have no observed collisions."
+      ],
+      "source_anchors": [
+        {
+          "bibliography_key": "khang_source",
+          "path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+          "lines": [
+            285,
+            299
+          ],
+          "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/nav2_params.yaml#L285-L299"
+        }
+      ]
+    }
+  ]
+}

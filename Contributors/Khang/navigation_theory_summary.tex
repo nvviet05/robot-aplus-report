@@ -1,3 +1,8 @@
+\subsubsection{Navigation Architecture and Task Coordination}
+Navigation combines pose estimation, a map and costmaps, global route planning, local motion control and command execution. These components operate at different rates and spatial scales. A behavior tree coordinates their task-level progress through running, success and failure states. Replanning requests another global path; recovery attempts an action such as clearing stale observations, waiting or backing up after a failure. These decisions complement the local controller's repeated velocity computation~\cite{khang_nav2,khang_bt}.
+
+In Khang's inspected branch, \texttt{NavigateToPose} coordinates planning and following, while the default referenced tree limits repeated planning to $1$~Hz. This is separate from the $20$~Hz controller cycle. The controller protocol uses direct \texttt{FollowPath} requests with replanning and recovery disabled to isolate execution~\cite{khang_source}.
+
 \subsubsection{Pose, Map and Path}
 \label{khang:shared-theory}
 A planar robot pose is $q=(x,y,\theta)^\top$. A path specifies a geometric route through space, while a trajectory specifies how the robot moves along a route over time. A local controller uses the current pose, a path and nearby obstacles to choose velocity commands repeatedly. It does not wait until each discrete waypoint is reached before computing the next command~\cite{khang_nav2,khang_autonomy}.
@@ -14,6 +19,18 @@ An occupancy grid represents evidence about occupied and free cells. A navigatio
 \]
 The robot has a finite body, so centerline clearance and body clearance are different quantities. Inflation creates a graded penalty around obstacles to encourage greater clearance. A rolling local window keeps nearby observations available as the robot moves, whereas the global map supplies connectivity across the larger environment~\cite{khang_occupancy,khang_costmap,khang_inflation,khang_autonomy}.
 
+\paragraph{ROS 2 configuration.}
+The local costmap is a $6\times6$~m rolling window in \texttt{odom}, at $0.05$~m resolution, with obstacle and inflation layers. The global costmap is in \texttt{map} and additionally includes the static layer. The configured footprint padding is $0.01$~m, inflation radius $0.70$~m and inflation cost scaling factor $3.0$. The inflation radius describes the extent of a graded cost contribution, rather than an entirely forbidden band~\cite{khang_source,khang_inflation}.
+
+\subsubsection{AMCL Localization and SLAM Mapping}
+AMCL estimates the robot's pose within an existing map. Its particles are candidate poses, each containing a position and a heading. Odometry predicts where those candidates move; a laser scan changes their weights according to agreement with the map; normalization and resampling concentrate subsequent computation on better-supported hypotheses. Similar corridors can preserve multiple plausible pose modes~\cite{khang_amcl,khang_autonomy}.
+
+The Aplus static-map profile uses a differential motion model, a likelihood-field laser model and $500$--$2000$ particles. AMCL supplies the global map-to-odometry correction, while odometry supplies local continuity~\cite{khang_source,khang_rep105}.
+
+SLAM jointly estimates motion and a map. In an unfamiliar room, successive scans extend the mapped boundaries. Revisiting a recognized area can supply a loop-closure constraint and correct accumulated inconsistency. That constraint describes a relative geometric relationship; it does not require two revisited poses to be numerically identical~\cite{khang_slam,khang_autonomy}.
+
+The alternative Aplus mode launches SLAM Toolbox and disables AMCL bringup so that two localization components do not compete to publish the global correction. The selected mode therefore changes how the map and pose estimate are obtained~\cite{khang_source}.
+
 \subsubsection{Global Planning: Accumulated and Estimated Cost}
 For a graph path $\mathcal P$, the objective is to minimize the sum of its transition costs. Dijkstra stores the best discovered start-to-vertex cost $g(n)$ and processes the unsettled vertex with the smallest value. Neighbor costs are updated by
 \begin{equation}
@@ -22,6 +39,9 @@ g(v)\leftarrow\min\{g(v),g(u)+c(u,v)\}.
 A* adds an estimate of the unfinished route and uses $f(n)=g(n)+h(n)$. It considers the cost already accumulated as well as the estimated cost remaining. Suitable heuristic conditions are required for an optimality guarantee. A wall can make the true remaining route much longer than the straight-line estimate, so the search still has to find valid connectivity through a doorway~\cite{khang_dijkstra,khang_astar}.
 
 Optimality is relative to the graph and its cost model. Adding an obstacle-proximity penalty can make the preferred route longer but farther from walls. A returned global path also does not establish that a robot can execute all turns under its footprint and acceleration constraints. Those conditions connect planning to local control~\cite{khang_autonomy,khang_navfn}.
+
+\paragraph{ROS 2 configuration.}
+NavFn identifiers \texttt{GridBased} and \texttt{Dijkstra} select Dijkstra propagation, while \texttt{AStar} selects A*. All three configure a $0.05$~m planner tolerance. Unknown traversal is disabled in the static-map profile and rewritten for SLAM. These settings describe the planner; final robot-arrival tolerances belong to the goal checker~\cite{khang_source,khang_navfn}.
 
 \subsubsection{Pure Pursuit: Turn Toward a Lookahead Point}
 Pure Pursuit chooses a point ahead on the reference path and expresses it in the robot frame as $(x_L,y_L)$. Let $L_d=\sqrt{x_L^2+y_L^2}$ and let $\alpha$ be its bearing. A circle tangent to the robot's forward direction and passing through that point has signed radius
@@ -34,11 +54,15 @@ Its curvature and commanded yaw rate are therefore
 \end{equation}
 For a point directly ahead, the straight-motion limit is $\kappa=0$, so an infinite radius need not be computed. The geometry selects curvature; the chosen forward speed scales the yaw rate. A short lookahead reacts to nearby path details, while a larger lookahead generally smooths the reference direction but can cut corners. Regulated Pure Pursuit adds velocity regulation and collision projection to this geometric tracking principle~\cite{khang_rpp,khang_rpp_impl}.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.88\textwidth]{Contributors/Khang/navigation/figures/pure_pursuit_geometry.pdf}
-\caption[Pure Pursuit geometry]{Source-grounded mathematical illustration of the tangent-circle construction. The displayed inputs are an educational example, not measured motion. The complete derivation and diagram provenance are included in Khang's standalone navigation report.}
+\input{Contributors/Khang/navigation/figures/tikz/pure_pursuit_geometry.tex}
+\caption{Pure Pursuit geometry and successive poses under a fixed curvature.}
 \end{figure}
+
+The right panel depicts an analytical motion with a frozen command at $t=0,3,6$~s. The poses use the Aplus polygon outline, while the example motion uses $v=0.20$~m/s and $\omega=1/3$~rad/s. A running controller would update its command using fresh state and lookahead information; these spaced snapshots visualize the kinematics rather than its actual update period~\cite{khang_rpp}.
+
+The configured RPP profile instead declares a desired speed of $0.25$~m/s and a fixed base lookahead of $0.60$~m. It enables heading rotation and collision checking, with curvature and cost regulation shaping the speed~\cite{khang_source,khang_rpp_impl}.
 
 \subsubsection{DWA and DWB: Evaluate Candidate Motions}
 The Dynamic Window Approach searches velocity space $(v,\omega)$. Acceleration bounds restrict how far the commanded velocity can change over a short interval $\Delta t$. If acceleration and braking magnitudes are $a_v^+$ and $a_v^-$, the reachable linear interval is
@@ -48,6 +72,10 @@ v\in[v_c-a_v^-\Delta t,\ v_c+a_v^+\Delta t],
 intersected with the robot's velocity limits. Here $v_c$ is the current forward speed. As a teaching example, $v_c=0.10$~m/s, symmetric acceleration $0.12$~m/s$^2$ and $\Delta t=0.10$~s give $v\in[0.088,0.112]$~m/s. These example values are independent of the actual Aplus configuration~\cite{khang_dwa}.
 
 A candidate pair is propagated through a motion model to predict a short trajectory. The classical admissibility condition considers whether the robot can stop before a collision. DWB organizes trajectory evaluation through critics for obstacles, path tracking, goal progress and other preferences. Valid candidates receive a weighted total score, and a lower-scoring candidate is selected. Only the current command is applied before the next feedback cycle. The control period, rollout horizon and numerical integration step therefore serve different purposes~\cite{khang_dwb,khang_dwb_generator,khang_dwb_critics}.
+
+The actual DWB profile permits forward speeds from $0$ to $0.25$~m/s and $|\omega|\le0.7$~rad/s. Its rollout horizon is $1.4$~s, with $12\times1\times23$ nominal velocity samples before validity filtering~\cite{khang_source}.
+
+The Controller Server runs nominally at $20$~Hz, giving a $0.05$~s control period. This does not by itself determine DWB's reachable sampling interval. The inspected profile omits an explicit generator; the referenced Jazzy default is \texttt{StandardTrajectoryGenerator}, which uses \texttt{sim\_time}. \texttt{LimitedAccelGenerator} instead uses a short acceleration period. With current speed $0.10$~m/s and the actual acceleration/braking magnitudes $0.25/0.45$~m/s$^2$, a $0.05$~s teaching calculation gives $[0.0775,0.1125]$~m/s. The Standard generator's $1.4$~s interval clips to $[0,0.25]$~m/s before other filtering. Applying the textbook short window to this profile without checking the generator would therefore misdescribe the software~\cite{khang_source,khang_dwb_generator}.
 
 \subsubsection{MPPI: Improve a Sequence Using Weighted Samples}
 MPPI maintains a sequence of future controls, perturbs that sequence, predicts the resulting trajectories and assigns each rollout a cost. For candidate $k$ with cost $S_k$, normalized exponential weights take the form
@@ -60,30 +88,10 @@ Here $S_{\min}=\min_j S_j$ is the smallest candidate cost. Lower-cost candidates
 
 The controllers consequently solve the local decision differently: RPP derives a geometric tracking curvature, DWB scores candidate motions, and MPPI improves a control sequence through weighted samples. Their equations explain mechanisms rather than a performance ranking. Limited prediction, map uncertainty and the final command-processing stages remain relevant to all three.
 
-\subsubsection{Mapping the Theory to Khang's ROS 2 Profile}
-The preceding principles can now be mapped to source commit \texttt{ddce1b0} of \texttt{khangn/dev/navigation}. The launch file inserts the selected DWB, MPPI or RPP profile into \texttt{FollowPath}, with DWB selected by default. Static-map localization uses AMCL with a likelihood-field sensor model and 500--2,000 particles; the alternative mode uses SLAM Toolbox. Their ownership of the global localization transform is mutually exclusive in the intended operating modes~\cite{khang_source,khang_amcl,khang_slam}.
+The Aplus MPPI profile uses the differential-drive model, $2000$ samples and $56$ time steps of $0.05$~s, giving a $2.8$~s horizon. It permits linear velocity from $-0.25$ to $0.25$~m/s. The temperature is $0.3$; the parameter named \texttt{gamma} scales a control-cost term and is separate from a reinforcement-learning discount factor~\cite{khang_source,khang_mppi_impl}.
 
-The local costmap is a $6\times6$~m rolling window in \texttt{odom}, at $0.05$~m resolution, with obstacle and inflation layers. The global costmap is in \texttt{map} and additionally includes the static layer. The configured footprint padding is $0.01$~m, inflation radius $0.70$~m and inflation cost scaling factor $3.0$. The inflation radius describes the extent of a graded cost contribution, rather than an entirely forbidden band~\cite{khang_source,khang_inflation}.
-
-NavFn identifiers \texttt{GridBased} and \texttt{Dijkstra} select Dijkstra propagation, while \texttt{AStar} selects A*. All three configure a $0.05$~m planner tolerance. Unknown traversal is disabled in the static-map profile and rewritten for SLAM. These settings describe the planner; final robot-arrival tolerances belong to the goal checker~\cite{khang_source,khang_navfn}.
-
-\begin{table}[htbp]
-\centering\small
-\caption{Mapping local-control principles to the declared Aplus profiles}
-\label{khang:shared-controller-profiles}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.12\textwidth}>{\raggedright\arraybackslash}p{0.23\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}X@{}}
-\toprule
-Profile & Linear limits & Main horizon or tracking value & Interpretation\\
-\midrule
-DWB & $0$--$0.25$~m/s & $1.4$~s rollout; $12\times1\times23$ nominal samples & Forward-only candidate evaluation.\\
-RPP & Desired $0.25$~m/s & Fixed base lookahead $0.60$~m & Geometric curvature with speed regulation.\\
-MPPI & $-0.25$--$0.25$~m/s & $56\times0.05=2.8$~s; $2000$ samples & Receding-horizon weighted update; reverse allowed.\\
-\bottomrule
-\end{tabularx}
-\par\smallskip{\footnotesize Source: pinned controller profiles~\cite{khang_source}. These values describe configuration, not measured outcomes.}
-\end{table}
-
-The Controller Server runs nominally at $20$~Hz, giving a $0.05$~s control period. This does not by itself determine DWB's reachable sampling interval. The inspected profile omits an explicit generator; the referenced Jazzy default is \texttt{StandardTrajectoryGenerator}, which uses \texttt{sim\_time}. \texttt{LimitedAccelGenerator} instead uses a short acceleration period. With current speed $0.10$~m/s and the actual acceleration/braking magnitudes $0.25/0.45$~m/s$^2$, a $0.05$~s teaching calculation gives $[0.0775,0.1125]$~m/s. The Standard generator's $1.4$~s interval clips to $[0,0.25]$~m/s before other filtering. Applying the textbook short window to this profile without checking the generator would therefore misdescribe the software~\cite{khang_source,khang_dwb_generator}.
+\subsubsection{Command Execution and Goal Acceptance}
+Smoothing limits how rapidly a requested velocity can change, while collision-related monitoring may intervene in the command sent to the drive system. A goal checker separately determines whether the estimated final pose satisfies its tolerances. These stages therefore affect the relationship between a controller's requested motion and the robot's eventual motion~\cite{khang_smoother,khang_collision,khang_goal_checker}.
 
 A $20$~Hz OPEN\_LOOP velocity smoother uses its preceding output to limit command changes. The navigation controller still closes a feedback loop using estimated state. Collision Monitor consumes \texttt{cmd\_vel\_smoothed} and publishes the final \texttt{cmd\_vel}. The shared goal checker uses $0.05$~m and $0.08$~rad tolerances on estimated pose; independent ground-truth and settled-state checks remain appropriate for experiments~\cite{khang_source,khang_smoother,khang_collision,khang_goal_checker}.
 

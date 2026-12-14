@@ -1,0 +1,48 @@
+% Exact Pure Pursuit construction and frozen-command motion.
+\begin{tikzpicture}[>=Latex,font=\small,line cap=round,line join=round]
+\begin{scope}[shift={(2.7,0.9)},x=4cm,y=4cm]
+ \draw[gray!55,densely dashed] plot[domain=0:360,samples=100] ({0.6*cos(\x)},{0.6+0.6*sin(\x)});
+ \draw[->] (-0.12,0)--(0.87,0) node[right] {$x_B$};
+ \draw[->] (0,-0.10)--(0,1.30) node[above] {$y_B$};
+ \coordinate (O) at (0,0);
+ \coordinate (I) at (0,0.6);
+ \coordinate (L) at (0.519615,0.3);
+ \draw[gray!70] (I)--(L) node[pos=.57,above right] {$R$};
+ \draw[gray!70] (I)--(O) node[pos=.30,left] {$R$};
+ \draw[densely dashed,gray] (L)--(0.519615,0) node[below] {$x_L$};
+ \draw[densely dashed,gray] (L)--(0,0.3) node[left] {$y_L$};
+ \draw[thick,NavBlue] (O)--(L) node[pos=.54,above] {$L_d$};
+ \draw[very thick,NavBlue,->] plot[domain=0:60,samples=45] ({0.6*sin(\x)},{0.6*(1-cos(\x))});
+ \draw plot[domain=0:30,samples=25] ({0.17*cos(\x)},{0.17*sin(\x)});
+ \node at (0.23,0.055) {$\alpha$};
+ \fill (O) circle (1.4pt);
+ \fill (I) circle (1.2pt);
+ \fill[NavBlue] (L) circle (1.6pt);
+ \node[below left] at (O) {$O$};
+ \node[above left] at (I) {$\mathrm{ICC}$};
+ \node[above right] at (L) {$P_L$};
+\end{scope}
+\begin{scope}[shift={(9.7,0.9)},x=4cm,y=4cm]
+ \draw[->] (-0.24,0)--(0.90,0) node[right] {$x$};
+ \draw[->] (0,-0.25)--(0,1.28) node[above] {$y$};
+ \draw[gray!50,densely dashed] plot[domain=0:120,samples=80] ({0.6*sin(\x)},{0.6*(1-cos(\x))});
+ \draw[NavBlue,thick,->] plot[domain=5:111,samples=70] ({0.6*sin(\x)},{0.6*(1-cos(\x))});
+ \foreach \t/\name in {0/q_0,3/q_1,6/q_2}{
+  \pgfmathsetmacro{\ang}{\t/3*180/pi}
+  \pgfmathsetmacro{\px}{0.6*sin(\ang)}
+  \pgfmathsetmacro{\py}{0.6*(1-cos(\ang))}
+  \begin{scope}[shift={(\px,\py)},rotate=\ang]
+   \draw[fill=white,draw=black!80]
+   (0.170,0.120)--(0.065,0.155)--(-0.065,0.155)--(-0.170,0.120)
+   --(-0.170,-0.120)--(-0.065,-0.155)--(0.065,-0.155)--(0.170,-0.120)--cycle;
+   \draw[->,NavBlue,thick] (0,0)--(0.20,0);
+   \fill (0,0) circle (1.0pt);
+  \end{scope}
+ }
+ \node[left] at (-0.21,-0.08) {$q_0$};
+ \node[right] at (0.76,0.28) {$q_1$};
+ \node[right] at (0.77,0.85) {$q_2$};
+\end{scope}
+\node at (3.2,0) {(a) Lookahead geometry};
+\node at (10.9,0) {(b) Successive robot poses};
+\end{tikzpicture}

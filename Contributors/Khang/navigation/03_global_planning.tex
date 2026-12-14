@@ -36,20 +36,22 @@ g(v)\leftarrow \min\{g(v),\,g(u)+c(u,v)\}.
 This operation is called \emph{relaxation}. If the candidate is smaller, $u$ becomes the predecessor of $v$. Following predecessor links backward from the goal reconstructs the path.
 
 \subsubsection{A Small Worked Example}
-Consider an educational directed graph with edges
-\[
-\begin{gathered}
-S\to A:2,\quad S\to B:5,\quad A\to B:1,\quad A\to C:4,\\
-B\to C:1,\quad B\to G:7,\quad C\to G:3.
-\end{gathered}
-\]
-The numbers are abstract edge-cost units. They are chosen to demonstrate the arithmetic and are not measurements from Robot Aplus.
+Figure~\ref{khang:fig:dijkstra-graph} gives a small directed graph for working through the algorithm.
+
+\begin{figure}[H]
+\centering
+\input{Contributors/Khang/navigation/figures/tikz/dijkstra_worked_graph.tex}
+\caption{Directed weighted graph for the Dijkstra worked example.}
+\label{khang:fig:dijkstra-graph}
+\end{figure}
+
+Each arrow specifies an allowed transition, and its label is an abstract edge cost. The highlighted route is $S\to A\to B\to C\to G$. Its cost is $2+1+1+3=7$. The numbers are chosen to demonstrate relaxation and do not represent a Robot Aplus measurement. Table~\ref{khang:tab:dijkstra-example} shows how that route is discovered.
 
 \begin{table}[htbp]
 \centering\small
-\begin{tabularx}{\textwidth}{@{}p{0.19\textwidth}p{0.22\textwidth}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Vertex processed & Relevant costs afterward & Reason\\
+\mbox{Processed vertex} & \mbox{Updated costs} & Explanation\\
 \midrule
 $S$, with $g(S)=0$ & $g(A)=2,\ g(B)=5$ & The first two routes are discovered.\\
 $A$, with $g(A)=2$ & $g(B)=3,\ g(C)=6$ & Going through $A$ reduces $B$ from $5$ to $2+1=3$.\\
@@ -58,7 +60,7 @@ $C$, with $g(C)=4$ & $g(G)=7$ & $4+3$ improves the previously discovered goal.\\
 $G$, with $g(G)=7$ & Final path cost $7$ & The goal is removed as the lowest-cost unsettled vertex.\\
 \bottomrule
 \end{tabularx}
-\caption[Dijkstra relaxation example]{A worked graph example showing why discovering the goal is different from finalizing its lowest cost. The resulting path is $S\to A\to B\to C\to G$.}
+\caption{Cost updates during Dijkstra search on the example graph.}
 \label{khang:tab:dijkstra-example}
 \end{table}
 
@@ -114,4 +116,6 @@ Three questions should be kept separate. First, does the returned path connect t
 
 A two-dimensional path describes the motion of a reference point. A robot with a non-circular footprint occupies an area that changes orientation during turns. A centerline that misses every occupied cell can still place part of the body against a wall. Clearance checks and footprint-aware local execution therefore connect the planner to the physical robot. Map discretization, uncertainty and new sensor observations also remain relevant after a path is computed.
 
-The preceding derivations establish the search principles. Chapter~\ref{khang:configuration} maps them to the project's NavFn identifiers, tolerance settings and replanning configuration. Chapter~\ref{khang:benchmark} then presents the existing repository's Dijkstra/A* path overlays and measured processing regions. Those original figures provide the empirical comparison for this report; no newly generated graph-search picture is used as a substitute for the recorded results.
+The preceding derivations establish the search principles. The following configuration mapping shows how the project selects Dijkstra or A* through NavFn. Chapter~\ref{khang:benchmark} presents the original Dijkstra/A* path overlays and measured processing regions from the repository.
+
+\input{Contributors/Khang/navigation/mapping_planners}

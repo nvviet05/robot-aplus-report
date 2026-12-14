@@ -1,34 +1,38 @@
 \section*{Abstract}
 \addcontentsline{toc}{section}{Abstract}
-Autonomous indoor navigation requires a robot to estimate its pose, represent occupied and free space, choose a route and convert that route into feasible motion. These functions are connected: localization expresses the robot and goal in compatible frames, collision geometry determines which routes are usable, and feedback control reacts to observations while following a path.
+Autonomous indoor navigation requires a robot to estimate its pose, represent traversable space, select a route and repeatedly generate feasible motion. These functions interact through a feedback system: localization supplies pose, costmaps express geometric constraints, a global planner supplies a reference path, and a local controller responds to nearby observations.
 
-This report develops the theoretical foundations of Robot Aplus navigation in a deliberate learning order. It first explains coordinate transformations, differential-drive motion, Bayesian localization, occupancy grids and configuration space. It then develops Dijkstra and A* global planning, followed by Pure Pursuit, the Dynamic Window Approach, DWB and Model Predictive Path Integral control. Variables, equations and numerical examples are introduced before their ROS~2 implementation. Five source-grounded controller diagrams show lookahead geometry, a dynamic velocity window, candidate trajectories, the MPPI update cycle and command smoothing.
+This report develops the theoretical foundations of Robot Aplus navigation using ROS~2 Jazzy and Navigation2. It begins with the system architecture, AMCL and SLAM operating modes, and behavior-tree coordination of planning, tracking and recovery. Subsequent chapters explain coordinate transformations, differential-drive motion, localization, occupancy grids, configuration space, Dijkstra/A* search and local control using RPP, DWB and MPPI.
 
-A separate chapter maps these principles to ROS~2 Jazzy and Navigation2 at project commit \texttt{ddce1b0}. It explains the active controller profiles, costmaps, localization settings, timing and command-processing chain. The empirical chapter uses six original figures from the repository's Dijkstra/A* benchmark archive, together with its recorded metrics and experimental conditions. Mathematical illustrations remain separate from measured evidence. The report concludes by identifying what the global-planner archive establishes and which questions require local-controller execution data.
+Each topic follows the same order: physical or algorithmic meaning, mathematical formulation, illustration or worked example, and the corresponding ROS~2 configuration. Native LaTeX diagrams use the document's fonts and show weighted graph search, footprint geometry, particle filtering, geometric tracking and successive robot poses. Configuration values are linked through compact citations to pinned software sources and a source-location appendix.
 
-\noindent\textbf{Keywords:} mobile robot; ROS~2; Navigation2; differential drive; AMCL; SLAM; costmap; Dijkstra; A*; DWB; RPP; MPPI.
+The experimental chapter uses six unchanged figures from the repository's Dijkstra/A* archive. It explains their metrics, aggregation and limitations while distinguishing recorded planner outputs from mathematical illustrations and the separate local-controller protocol.
+
+\noindent\textbf{Keywords:} mobile robot navigation; ROS~2; Navigation2; AMCL; SLAM; costmap; Dijkstra; A*; DWB; RPP; MPPI.
 
 \section*{Scope and Reading Guide}
 \addcontentsline{toc}{section}{Scope and Reading Guide}
-This report focuses on Khang's navigation contribution to Robot Aplus. The source branch is \code{khangn/dev/navigation}, inspected at commit \code{ddce1b0ed8390a645def5406ff3a14fa1de36df5}. PPO and SAC belong to the wider project; they appear here only where their information access and evaluation conditions interact with the classical-navigation baseline.
+The report addresses Khang's navigation contribution to Robot Aplus. The inspected implementation is commit \code{ddce1b0ed8390a645def5406ff3a14fa1de36df5} of \code{khangn/dev/navigation}. PPO and SAC belong to the broader project and appear here where information access, command ownership and evaluation conditions affect the classical-navigation baseline.
 
 \begin{table}[htbp]
 \centering\small
-\begin{tabularx}{\textwidth}{@{}p{0.18\textwidth}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.16\textwidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Location & Purpose\\
+Location & Main question\\
 \midrule
-Chapters 1--2 & Explain robot motion, coordinate frames, localization, maps and collision geometry from first principles.\\
-Chapters 3--4 & Develop global-search and local-control algorithms through equations, worked examples and controller diagrams.\\
-Chapter 5 & Map the established theory to actual Aplus parameters, launch behavior, interfaces and timing.\\
-Chapter 6 & Read the original Dijkstra/A* benchmark figures and metrics, then define the separate controller-evaluation scope.\\
-Appendices & Preserve source traceability and implementation details that are useful after the main concepts are understood.\\
+Chapter 1 & How do localization, maps, planning, control and behavior-tree coordination work together?\\
+Chapter 2 & How are robot pose, motion, sensing, AMCL and SLAM modeled?\\
+Chapter 3 & How do occupancy, footprint geometry and layered costmaps represent traversable space?\\
+Chapter 4 & How do Dijkstra and A* find a route, and how does NavFn realize them?\\
+Chapter 5 & How do RPP, DWB and MPPI produce motion, and what do the Aplus settings control?\\
+Chapter 6 & What do the original benchmark figures establish, and how is controller execution evaluated separately?\\
+Appendices & Where are the configuration details, exact source locations and advanced NavFn notes?\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\emph{Principles of Robot Autonomy}, original research papers and official ROS~2/Nav2 documentation and source code support the theoretical and implementation discussions~\cite{khang_autonomy,khang_nav2}. Earlier project learning discussions guide the order and choice of examples; they do not replace those technical references. The archived instrumentation campaign identifies NavFn~1.3.14. Other implementation defaults are checked against a separately pinned Jazzy source revision, which is a reference for interpretation rather than evidence of the exact installed binary used in every project run.
+The theory is supported by \emph{Principles of Robot Autonomy}, original algorithm papers and official ROS~2/Nav2 documentation and source code~\cite{khang_autonomy,khang_nav2}. Earlier project explanations guide the choice of examples, while technical references support the formulas and software interpretation. Within each topic, implementation details follow the theory rather than interrupting its derivation.
 
-Every numerical teaching example declares its inputs. The new controller diagrams are reproducible mathematical or procedural illustrations grounded in the cited algorithms. They do not represent recorded Robot Aplus motion. Conversely, the six benchmark PDFs are copied unchanged from \code{Evaluation_GPL}, with source paths and checksums retained. Their figures and tables describe archived planner experiments rather than new experiments executed during report preparation.
+The diagram captions briefly identify what is shown. Their interpretation, assumptions and source attribution appear in the surrounding prose. Numerical examples state their inputs and do not represent measured Robot Aplus performance. The six benchmark PDFs are original archive assets; their source paths and checksums are preserved.
 
-The inspected controller evidence includes profiles and evaluation tooling. A declared trial count is an experimental design, and a parameter table is an implementation description. Neither establishes a ranking of DWB, RPP and MPPI without the corresponding executed trials. Any additional claim about measured motion, physical deployment or a different branch requires its own identifiable evidence.
+The inspected controller evidence includes profiles and an evaluation protocol. A declared trial count describes the study design, and a parameter value describes an implementation choice. Neither establishes completed motion results or a controller ranking without the corresponding execution records.

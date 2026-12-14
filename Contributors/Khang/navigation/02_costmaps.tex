@@ -107,6 +107,28 @@ The appropriate resolution balances the physical scale of the robot,
 the accuracy of the available observations, and the computation that
 can be performed between control updates.
 
+\subsubsection{Aplus Map Files and Resolution}
+
+The default \code{aplus_indoor} map uses a $220\times180$-pixel image,
+resolution $0.05$~m/cell, and origin $(-5.5,-4.5,0)$, representing an
+$11\times9$~m area. Its image interpretation is
+\code{mode=trinary}, \code{negate=0},
+\code{occupied_thresh=0.65}, and \code{free_thresh=0.196}.
+\sourcecite{khang_project_15}{\srcfile{src/robot_aplus_navigation/maps/aplus_indoor.yaml}{1}{7}}
+These thresholds govern image conversion to occupancy values, rather
+than controller cost thresholds. Applying
+Equation~\eqref{khang:eq:worldgrid} places the world origin in cell
+$(110,90)$, whose center is $(0.025,0.025)$~m.
+
+The source-image resolution, a configured costmap resolution, and the
+actual resolution after loading a static map are separate quantities.
+The controller preparation tool verifies the archived $0.10$~m/cell
+maps against SDF geometry and produces new navigation images at
+$0.025$~m/cell by increasing each image dimension fourfold.
+\sourcecite{khang_project_20}{\srcfile{src/robot_aplus_navigation/tools/local_controller/prepare.py}{22}{56}}
+The selected map profile therefore matters when interpreting the
+resolution settings below.
+
 \subsection{Footprints and Configuration-Space Obstacles}
 
 Checking whether the robot's center is outside an obstacle is
@@ -220,6 +242,58 @@ approximates this swept-region condition, so the spacing between checks
 must be considered together with translational motion, angular motion,
 and footprint extent.
 
+\subsubsection{Aplus Footprint and Padding}
+
+Both costmaps declare the same eight-vertex footprint.
+Its first-quadrant vertices are $(0.170,0.120)$ and
+$(0.065,0.155)$~m, with the other vertices obtained by reflection
+across the body axes. The raw polygon gives
+$r_{\mathrm{in}}=0.155$~m and
+$r_{\mathrm{out}}=\sqrt{0.170^2+0.120^2}\simeq0.2081$~m.
+Both also specify \code{footprint_padding=0.01}.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{128}\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{160}}
+Nav2's \code{padFootprint} applies padding according to each
+coordinate's sign. It therefore differs from the ideal rounded
+Minkowski offset introduced in Section~\ref{khang:costmaps}
+\cite{khang_footprint_source}.
+The resulting configured polygon has
+$r_{\mathrm{in}}=0.165$~m and
+$r_{\mathrm{out}}\simeq0.2220$~m.
+
+\begin{figure}[htbp]
+\centering
+\input{\figpath/tikz/footprint_geometry.tex}
+\caption[Aplus footprint and centered radii]{The Aplus footprint and
+its centered inscribed and circumscribed circles before and after padding.}
+\label{khang:fig:footprint}
+\end{figure}
+
+Both panels use the actual eight-vertex polygon in the body $XY$ plane
+and the same metric scale. The raw and padded boundaries distinguish
+the configured body footprint from the additional margin.
+The inscribed circle reaches the closest boundary to the body origin;
+the circumscribed circle reaches the farthest vertex. Their centers
+remain at that origin, rather than following the polygon edges.
+
+The padded panel applies $0.01$~m according to the sign of each vertex
+coordinate, as in Nav2's padding implementation. This differs from the
+ideal rounded offset discussed above. The dimensions are calculated
+from the pinned configuration and do not represent measured hardware.
+Polygon and padding sources:
+\sourcecite{khang_project_10}{\srcinline{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{128}}
+and
+\sourcecite{khang_project_10}{\srcinline{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{160}};
+the coordinate-wise operation is documented by
+\cite{khang_footprint_source}.
+
+
+For an aligned $0.50$~m opening, the padded width of $0.33$~m leaves a
+calculated total clearance of $0.17$~m, or $0.085$~m per side when
+centered. This dimensional calculation uses the configured polygon.
+The orientation-dependent geometry explained in
+Equation~\eqref{khang:eq:projected-width} remains relevant during
+turning.
+
 \subsection{Occupancy Maps and Navigation Cost Fields}
 
 An occupancy grid describes what is believed to occupy the environment.
@@ -250,6 +324,16 @@ $C_{\mathrm{master}}=\max(C_{\mathrm{static}},C_{\mathrm{obs}})$
 preserves the more restrictive contribution. Clearing the observation
 layer alone then does not erase a wall retained by the static layer.
 
+\subsubsection{Cost Encoding in Nav2}
+
+Nav2's internal byte representation distinguishes free space ($0$),
+finite traversal costs ($1$--$252$), an inscribed inflated obstacle
+($253$), a lethal obstacle ($254$), and no information ($255$).
+These are cost categories rather than occupancy percentages
+\cite{khang_costmap,khang_inflation_source}.
+A visualization message can use a converted scale, so displayed values
+must be interpreted through the corresponding message convention.
+
 \subsection{Obstacle Marking and Free-Space Clearing}
 
 Sensor observations update a local geometric description through two
@@ -276,6 +360,19 @@ segment. Both operations depend on the observation geometry and time.
 When a robot rotates, applying a scan using the wrong heading rotates
 all its marks and clearing rays together. A coherent coordinate
 transformation is therefore a prerequisite for a coherent costmap.
+
+\subsubsection{Aplus Obstacle-Layer Configuration}
+
+Both obstacle layers use \code{/scan} with marking and clearing enabled.
+The marking interval is $0.08$--$2.5$~m and the raytracing interval is
+$0.08$--$3.0$~m. The option \code{inf_is_valid=true} enables suitable
+handling of positive infinite scan returns for free-space raytracing;
+it does not treat arbitrary invalid values as valid observations.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{129}{144}}
+The global layer's \code{combination_method=1} selects Max combination
+with special handling of unknown values. Consequently, clearing a
+sensor-derived mark does not necessarily remove a wall supplied by the
+static map~\cite{khang_obstacle}.
 
 \subsection{Inflation and the Preference for Clearance}
 
@@ -323,6 +420,33 @@ mathematical roles. Beyond the radius of influence, a particular
 obstacle adds no inflation cost; other obstacles and map layers may
 still contribute to the final value.
 
+\subsubsection{Aplus Inflation Configuration}
+
+In terms of distance $d$ from an obstacle cell, the configured
+inflation mechanism corresponds to
+\begin{equation}
+ C_{\mathrm{Nav2}}(d)=
+ \begin{cases}
+ 254, & d=0,\\
+ 253, & 0<d\le r_{\mathrm{in}},\\
+ \left\lfloor252\,e^{-k(d-r_{\mathrm{in}})}\right\rfloor,
+       & r_{\mathrm{in}}<d\le R_{\mathrm{infl}},\\
+ 0, & d>R_{\mathrm{infl}}.
+ \end{cases}
+ \label{khang:eq:nav2-inflation}
+\end{equation}
+The distance and cutoff are quantized on the grid.
+This is the implementation-specific counterpart of the explanatory
+field in Equation~\eqref{khang:eq:inflation}
+\cite{khang_inflation_source,khang_inflation}.
+For the current values $k=3$~m$^{-1}$,
+$R_{\mathrm{infl}}=0.70$~m, and padded
+$r_{\mathrm{in}}=0.165$~m, the formula gives costs $168$ at
+$d=0.30$~m and $92$ at $d=0.50$~m.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{125}{128}}
+The influence radius expresses a clearance preference; it is not a
+requirement to keep the body $0.70$~m from every wall.
+
 \subsection{Global Maps, Rolling Local Windows, and New Obstacles}
 
 A global costmap supports route selection across the environment.
@@ -368,6 +492,47 @@ cooperate: the global path supplies direction toward the goal, while
 local observations determine which immediate motions remain feasible.
 The behavior of this loop also depends on the age of the observations.
 Repeating control calculations more frequently cannot create new
-sensor information between scans. The following chapters use these
+sensor information between scans.
+
+\subsubsection{Aplus Global and Local Costmaps}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{0.26\textwidth}XX@{}}
+\toprule
+Property & Global costmap & Local costmap\\
+\midrule
+Coordinate frame & \code{map} & \code{odom}\\
+Spatial extent & Global map extent, \code{rolling_window=false} & $6\times6$~m window, \code{rolling_window=true}\\
+Configured resolution & $0.05$~m/cell & $0.05$~m/cell\\
+Internal update rate & $1$~Hz & $10$~Hz\\
+Publication rate & $1$~Hz & $2$~Hz\\
+Active layers & Static, Obstacle, Inflation & Obstacle, Inflation\\
+Primary role & Route selection across the environment & Evaluation of motion near the robot\\
+\bottomrule
+\end{tabularx}
+\caption[Global and local costmap configuration]{Parameters declared in \code{nav2_params.yaml}. The global costmap's runtime dimensions and resolution also depend on the loaded map.}
+\label{khang:tab:costmaps}
+\end{table}
+
+Table~\ref{khang:tab:costmaps} summarizes the two parameter groups.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{108}{184}}
+The local window contains $120\times120=14\,400$ cells at its
+configured resolution. Its origin shifts within \code{odom}; its axes
+do not rotate with \code{base_link}. The global map supplies larger
+spatial context through its static layer, with
+\code{map_subscribe_transient_local=true}.
+\sourcecite{khang_project_10}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{146}{184}}
+
+The local costmap's 10~Hz update setting and 2~Hz publication setting
+have different roles: internal updates can occur more often than RViz
+receives a published image. Likewise, a controller can evaluate more
+commands than there are new sensor observations. These timing
+relationships implement the feedback loop described at the end of
+Section~\ref{khang:costmaps}; their configured rates must be
+distinguished from observed timing in an evaluation.
+
+The following chapters use these
 environment representations to explain global search and local
 trajectory selection.

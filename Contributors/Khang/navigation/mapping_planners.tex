@@ -1,4 +1,5 @@
-\subsection{Global Planning: From Graph Search to NavFn}
+\subsection{ROS 2 Realization: NavFn Planner Selection}
+\label{khang:mapping-planners}
 \begin{table}[htbp]
 \centering
 \small
@@ -11,14 +12,14 @@ Planner ID & Plugin & \code{use_astar} & Purpose\\
 \code{AStar} & \code{NavfnPlanner} & \code{true} & Explicit selection of A* expansion.\\
 \bottomrule
 \end{tabularx}
-\caption[Three global planner identifiers]{All three plugins use the fully qualified type \code{nav2_navfn_planner::NavfnPlanner}; \code{use_astar} selects the expansion algorithm.}
+\caption{NavFn planner identifiers and their selected expansion methods.}
 \label{khang:tab:planners}
 \end{table}
-All three declare \code{tolerance=0.05}~m and \code{allow_unknown=false}. The identifier \code{GridBased} does not introduce a third algorithm. In the SLAM mode of \code{navigation.launch.py}, \code{RewrittenYaml} overrides \code{allow_unknown} for all three planners with the value of the \code{slam} argument. The resulting SLAM configuration therefore permits traversal through unknown cells. This policy accepts uncertainty during exploration; it does not establish that unknown space is physically empty.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{212}\textsuperscript{,}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{67}{80}
+All three use \code{nav2_navfn_planner::NavfnPlanner}, with \code{use_astar} selecting the expansion algorithm. They declare \code{tolerance=0.05}~m and \code{allow_unknown=false}. The identifier \code{GridBased} does not introduce a third algorithm. In the SLAM mode of \code{navigation.launch.py}, \code{RewrittenYaml} overrides \code{allow_unknown} for all three planners with the value of the \code{slam} argument. The resulting SLAM configuration therefore permits traversal through unknown cells. This policy accepts uncertainty during exploration; it does not establish that unknown space is physically empty.\sourcecite{khang_project_10,khang_project_13}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{212}\srcfile{src/robot_aplus_navigation/launch/navigation.launch.py}{67}{80}}
 
 The planner's $0.05$~m tolerance concerns selection of a nearby endpoint when the requested goal lacks a valid potential. It is distinct from the goal checker's tolerance for declaring that the robot has reached its destination. In the version~1.3.14 wrapper, candidate points are sampled on a grid within $\pm\texttt{tolerance}$ along each coordinate axis, and the closest candidate with a valid potential is selected. This parameter must therefore not be interpreted as a universal Euclidean endpoint-error bound without checking the final path coordinates~\cite{khang_navfn_wrapper}.
 
-Similarly, \code{expected_planner_frequency=20.0} defines an expected duration threshold of $1/20=0.05$~s for warning about excessively long planning calls. It does not create a $20$~Hz replanning loop. New requests originate from an action client or behavior tree. Planner Server uses this parameter to calculate \code{max_planner_duration_}, while the orchestration layer determines the replanning schedule.\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{197}\textsuperscript{,}\upstreamfile{nav2_planner/src/planner_server.cpp}{137}{146}
+Similarly, \code{expected_planner_frequency=20.0} defines an expected duration threshold of $1/20=0.05$~s for warning about excessively long planning calls. It does not create a $20$~Hz replanning loop. New requests originate from an action client or behavior tree. Planner Server uses this parameter to calculate \code{max_planner_duration_}, while the orchestration layer determines the replanning schedule.\sourcecite{khang_project_10,khang_upstream_03}{\srcfile{src/robot_aplus_navigation/config/nav2_params.yaml}{193}{197}\upstreamfile{nav2_planner/src/planner_server.cpp}{137}{146}}
 
 
 The planner configuration selects a grid-based potential method. NavFn adds cost conversion, potential interpolation and path extraction to the abstract search principles in Chapter~\ref{khang:global}. The implementation-specific details, including the versioned endpoint and coordinate conventions used by the archive, are collected in Appendix~\ref{khang:navfn}. This separation allows the graph-search model to be understood before examining its software realization.

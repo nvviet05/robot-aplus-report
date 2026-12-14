@@ -4,42 +4,41 @@ The English report **Theoretical Foundations of Indoor Mobile Robot Navigation**
 
 ## Reading order
 
-1. **Robot foundations:** pose and coordinate transforms, differential-drive kinematics, the instantaneous center of curvature, odometry, LiDAR, Bayesian localization and SLAM.
-2. **Environment representation:** occupancy grids, coordinate discretization, footprints, configuration space, obstacle marking/clearing, inflation and rolling local windows.
-3. **Global planning:** graph costs, a worked Dijkstra example, A* priorities, heuristic conditions and physical path feasibility.
-4. **Local control:** Pure Pursuit/RPP, the Dynamic Window Approach, DWB rollout scoring, MPPI weighting and receding-horizon control, velocity smoothing and goal/progress concepts.
-5. **ROS 2 configuration mapping:** the equations and mechanisms are mapped to Aplus geometry, frames, profiles, costmaps, server parameters, launch behavior and command processing.
-6. **Original benchmark evidence:** six unchanged Dijkstra/A* figures from `Evaluation_GPL`, metrics and aggregation, interpretation limits, and the separate controller-evaluation protocol.
-7. **Conclusions**, followed by primary references, a configuration traceability appendix and advanced NavFn implementation notes.
+1. **Navigation architecture:** system layers, AMCL/SLAM operating modes, Behavior Trees, replanning, recovery, interfaces, and timing.
+2. **Motion and localization:** coordinate transforms, differential-drive kinematics, the instantaneous center of curvature, odometry, LiDAR, AMCL candidate poses and particle updates, and SLAM scan matching and loop closure.
+3. **Environment representation:** occupancy grids, grid coordinates, footprints, configuration space, marking/clearing, inflation, and rolling local windows.
+4. **Global planning:** graph costs, Dijkstra, A*, heuristic conditions, and NavFn realization.
+5. **Local control:** Pure Pursuit/RPP, DWA/DWB, MPPI, velocity smoothing, and goal/progress conditions.
+6. **Original benchmark evidence:** unchanged Dijkstra/A* figures, metrics, interpretation limits, and the separate controller-evaluation protocol.
+7. **Conclusions and appendices:** primary references, configuration/source traceability, and advanced NavFn notes.
 
-Chapters 1–4 develop theory before implementation parameters. Numerical teaching examples declare their assumptions and are distinct from actual source configuration.
+Each topic presents its theory and worked examples, followed immediately by the corresponding Aplus configuration. Numerical teaching examples state their assumptions. Short figure captions identify the subject; the explanations and qualifications follow the figures.
 
 ## Build
 
-Select `Khang_Navigation_Report.tex` as the main document for the detailed standalone report. Select `main.tex` for the shared team manuscript, which includes a condensed theory-first navigation background in Chapter 2.
-
-From the repository root, with Tectonic:
+Use `Khang_Navigation_Report.tex` for the standalone report and `main.tex` for the shared team manuscript. From the repository root:
 
     mkdir -p ../khang-navigation-build
-    tectonic -X compile --keep-logs --outdir ../khang-navigation-build Khang_Navigation_Report.tex
+    tectonic --keep-logs --outdir ../khang-navigation-build Khang_Navigation_Report.tex
 
-Alternatively, with a complete TeX Live installation:
+If a local Tectonic font-cache lookup fails and the TeX Live font directory is available, add the optional search-path flag:
 
-    latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=../khang-navigation-build Khang_Navigation_Report.tex
+    tectonic --keep-logs -Z \
+      search-path=/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm \
+      --outdir ../khang-navigation-build Khang_Navigation_Report.tex
 
-The engine-aware font setup supports pdfLaTeX and Unicode engines while retaining Latin Modern.
+With a complete TeX Live installation, XeLaTeX can be selected through `latexmk`:
 
-## Figures and provenance
+    latexmk -xelatex -interaction=nonstopmode -halt-on-error \
+      -outdir=../khang-navigation-build Khang_Navigation_Report.tex
 
-The five controller diagrams are original, source-grounded mathematical or procedural illustrations. They explain geometry and algorithms; they do not contain recorded robot motion, invented critic scores or controller rankings. Regenerate them with:
+## Diagrams and source traceability
 
-    python Contributors/Khang/navigation/scripts/generate_controller_diagrams.py
+Analytical diagrams are native TikZ inputs under [navigation/figures/tikz](navigation/figures/tikz/). They compile with the report and inherit its Latin Modern fonts. This includes the configured eight-vertex footprint and padding, the AMCL particle cycle, and the planning/control schematics. Diagram assumptions and sources are recorded in [provenance_figures.json](navigation/figures/tikz/provenance_figures.json) and [provenance_controllers.json](navigation/figures/tikz/provenance_controllers.json).
 
-Dependencies: Python 3, NumPy and Matplotlib. The script writes vector PDFs, PNG review copies and `figures/controller_diagrams_provenance.json`, which records inputs, formulas, calculations, references and checksums.
+The six benchmark PDFs under `navigation/figures/benchmark/` remain byte-for-byte copies of `Evaluation_GPL/figures/overview/` at the pinned source revision. Their original paths and SHA-256 hashes remain in `navigation/figures/benchmark/provenance.json`.
 
-The six benchmark PDFs under `figures/benchmark/` were copied byte-for-byte from `Evaluation_GPL/figures/overview/` at the pinned source commit. They are not regenerated by the controller-diagram script. `figures/benchmark/provenance.json` records their original repository paths and SHA-256 hashes.
-
-`navigation/SOURCE_MAP.md` links implementation and evidence statements to pinned files and line ranges. `navigation/configuration_snapshot.json` retains the inspected values and source-file checksums. `navigation/VALIDATION.md` records the final document checks.
+Compact numerical citations in the text expand into full paths and line ranges in `navigation/source_locations.tex`. [SOURCE_MAP.md](navigation/SOURCE_MAP.md), `navigation/source_traceability.json`, and `navigation/configuration_snapshot.json` retain the evidence links and inspected configuration. `navigation/VALIDATION.md` records document checks.
 
 ## Evidence boundaries
 

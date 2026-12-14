@@ -25,4 +25,8 @@ The preview is saved as `../robot-aplus-report-preview/main.pdf`.
 
 ## Khang navigation theory report
 
-The standalone English thesis-style report starts at `Khang_Navigation_Report.tex`. It is grounded in the navigation source at commit `ddce1b0` and explains theory and worked examples before a separate ROS 2 configuration chapter. It includes five source-grounded controller diagrams, six original benchmark figures and primary references. See [the contributor guide](Contributors/Khang/README.md) for its structure and build commands, and [the source map](Contributors/Khang/navigation/SOURCE_MAP.md) for evidence links. The shared English manuscript also includes an expanded Nav2 background section.
+The standalone English report starts at `Khang_Navigation_Report.tex` and is grounded in navigation source commit `ddce1b0`. It opens with the navigation architecture, AMCL/SLAM modes, and Behavior Tree coordination, then explains each theory topic and its Aplus configuration together.
+
+Native TikZ diagrams inherit the document fonts, use short captions, and are explained in the following text. The six original benchmark figures remain unchanged. Compact numerical source citations are expanded into paths and line ranges in the source appendix.
+
+See [the contributor guide](Contributors/Khang/README.md) for the reading order, Tectonic and XeLaTeX build commands, and the optional local font-cache search-path workaround. [The source map](Contributors/Khang/navigation/SOURCE_MAP.md) records evidence links. The shared English manuscript retains its condensed navigation background.

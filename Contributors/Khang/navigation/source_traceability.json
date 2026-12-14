@@ -1,0 +1,1142 @@
+{
+  "project_revision": "ddce1b0ed8390a645def5406ff3a14fa1de36df5",
+  "upstream_revision": "362ed55ebd28a548a3eeac55287731697ce2a52f",
+  "sources": [
+    {
+      "key": "khang_project_01",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/Evaluation_GPL/README.md",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_02",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/Evaluation_GPL/captions.txt",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_03",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/metrics/baseline/summary.csv",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/Evaluation_GPL/metrics/baseline/summary.csv",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_04",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/metrics/expanded_nodes/summary.csv",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/Evaluation_GPL/metrics/expanded_nodes/summary.csv",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_05",
+      "kind": "project",
+      "source_path": "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_06",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/README.md",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/README.md",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_07",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/dwb.yaml",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/controllers/dwb.yaml",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_08",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_09",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/rpp.yaml",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/controllers/rpp.yaml",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_10",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/nav2_params.yaml",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_11",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/slam.yaml",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/config/slam.yaml",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_12",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/global_planning.launch.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/launch/global_planning.launch.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_13",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/launch/navigation.launch.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_14",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/slam.launch.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/launch/slam.launch.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_15",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/maps/aplus_indoor.yaml",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/maps/aplus_indoor.yaml",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_16",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/global_planner/audit.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/tools/global_planner/audit.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_17",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/global_planner/compare_planners.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/tools/global_planner/compare_planners.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_18",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/global_planner/plan_metrics.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/tools/global_planner/plan_metrics.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_19",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/local_controller/README.md",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/tools/local_controller/README.md",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_20",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/local_controller/prepare.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_navigation/tools/local_controller/prepare.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_21",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/config/bridge.yaml",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_simulation/config/bridge.yaml",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_22",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/launch/simulation.launch.py",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_simulation/launch/simulation.launch.py",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_project_23",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "url": "https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5/src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "revision": "ddce1b0"
+    },
+    {
+      "key": "khang_upstream_01",
+      "kind": "upstream",
+      "source_path": "nav2_bringup/launch/navigation_launch.py",
+      "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_bringup/launch/navigation_launch.py",
+      "revision": "362ed55"
+    },
+    {
+      "key": "khang_upstream_02",
+      "kind": "upstream",
+      "source_path": "nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml",
+      "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml",
+      "revision": "362ed55"
+    },
+    {
+      "key": "khang_upstream_03",
+      "kind": "upstream",
+      "source_path": "nav2_planner/src/planner_server.cpp",
+      "url": "https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/nav2_planner/src/planner_server.cpp",
+      "revision": "362ed55"
+    }
+  ],
+  "locations": [
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "start_line": 14,
+      "end_line": 25,
+      "citation_key": "khang_project_05"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "start_line": 127,
+      "end_line": 134,
+      "citation_key": "khang_project_05"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "start_line": 210,
+      "end_line": 214,
+      "citation_key": "khang_project_05"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/launch/simulation.launch.py",
+      "start_line": 45,
+      "end_line": 53,
+      "citation_key": "khang_project_22"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/config/bridge.yaml",
+      "start_line": 11,
+      "end_line": 20,
+      "citation_key": "khang_project_21"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "start_line": 4,
+      "end_line": 13,
+      "citation_key": "khang_project_05"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "start_line": 119,
+      "end_line": 124,
+      "citation_key": "khang_project_05"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_description/urdf/mobile_robot.urdf.xacro",
+      "start_line": 180,
+      "end_line": 182,
+      "citation_key": "khang_project_05"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "start_line": 47,
+      "end_line": 57,
+      "citation_key": "khang_project_23"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "start_line": 22,
+      "end_line": 43,
+      "citation_key": "khang_project_23"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 20,
+      "end_line": 29,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 3,
+      "end_line": 7,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 29,
+      "end_line": 40,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 19,
+      "end_line": 22,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 34,
+      "end_line": 41,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 30,
+      "end_line": 36,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 126,
+      "end_line": 145,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/slam.yaml",
+      "start_line": 1,
+      "end_line": 8,
+      "citation_key": "khang_project_11"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/slam.launch.py",
+      "start_line": 39,
+      "end_line": 64,
+      "citation_key": "khang_project_14"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/slam.yaml",
+      "start_line": 9,
+      "end_line": 36,
+      "citation_key": "khang_project_11"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/slam.yaml",
+      "start_line": 20,
+      "end_line": 22,
+      "citation_key": "khang_project_11"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/slam.yaml",
+      "start_line": 39,
+      "end_line": 46,
+      "citation_key": "khang_project_11"
+    },
+    {
+      "chapter_file": "01_foundations.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/slam.launch.py",
+      "start_line": 16,
+      "end_line": 35,
+      "citation_key": "khang_project_14"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/maps/aplus_indoor.yaml",
+      "start_line": 1,
+      "end_line": 7,
+      "citation_key": "khang_project_15"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/local_controller/prepare.py",
+      "start_line": 22,
+      "end_line": 56,
+      "citation_key": "khang_project_20"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 108,
+      "end_line": 128,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 146,
+      "end_line": 160,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 108,
+      "end_line": 128,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 146,
+      "end_line": 160,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 129,
+      "end_line": 144,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 125,
+      "end_line": 128,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 108,
+      "end_line": 184,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "02_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 146,
+      "end_line": 184,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 34,
+      "end_line": 50,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 158,
+      "end_line": 161,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 76,
+      "end_line": 119,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "start_line": 22,
+      "end_line": 42,
+      "citation_key": "khang_project_23"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 76,
+      "end_line": 87,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 120,
+      "end_line": 123,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/rpp.yaml",
+      "start_line": 1,
+      "end_line": 15,
+      "citation_key": "khang_project_09"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 124,
+      "end_line": 128,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/dwb.yaml",
+      "start_line": 1,
+      "end_line": 30,
+      "citation_key": "khang_project_07"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/dwb.yaml",
+      "start_line": 1,
+      "end_line": 30,
+      "citation_key": "khang_project_07"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/dwb.yaml",
+      "start_line": 31,
+      "end_line": 45,
+      "citation_key": "khang_project_07"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "start_line": 1,
+      "end_line": 26,
+      "citation_key": "khang_project_08"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "start_line": 19,
+      "end_line": 29,
+      "citation_key": "khang_project_08"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "start_line": 7,
+      "end_line": 31,
+      "citation_key": "khang_project_08"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "start_line": 32,
+      "end_line": 89,
+      "citation_key": "khang_project_08"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "start_line": 57,
+      "end_line": 93,
+      "citation_key": "khang_project_08"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 214,
+      "end_line": 221,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 285,
+      "end_line": 299,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 285,
+      "end_line": 299,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 102,
+      "end_line": 106,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 78,
+      "end_line": 106,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 301,
+      "end_line": 312,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 313,
+      "end_line": 340,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "start_line": 58,
+      "end_line": 66,
+      "citation_key": "khang_project_23"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "start_line": 69,
+      "end_line": 72,
+      "citation_key": "khang_project_23"
+    },
+    {
+      "chapter_file": "04_local_control.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/local_controller/README.md",
+      "start_line": 13,
+      "end_line": 29,
+      "citation_key": "khang_project_19"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 7,
+      "end_line": 29,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 13,
+      "end_line": 13,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 7,
+      "end_line": 35,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 17,
+      "end_line": 17,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 12,
+      "end_line": 24,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 36,
+      "end_line": 57,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 9,
+      "end_line": 13,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 17,
+      "end_line": 19,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 39,
+      "end_line": 45,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/global_planner/compare_planners.py",
+      "start_line": 119,
+      "end_line": 155,
+      "citation_key": "khang_project_17"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/global_planner/plan_metrics.py",
+      "start_line": 81,
+      "end_line": 125,
+      "citation_key": "khang_project_18"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 36,
+      "end_line": 57,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 1,
+      "end_line": 19,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 15,
+      "end_line": 19,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 43,
+      "end_line": 45,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 1,
+      "end_line": 1,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 13,
+      "end_line": 13,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 3,
+      "end_line": 3,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 12,
+      "end_line": 14,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 26,
+      "end_line": 30,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/captions.txt",
+      "start_line": 5,
+      "end_line": 5,
+      "citation_key": "khang_project_02"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 26,
+      "end_line": 30,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/metrics/baseline/summary.csv",
+      "start_line": 1,
+      "end_line": 5,
+      "citation_key": "khang_project_03"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/metrics/expanded_nodes/summary.csv",
+      "start_line": 1,
+      "end_line": 5,
+      "citation_key": "khang_project_04"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/global_planner/audit.py",
+      "start_line": 100,
+      "end_line": 192,
+      "citation_key": "khang_project_16"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/local_controller/README.md",
+      "start_line": 11,
+      "end_line": 24,
+      "citation_key": "khang_project_19"
+    },
+    {
+      "chapter_file": "06_benchmark_evidence.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/local_controller/README.md",
+      "start_line": 16,
+      "end_line": 18,
+      "citation_key": "khang_project_19"
+    },
+    {
+      "chapter_file": "appendix_configuration.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 1,
+      "end_line": 340,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "appendix_configuration.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/dwb.yaml",
+      "start_line": 1,
+      "end_line": 45,
+      "citation_key": "khang_project_07"
+    },
+    {
+      "chapter_file": "appendix_configuration.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/rpp.yaml",
+      "start_line": 1,
+      "end_line": 15,
+      "citation_key": "khang_project_09"
+    },
+    {
+      "chapter_file": "appendix_configuration.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/controllers/mppi.yaml",
+      "start_line": 1,
+      "end_line": 93,
+      "citation_key": "khang_project_08"
+    },
+    {
+      "chapter_file": "appendix_configuration.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "start_line": 45,
+      "end_line": 72,
+      "citation_key": "khang_project_23"
+    },
+    {
+      "chapter_file": "appendix_navfn.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/global_planning.launch.py",
+      "start_line": 17,
+      "end_line": 42,
+      "citation_key": "khang_project_12"
+    },
+    {
+      "chapter_file": "appendix_navfn.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/global_planning.launch.py",
+      "start_line": 53,
+      "end_line": 81,
+      "citation_key": "khang_project_12"
+    },
+    {
+      "chapter_file": "appendix_navfn.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/global_planner/plan_metrics.py",
+      "start_line": 87,
+      "end_line": 124,
+      "citation_key": "khang_project_18"
+    },
+    {
+      "chapter_file": "appendix_navfn.tex",
+      "kind": "project",
+      "source_path": "Evaluation_GPL/README.md",
+      "start_line": 7,
+      "end_line": 18,
+      "citation_key": "khang_project_01"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "upstream",
+      "source_path": "nav2_bringup/launch/navigation_launch.py",
+      "start_line": 123,
+      "end_line": 227,
+      "citation_key": "khang_upstream_01"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 282,
+      "end_line": 340,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 49,
+      "end_line": 74,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "upstream",
+      "source_path": "nav2_bt_navigator/behavior_trees/navigate_to_pose_w_replanning_and_recovery.xml",
+      "start_line": 7,
+      "end_line": 48,
+      "citation_key": "khang_upstream_02"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 49,
+      "end_line": 82,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 193,
+      "end_line": 197,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/tools/local_controller/README.md",
+      "start_line": 11,
+      "end_line": 24,
+      "citation_key": "khang_project_19"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 34,
+      "end_line": 50,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 49,
+      "end_line": 128,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 146,
+      "end_line": 184,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/urdf/simulation.urdf.xacro",
+      "start_line": 10,
+      "end_line": 72,
+      "citation_key": "khang_project_23"
+    },
+    {
+      "chapter_file": "architecture_overview.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 285,
+      "end_line": 299,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/README.md",
+      "start_line": 15,
+      "end_line": 28,
+      "citation_key": "khang_project_06"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 34,
+      "end_line": 40,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/config/bridge.yaml",
+      "start_line": 1,
+      "end_line": 30,
+      "citation_key": "khang_project_21"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 91,
+      "end_line": 101,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_simulation/launch/simulation.launch.py",
+      "start_line": 32,
+      "end_line": 49,
+      "citation_key": "khang_project_22"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 97,
+      "end_line": 101,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 103,
+      "end_line": 114,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "mapping_foundations_costmaps.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 162,
+      "end_line": 187,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "mapping_planners.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 193,
+      "end_line": 212,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "mapping_planners.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/launch/navigation.launch.py",
+      "start_line": 67,
+      "end_line": 80,
+      "citation_key": "khang_project_13"
+    },
+    {
+      "chapter_file": "mapping_planners.tex",
+      "kind": "project",
+      "source_path": "src/robot_aplus_navigation/config/nav2_params.yaml",
+      "start_line": 193,
+      "end_line": 197,
+      "citation_key": "khang_project_10"
+    },
+    {
+      "chapter_file": "mapping_planners.tex",
+      "kind": "upstream",
+      "source_path": "nav2_planner/src/planner_server.cpp",
+      "start_line": 137,
+      "end_line": 146,
+      "citation_key": "khang_upstream_03"
+    }
+  ]
+}

@@ -19,6 +19,7 @@
 \usepackage[a4paper,left=28mm,right=23mm,top=26mm,bottom=25mm,headheight=16pt]{geometry}
 \usepackage{setspace,enumitem,fancyhdr,xcolor}
 \definecolor{BKBlue}{HTML}{123D76}
+\definecolor{NavBlue}{HTML}{35617D}
 \definecolor{KhangTeal}{HTML}{0F6B5D}
 \definecolor{KhangAmber}{HTML}{D9822B}
 \usepackage[unicode,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=BKBlue]{hyperref}
@@ -36,6 +37,7 @@
 \numberwithin{table}{section}
 \newcommand{\code}[1]{\nolinkurl{#1}}
 \newcommand{\sourcebase}{https://github.com/Thai-Khang-CE/Autonomous-Robot-Aplus/blob/ddce1b0ed8390a645def5406ff3a14fa1de36df5}
+\newcommand{\sourcecite}[2]{\unskip~\cite{#1}}
 \newcommand{\srcfile}[3]{\unskip\nobreak\footnote{\href{\sourcebase/#1\#L#2-L#3}{\nolinkurl{#1}}, lines #2--#3; source revision \texttt{ddce1b0}.}}
 \newcommand{\srcinline}[3]{\href{\sourcebase/#1\#L#2-L#3}{\nolinkurl{#1}}, lines #2--#3, revision \texttt{ddce1b0}}
 \newcommand{\upstreamfile}[3]{\unskip\nobreak\footnote{\href{https://github.com/ros-navigation/navigation2/blob/362ed55ebd28a548a3eeac55287731697ce2a52f/#1\#L#2-L#3}{\nolinkurl{#1}}, lines #2--#3; Nav2 Jazzy reference revision \texttt{362ed55}.}}
@@ -100,6 +102,8 @@ Commit: \texttt{ddce1b0ed8390a645def5406ff3a14fa1de36df5}\par}
 \input{Contributors/Khang/navigation/notation}
 \clearpage
 \pagenumbering{arabic}
+\input{Contributors/Khang/navigation/architecture_overview}
+\clearpage
 \input{Contributors/Khang/navigation/01_foundations}
 \clearpage
 \input{Contributors/Khang/navigation/02_costmaps}
@@ -107,8 +111,6 @@ Commit: \texttt{ddce1b0ed8390a645def5406ff3a14fa1de36df5}\par}
 \input{Contributors/Khang/navigation/03_global_planning}
 \clearpage
 \input{Contributors/Khang/navigation/04_local_control}
-\clearpage
-\input{Contributors/Khang/navigation/05_ros2_configuration}
 \clearpage
 \input{Contributors/Khang/navigation/06_benchmark_evidence}
 \clearpage
