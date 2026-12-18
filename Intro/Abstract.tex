@@ -5,6 +5,6 @@ On 150 shared numerical scenarios, PPO and SAC achieve mean success rates of 69.
 
 Across 280 retained static-map routes, NavFn Dijkstra and A* produce equal valid-path counts; A* reduces planning time by a median 31.68\% within routes. Current local-controller selection requires further evidence.
 
-PPO, SAC and Regulated Pure Pursuit each meet the same stopped-goal criterion in a shared Open Gazebo pilot. Later bridge-loss measurements meet the physical stopping limits with a 140~ms source-age detector, despite an original verifier failure retained in the record. PPO and SAC separately complete Open validation on timestamped-command configurations; the successful SAC run uses timing instrumentation. Full navigation qualification remains incomplete, none of the 598 planned held-out entries has run, and simulation release remains NO-GO. No system-level superiority is established.
+In Gazebo, PPO and SAC succeed on 43 and 42 of 120 static tasks, respectively. Both time out on all 49 tasks whose reference paths exceed the travel budget. In a separate moving-obstacle challenge, PPO succeeds on 15 of 60 tasks and SAC on 20. The paired intervals include zero in both studies. A bridge-loss test meets the stopping limits after correcting the interpretation of timestamps. Frequent collisions in dynamic scenes preclude release. A common Nav2 comparison remains open.
 
 \textbf{Keywords:} indoor navigation; ROS~2; Nav2; deep reinforcement learning; PPO; SAC; simulation transfer.

@@ -1,11 +1,11 @@
 \begingroup\setstretch{1.0}
 \section{Simulation Release Assessment}
 \label{sec:simulation-release-assessment}
-\textbf{Decision at the 14 December 2026 evidence cutoff: NO-GO.}
-The validation and stop trials demonstrate parts of the simulated
-system under specified configurations. Release requires moving-fault
-qualification, source-matched navigation qualification and a completed
-held-out evaluation.
+\textbf{Decision at the 18 December 2026 evidence cutoff: NO-GO.}
+Neither policy reaches the proposed success target in either cohort.
+Frequent collisions in moving-obstacle scenes remain a release risk.
+The simulation evidence does not establish physical deployment readiness.
+
 
 \subsection{Evidence timeline}
 \begin{table}[H]
@@ -26,15 +26,16 @@ PPO, SAC and the RPP configuration each met the independently scored stopped-goa
 Ten isolated stationary controls and a scheduled spin passed on source \texttt{c1a12604}. In a separate fault-eligibility attempt, the verified plateau arrived after the 600 ms window.\\
 Restrained and guarded fixtures &
 A powered fixed-chassis trial verified wheel response under restraint. A later free-body control verified loaded scheduled braking. Bridge-loss replay supports early-detector containment and retains the original live verifier failure.\\
+15--18 December & Six validation outcomes, 240 static episodes and 120 moving-obstacle episodes were scored separately. The revised scope leaves the original 299-case study incomplete.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The project evidence index for these results comprises the scheduled-braking receipt
-(\nolinkurl{b1b_guarded_rotation_prearm_schedule.GU4DP3}), the bridge-loss receipt and native trace
-(\nolinkurl{b1b_guarded_bridge_loss.z8Y5iD}), and the Open validation captures
-(\nolinkurl{c1_stamped_validation.kleHxE}, \nolinkurl{c1_open_sac_cpu_isolation.zrXcpX},
-\nolinkurl{c1_open_sac_callback_timing.cK1nmJ}). These records are retained in the engineering repository's \nolinkurl{ai/evidence} collection.
+The separate evidence package indexes each scored result by scenario, policy and SHA-256 digest.
+The static plan begins \texttt{735eff01} and the dynamic plan \texttt{89ec192e}.
+The engineering workspace retains the traces, the original verifier failure and the corrected replay.
+The tables in the report summarize these records. The raw archives are separate from the manuscript.
+
 
 \subsection{Achievements against release requirements}
 \begin{table}[H]
@@ -54,7 +55,7 @@ Three drive-disabled stop-source controls passed on the guarded fixture. The mat
 Fault containment during motion &
 A historical attempt missed its 600~ms window and a separate pivot was interrupted by its guard. Under the revised 900~ms protocol, the measured bridge-loss response met the stop, dwell and residual-yaw limits. The original live verifier failure is retained. This finding is specific to the early detector and tested configuration.\\
 Qualified navigation and held-out comparison &
-Three historical functional Open pilots establish feasibility on that case. PPO and SAC also completed Open validation in separate timestamped-command runs. The successful SAC run used timing instrumentation. The six-combination validation matrix remains incomplete. None of the 598 planned held-out entries has run.\\
+Both policies reached Open and Indoor validation goals and timed out in Narrow. The revised evaluation covered 120 static and 60 dynamic pairs. The static subset is exploratory. A matched Nav2 comparison is outstanding.\\
 \bottomrule
 \end{tabularx}
 \end{table}

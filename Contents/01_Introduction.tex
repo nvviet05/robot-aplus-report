@@ -26,7 +26,7 @@ Develop and evaluate a simulated indoor navigation system that supports classica
 \item Formulate a reproducible numerical navigation task with explicit observation, action, reward and termination definitions.
 \item Train and evaluate PPO and SAC across multiple training seeds and environment categories.
 \item Analyze learning curves, outcome distributions and recorded trajectories to characterize strengths and failure cases.
-\item Integrate frozen policies with ROS~2 and Gazebo, qualify stopping and evaluate each on the planned 299-case roster against the proposed 80\% success target (Section~\ref{sec:heldout-start-goal}).
+\item Evaluate frozen PPO and SAC policies under supervised ROS~2 control in static and dynamic Gazebo scenes, and measure stopping independently of command publication.
 \item Configure and evaluate the Nav2 planning and control components, use the available measurements to support baseline selection, and define a common comparison with PPO and SAC.
 \end{enumerate}
 
@@ -46,7 +46,7 @@ Which differences in sensing, footprint, action limits, localization and timing 
 Which planner and local-controller configuration is supported by the available component evidence, and how can the selected Nav2 system be compared with PPO and SAC under common scenarios, outcome definitions and motion constraints?
 
 \subsection{Project Scope and Boundaries}
-The work concerns simulated static indoor point-goal navigation. The completed numerical evaluations, the smaller configuration-selection experiment and the Gazebo integration trials use different protocols and are analyzed separately. Hardware deployment, dynamic-obstacle performance and a completed common Gazebo benchmark lie beyond the evidence reported here. Proposed benchmark targets are research planning values pending the applicable acceptance agreement.
+The scope covers numerical training, Gazebo point-goal navigation and classical planning experiments. We analyze static and moving-obstacle tasks separately. Physical deployment and a matched end-to-end comparison with Nav2 remain outside the evaluated scope.
 
 \subsection{Contributions and Deliverables}
 The project provides a compact navigation environment and a reproducible PPO/SAC evaluation across three layout categories. It contributes an analysis of learning progress, seed variation and the collision--timeout trade-off in narrow passages. A shared eleven-dimensional interface carries the learned policy into a ROS~2/Gazebo implementation with explicit preprocessing and supervised motion. The integration experiments identify concrete limits of simulation transfer and establish the remaining conditions for a meaningful common navigation comparison.

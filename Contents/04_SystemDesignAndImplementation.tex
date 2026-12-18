@@ -86,6 +86,8 @@ The description uses prototype primitive geometry for a two-deck differential-dr
 Gazebo supplies physics, contacts, differential-drive actuation and rendered LiDAR. A simulation launch that exits successfully or a sensor topic that exists does not by itself establish valid navigation. The model/world outputs and integration outputs are distinguished below.
 
 \subsubsection{Worlds and Dynamic Obstacles}
+The following description concerns the earlier simulator-only checks. The subsequent closed-loop study in Section~\ref{sec:gazebo-paired} evaluates the policies with 29 movers across 12 layouts.
+
 \input{Contributors/Dat/worlds_and_obstacles}
 
 \subsubsection{Simulation Launch and Spawn}
@@ -500,7 +502,7 @@ Evaluation binds scenario, start, goal, method and checkpoint to an attempt ledg
 
 Figure~\ref{fig:evaluation} separates the per-run measurement path from cross-method aggregation. A run begins with an identified scenario and method, starts only after its applicable readiness and authorization sequence, and records both requested and applied control alongside independent robot-state evidence. The episode monitor classifies terminal behavior from measured state and contacts rather than from policy reward. Trace completeness and run identity are checked before an episode is used in an aggregate.
 
-The episode runner and point-goal measurement logic are implemented; a common-benchmark protocol and result-ingestion checks are prepared [R7--R9]. The common PPO/SAC/Nav2 evaluation remains unexecuted. The prospective PPO/SAC-only protocol is described separately in Chapter~5.
+The runner records each attempt, checks the evidence against the planned method and scenario, and retains failed attempts separately from scored episodes [R7--R9]. Chapter~5 describes the paired PPO/SAC studies.
 
 \begin{figure}[htbp]\centering
 \setstretch{1.0}
@@ -519,7 +521,7 @@ The episode runner and point-goal measurement logic are implemented; a common-be
 \node[stage] (capture) at (13.8,-3.3) {Independent measurements\\Gazebo pose/contact, odometry/TF\\scan, commands and safety events};
 \node[stage] (classify) at (9.8,-3.3) {Episode monitor\\goal and stopped-state rule\\collision, timeout or incomplete};
 \node[stage] (record) at (5.8,-3.3) {Attempt ledger\\validity, pre-arm failure or episode outcome};
-\node[planned] (aggregate) at (1.8,-3.3) {Held-out method comparison\\attempted and valid denominators\\aggregate not yet run};
+\node[stage] (aggregate) at (1.8,-3.3) {Paired comparison\\valid outcomes by cohort\\and attempt coverage};
 \draw[->] (identity.east)--(setup.west);
 \draw[->,dashed,red!70!black] (setup.south)--(prefail.north);
 \draw[->,dashed,red!70!black] (prefail.south)--(record.north);
@@ -528,21 +530,21 @@ The episode runner and point-goal measurement logic are implemented; a common-be
 \draw[->] (robot.south)--(capture.north);
 \draw[->] (capture.west)--(classify.east);
 \draw[->] (classify.west)--(record.east);
-\draw[->,dashed] (record.west)--(aggregate.east);
+\draw[->] (record.west)--(aggregate.east);
 \end{tikzpicture}
-\caption[Episode evaluation and measurement flow]{Source-grounded view of per-run execution and measurement. A failed pre-arm check is retained in the attempt ledger without creating a task episode or robot motion. The dashed held-out aggregation step is protocol-only and has not been completed. Ground truth and contact evidence are evaluated separately from policy inputs.}
+\caption[Episode evaluation and measurement flow]{Pre-arm failures enter the attempt ledger without starting navigation. Ground truth and contact records support independent scoring. Only valid paired outcomes enter the method comparison.}
 \label{fig:evaluation}
 \end{figure}
 
-Numerical-to-Gazebo transfer changes sensing origin/height, collision geometry, asynchronous timing and action constraints. The design exposes these differences rather than hiding them in a common vector size. The numerical task supports controlled learning; the ROS design supplies an inspectable deployment path. Complete runtime qualification and the common Nav2 comparison remain experimental obligations.
+Numerical-to-Gazebo transfer changes sensing origin/height, collision geometry, asynchronous timing and action constraints. The design exposes these differences rather than hiding them in a common vector size. The numerical task supports controlled learning; the ROS design supplies an inspectable deployment path.
 
 \begin{table}[htbp]\centering\small
-\caption{Team responsibilities and member-validation boundaries for this chapter.}
+\caption{Subsystem contributions and shared evaluation responsibilities.}
 \begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
-Owner & Described here from inspected source & Reserved for member validation\\\midrule
-Viet & Numerical simulator, learning, adapter and policy architecture & Interpretation of complete numerical analyses\\
-Dat & Model/physics interfaces required by deployment & Geometry, inertia, contact/world and sensor outputs\\
-Khang & Inspected ROS interfaces, TF requirements and command route & Verified frame/lifecycle ownership, launch and Nav2 configuration\\
-Shared & Evaluation and outcome boundaries & Common benchmark and release conclusions\\\bottomrule
+Contributor & Subsystem & Evidence discussed here\\\midrule
+Viet & Numerical learning, policy adapter and command supervision & Checkpoints, stopping traces and paired navigation outcomes\\
+Dat & Gazebo model and sensor integration & Model structure and simulator interfaces\\
+Khang & ROS integration and classical navigation & Frame relationships, planner measurements and controller studies\\
+Shared & Platform interfaces and evaluation scope & Integration constraints and release assessment\\\bottomrule
 \end{tabularx}
 \end{table}
