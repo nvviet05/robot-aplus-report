@@ -20,7 +20,7 @@ Here $v$ is forward velocity and $\omega$ is yaw rate. The controller revises it
 In Figure~\ref{khang:joint-feedback-figure}, each solid segment represents the motion over one control interval. The dashed continuation shows the earlier prediction that the controller revises after receiving feedback. The robot can pass a path vertex without stopping. The diagrams below illustrate the control laws analytically. Chapters~5 and~6 present the experimental methods and results.
 
 \paragraph{ROS 2 configuration.}
-The Aplus Controller Server runs at a nominal $20$~Hz, corresponding to a $0.05$~s period. The navigation launch loads one controller under the \texttt{FollowPath} identifier. DWB is the default, with RPP and MPPI available as alternatives. The local costmap and the LiDAR both update at $10$~Hz, so successive commands can use the same observation~\cite{khang_source}.
+The Controller Server runs at $20$~Hz, or one update every $0.05$~s. Each stored-path trial loads a single controller under \texttt{FollowPath}. With the local costmap and LiDAR at $10$~Hz, successive commands can use the same observation~\cite{khang_source,khang_lpc}.
 
 \subsubsection{Pure Pursuit and Regulated Pure Pursuit}
 \label{khang:joint-rpp}
@@ -62,7 +62,7 @@ A short lookahead makes steering sensitive to nearby changes in the path. A long
 where $R_{\min}$ is the radius below which the controller reduces speed. Nav2 combines this speed with the cost-based limit, applies a minimum regulated speed and then slows the robot as it approaches the goal. The projected motion can still fail the collision check. Near the goal the controller can switch to in-place rotation to align the heading~\cite{khang_rpp,khang_rpp_impl}.
 
 \paragraph{ROS 2 configuration.}
-The Aplus RPP controller uses a fixed nominal lookahead of $0.60$~m (Table~\ref{tab:rpp-ros-settings}). When the remaining path lies inside the lookahead circle, the end of the path can serve as the target~\cite{khang_source,khang_rpp_impl}.
+The RPP profile specifies a nominal lookahead of $0.60$~m (Table~\ref{tab:rpp-ros-settings}). When the remaining path lies inside the lookahead circle, the endpoint can serve as the target~\cite{khang_rpp_impl,khang_lpc}.
 
 \begin{table}[H]
 \centering\small
@@ -76,7 +76,7 @@ Setting & Value & Interpretation\\
 \midrule
 Desired forward speed & $0.25$ m/s & Nominal tracking speed\\
 Lookahead distance & $0.60$ m & Fixed base lookahead\\
-Velocity-scaled lookahead & Disabled & Nav2 default for this option\\
+Velocity-scaled lookahead & Unspecified & No override in the tested profile\\
 Heading rotation speed & $0.30$ rad/s & In-place alignment request\\
 Angular acceleration limit & $0.8$ rad/s$^2$ & Limit during in-place rotation\\
 Stateful final rotation & Enabled & Retains final-heading phase\\
@@ -158,13 +158,12 @@ Velocity sampling interval & $0.35$ s & Reachability interval for sampled target
 \end{tabularx}
 \end{table}
 
-At $v_c=0.10$~m/s, the acceleration and braking limits give a hypothetical one-cycle range of
+DWB updates every $0.05$~s. The tested generator samples velocities reachable over $0.35$~s, or seven update periods. For a current speed of $0.10$~m/s the acceleration, braking and speed limits give
 \begin{align}
- v_{\mathrm{low}} &= 0.10-0.45(0.05)=0.0775~\mathrm{m/s},\\
- v_{\mathrm{high}} &= 0.10+0.25(0.05)=0.1125~\mathrm{m/s}.
+ v_{\mathrm{low}} &= \max(0,0.10-0.45\cdot0.35)=0~\mathrm{m/s},\\
+ v_{\mathrm{high}} &= \min(0.25,0.10+0.25\cdot0.35)=0.1875~\mathrm{m/s}.
 \end{align}
-The benchmark's $0.35$~s sampling interval instead gives
-$[0,0.1875]$~m/s after intersecting the reachable interval with the velocity bounds. These samples are evaluated over the $1.4$~s rollout horizon. The general launch's standard generator uses the full $1.4$~s interval for determining velocity samples, giving $[0,0.25]$~m/s in the same example. The acceleration window, rollout horizon and $0.05$~s command period therefore serve distinct purposes~\cite{khang_dwb_generator,khang_source,khang_lpc}.
+The controller filters and scores trajectories over $1.4$~s. Using this horizon to sample velocities as in the general launch would instead give $[0,0.25]$~m/s for the same initial speed~\cite{khang_dwb_generator,khang_source,khang_lpc}.
 
 \begin{table}[H]
 \centering\small
@@ -190,7 +189,7 @@ Oscillation angular reset & $0.8$ rad & Yaw change for a reset\\
 \end{tabularx}
 \end{table}
 
-The earlier DWB tuning raised the angular reset threshold from $0.2$ to $0.8$~rad to retain the turn direction through small heading changes. Displacement beyond $0.05$~m can still reset the critic, and the time-based reset is disabled by default. Independently, the progress checker accepts translation beyond $0.15$~m or rotation beyond $0.30$~rad within $10$~s. A turn can therefore register progress while the reversal restriction remains active. Subsequent tuning increased the path-alignment scale from $32$ to $64$, reduced the path-distance scale from $40$ to $32$ and the goal-distance scale from $28$ to $12$. The matched benchmark measures the combined effects of these changes and the limited-acceleration generator~\cite{khang_dwb_critics,khang_goal_checker,khang_source,khang_lpc}.
+The earlier DWB tuning raised the angular reset threshold from $0.2$ to $0.8$~rad to retain the turn direction through small heading changes. Displacement beyond $0.05$~m can still reset the critic, and the time-based reset is disabled by default. Independently, the progress checker accepts translation beyond $0.15$~m or rotation beyond $0.30$~rad within $10$~s. A turn can therefore register progress while the reversal restriction remains active. Subsequent tuning increased the path-alignment scale from $32$ to $64$, reduced the path-distance scale from $40$ to $32$ and the goal-distance scale from $28$ to $12$. The trial profile scores all critics without short-circuiting and publishes the scores. The results reflect these settings together with the generator and weights~\cite{khang_dwb_critics,khang_goal_checker,khang_source,khang_lpc}.
 
 \subsubsection{MPPI and Receding-Horizon Control}
 \label{khang:joint-mppi}

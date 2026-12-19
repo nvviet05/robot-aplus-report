@@ -13,7 +13,7 @@ Command path & Check the sole final publisher, the watchdog and abort paths (Sec
 Stopping & Interrupt delivery during rotation. Check wheel targets, independent pose and odometry (Section~\ref{sec:bridge-tests}). & Both observations met the 850~ms stop and 200~ms dwell limits after the interruption.\\[4pt]
 Goal scoring & Check contact, position and sustained rest independently (Section~\ref{sec:measurement}). & Three open-layout pilots met the arrival rule. The paired studies scored 360 separate episodes.\\[4pt]
 Path search & Compare valid paths, time and search effort on identical grids and endpoints. & Both planners returned valid paths on 280 routes (Section~\ref{sec:nav-results}).\\[4pt]
-Path tracking & Follow a supplied path and measure motion, contact and final pose. & Three controllers followed 280 matched paths each. Some paths also informed tuning (Section~\ref{sec:matched-controller-results}).\\[4pt]
+Path tracking & Follow a supplied path and measure motion, contact and final pose. & Of 840 trials, 836 passed. All three controllers completed 276 of 280 paths (Section~\ref{sec:matched-controller-results}).\\[4pt]
 Training design & Record scenario identities, model weights, budgets and seeds (Section~\ref{sec:training}). & Three independent training seeds per algorithm. The shorter tuning study has its own controls.\\[4pt]
 Matched tasks & Pair outcomes by start, goal and layout. Report both outcome and exclusion counts. & PPO and SAC share two test sets (Table~\ref{tab:gazebo-paired}). Nav2 did not run this task.\\[4pt]
 Exposure history & Check prior use of maps, starts and goals. & Tracking and static policy trials shared 12 layouts. No published tracking route matched both policy endpoints.\\

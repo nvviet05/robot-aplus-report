@@ -1,0 +1,93 @@
+\subsubsection{Matched Reference-Path Tracking}
+\label{sec:matched-controller-results}
+RPP completed all 280 paths. MPPI met the stricter pose tolerance most often. Precise placement matters for subsequent tasks such as docking.
+
+Across 28 static worlds, the three controllers completed 836 of 840 trials with no recorded non-floor contact. Paths, starts, goals, seeds and deadlines matched within each route. We used the tuned DWB generator, stateful RPP and retained MPPI profile from Section~\ref{sec:local-motion-control}. Table~\ref{tab:matched-controller-outcomes} includes every scored trial~\cite{khang_lpc}.
+
+\begin{table}[H]
+\centering\small
+\caption{Completion and strict goal attainment in the matched controller benchmark.}
+\label{tab:matched-controller-outcomes}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Outcome & DWB & MPPI & RPP\\
+\midrule
+Passed (all routes) & $278/280$ & $278/280$ & $280/280$\\
+Success rate (\%) & $99.3$ & $99.3$ & $100.0$\\
+Strict passes & $121/280$ & $264/280$ & $117/280$\\
+Open passed & $99/100$ & $100/100$ & $100/100$\\
+Indoor passed & $80/80$ & $79/80$ & $80/80$\\
+Narrow passed & $99/100$ & $99/100$ & $100/100$\\
+Lack of progress & $1$ & $2$ & $0$\\
+Timeout & $1$ & $0$ & $0$\\
+Recorded collisions & $0$ & $0$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MPPI stalled once indoors and once in a narrow passage. DWB stalled on a different narrow route and timed out in an open world. The paired 95\% interval for the difference in completion between DWB and MPPI was $[-1.43,1.43]$ percentage points. Both trailed RPP by 0.71 points (interval $[-1.79,0.00]$). The three intervals include zero.
+
+\paragraph{Accuracy and computational cost.}
+Tightening the position and heading tolerances from 15~cm and 0.15~rad to 5~cm and 0.08~rad separated the controllers (Figure~\ref{fig:tracking-precision-load}). MPPI and RPP both met the strict criterion on 115 routes. In this paired comparison, MPPI alone met it on 149 routes, RPP alone on two and neither on 14. MPPI recorded more strict passes than RPP in every world. It also accounted for 855 of the 1,290 missed control cycles on the simulation host.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.485\linewidth,viewport=361 16 720 316.8,clip]{Contributors/Khang/figures/lpc840/success_rate.pdf}\hfill
+\includegraphics[width=.485\linewidth,viewport=360 16 720 316.8,clip]{Contributors/Khang/figures/lpc840/computational_cost.pdf}
+\caption[Precision and missed control cycles on supplied paths]{Strict arrival rate and mean missed cycles per trial over all 280 routes per controller. Bars show means and whiskers show 95\% intervals clustered by world. Both panels include failures~\cite{khang_lpc}.}
+\label{fig:tracking-precision-load}
+\end{figure}
+
+\paragraph{Motion on common routes.}
+Table~\ref{tab:matched-controller-metrics} compares the same 276 successful routes for each controller. These include 79 Indoor, 98 Narrow and 99 Open routes. The four failures remain in the completion analysis.
+
+\begin{table}[H]
+\centering\small
+\caption{Mean execution metrics on the 276 routes completed by all three controllers.}
+\label{tab:matched-controller-metrics}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Metric & DWB & MPPI & RPP\\
+\midrule
+Elapsed simulation time (s) & $42.11$ & $35.33$ & $38.96$\\
+Final XY error (cm) & $5.23$ & $2.60$ & $5.27$\\
+Final yaw error ($^\circ$) & $1.19$ & $1.22$ & $2.68$\\
+Path RMSE (cm) & $3.40$ & $2.63$ & $3.72$\\
+Linear jerk RMS (m/s$^3$) & $3.36$ & $0.71$ & $0.66$\\
+Controller-server CPU (\% of one core) & $55.99$ & $67.35$ & $43.24$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MPPI saved 6.78~s over DWB on 276 joint successes (paired 95\% interval 5.86 to 7.78~s). Against RPP the saving was 3.62~s (2.89 to 4.37~s) over 278 joint successes, including the two routes DWB missed. We calculated contrasts before rounding.
+
+MPPI had the smallest mean path error in each family, ranging from 2.56 to 2.73~cm. Its time advantage over DWB was largest indoors (35.40 versus 45.04~s). DWB's mean yaw error was $0.04^\circ$ lower than MPPI's, but its position error was twice as large. RPP had the lowest mean linear jerk and CPU demand.
+
+\Needspace{8\baselineskip}
+\paragraph{Speed and tracking on two routes.}
+Figure~\ref{fig:tracking-route-example} shows two routes with the same route number in different worlds. On the 14.86~m narrow path, RPP finished in 71.00~s compared with MPPI's 78.09~s, but its tracking error was larger (3.67 versus 2.72~cm). On the 9.39~m indoor path, MPPI finished in 50.92~s, 6.36~s ahead of RPP, with a smaller error (2.21 versus 3.62~cm). The faster controller thus depended on the route.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=.49\linewidth,viewport=578 263 851 492,clip]{Contributors/Khang/figures/lpc840/recorded_tracks.png}\hfill
+\includegraphics[width=.49\linewidth,viewport=578 34 851 263,clip]{Contributors/Khang/figures/lpc840/recorded_tracks.png}
+\par\smallskip
+\begin{tikzpicture}[font=\small]
+\definecolor{dwbtrack}{RGB}{33,97,174}
+\definecolor{mppitrack}{RGB}{195,87,23}
+\definecolor{rpptrack}{RGB}{7,132,110}
+\draw[black,dashed,line width=1pt] (0,0) -- (.65,0) node[right=3pt]{A*};
+\draw[dwbtrack,line width=1.5pt] (2.0,0) -- (2.65,0) node[black,right=3pt]{DWB};
+\draw[mppitrack,line width=1.5pt] (4.4,0) -- (5.05,0) node[black,right=3pt]{MPPI};
+\draw[rpptrack,line width=1.5pt] (6.95,0) -- (7.60,0) node[black,right=3pt]{RPP};
+\end{tikzpicture}
+\caption[Recorded controller tracks in two layouts]{Gazebo tracks on two supplied A* paths. Axes are in meters. Circles mark starts, stars mark goals and black walls bound free space. Paths overlap at this scale. We selected these examples to illustrate a reversal in completion time~\cite{khang_lpc}.}
+\label{fig:tracking-route-example}
+\end{figure}
+
+The controller with the most precise arrivals also had the largest mean localization error. Across all routes, AMCL position RMSE averaged 2.51~cm for MPPI, 2.27~cm for DWB and 2.25~cm for RPP. Localization error covers the trajectory, while arrival error measures the final settled pose.
+
+\paragraph{Selection for further testing.}
+We selected NavFn A* with MPPI for its combination of low search effort, accurate placement and short tracking time. The choice carries a computational cost and two observed stalls. Before a point-goal comparison, we would repeat the two stalled routes with new seeds and check timing on the intended processor. RPP remains attractive when computation is limited.
+
+All 84 development route identifiers recur, including the 67 in the partial tuning comparison. One trial per controller and route cannot establish repeatability or performance on unseen layouts. The 25 excluded attempts affected 19 controller--route pairs. Scored trials include 22 shutdown warnings. Checking contact and settling directly requires the original telemetry~\cite{khang_source,khang_lpc}.

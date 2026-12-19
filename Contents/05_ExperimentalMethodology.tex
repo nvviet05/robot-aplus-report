@@ -12,7 +12,7 @@ Study & Sample and controls & Question\\\midrule
 Numerical navigation & 150 shared scenarios, three seeds per algorithm, two baselines & How much does learning add to local goal seeking?\\[4pt]
 Hyperparameter selection & 30 screening cases, then 150 separate test cases and three matched seeds & Do the selected settings improve performance under equal short budgets?\\[4pt]
 NavFn planning & 280 routes in 28 worlds with fixed localization & How do the two search methods differ in time and search effort?\\[4pt]
-Path tracking & 280 supplied paths per controller, one trial per path & Which controller follows the reference accurately and efficiently?\\[4pt]
+Path tracking & 840 trials on 280 supplied paths, one run per controller and path & Which controller follows the reference accurately and efficiently?\\[4pt]
 Integration and stopping & Stationary checks, motion tests, bridge interruption and goal pilots & Does the command reach the robot and stop as required under the tested conditions?\\[4pt]
 Static navigation & 120 pairs across 13 layouts & How often do the two fixed policies reach the goal within the travel budget?\\[4pt]
 Moving obstacles & 60 pairs across 12 layouts & How often do the policies arrive or collide in the presence of moving obstacles?\\
@@ -61,7 +61,7 @@ In a separate validation run, a driven obstacle continued pushing the robot afte
 \paragraph{Prior exposure.}
 Two indoor layouts occur in both development and the original policy test design. The 390 published planner requests cover all 30 original layouts. The 280 controller routes cover 28 of these layouts. Twelve of the 13 evaluated layouts also appear in tracking. These 12 contain 110 of the 120 policy tasks. Matching the original map images and checking both endpoint orders gave no exact start--goal match to a policy task in either published set~\cite{khang_source,khang_lpc}. Earlier controller development records are incomplete. We also inspected the moving layouts during preparation. These are paired tasks on known layouts. We cannot claim that all routes were unseen.
 
-The unit of comparison is a pair of valid navigation episodes. We retain infrastructure failures in the attempt history and exclude them from navigation outcomes. Section~\ref{sec:metrics} describes how we account for shared layouts.
+We pair valid episodes by task and record infrastructure failures separately. Section~\ref{sec:metrics} accounts for shared layouts.
 
 \subsubsection{Gazebo Test Scene Manifest}
 \input{Contributors/Dat/test_scene_manifest}
@@ -162,11 +162,16 @@ For tracking, we reconstructed a 0.025~m grid from the same box geometry as the 
 
 For path length $L$ in meters the deadline was $\max(30,12L+10)$ simulation seconds. Success required a successful action status and result code, no non-floor contact, continuous floor contact and settled ground-truth errors within 0.15~m and 0.15~rad. The evaluator observed one additional simulated second and checked the final four sampling intervals for translation below 5~mm and yaw change below 0.01~rad. Nav2 used tighter thresholds of 0.05~m and 0.08~rad on the estimated pose. The secondary strict measure applies these tighter limits to the settled ground-truth pose and retains all valid trials in the denominator~\cite{khang_lpc}.
 
-We compared three configurations on the same 280 routes, one scored run per route and controller. This gives 840 runs. The earlier proposal for five repetitions per route was not executed. We separated startup attempts that never dispatched a controller action. Collision, timeout, lack of progress, endpoint error and failure to settle count against a controller in valid runs. All 84 routes used in the initial controller study recur here. The results characterize performance on this set, including routes used for tuning~\cite{khang_lpc}.
+Each controller ran once on ten routes per world across 28 worlds. The 840 scored trials include failures. We counted 25 pre-dispatch attempts separately. We reused routes from tuning and excluded those earlier runs~\cite{khang_source,khang_lpc}.
 
 \subsubsection{Criteria for Selecting RPP, DWB or MPPI}
 \label{sec:nav-controller-selection}
-Table~\ref{tab:controller-selection-criteria} distinguishes the completion criterion from secondary measures. We compare execution time, tracking and computational cost on the 276 routes completed by all three controllers.
+We first compared completion and contact, then precision, tracking and time (Table~\ref{tab:controller-selection-criteria}). Let $p_i$ be sampled ground-truth positions, $g$ the goal, $\Delta\psi$ the final heading error and $\mathcal{P}$ the polyline of reference segments. We measured settled position error, absolute heading error and root mean square tracking error as
+\begin{equation}
+ e_{xy}=\lVert p_{\mathrm{final}}-g\rVert_2,\quad
+ e_\psi=\left|\operatorname{atan2}(\sin\Delta\psi,\cos\Delta\psi)\right|,\quad
+ E_{\mathcal{P}}=\sqrt{\frac{1}{n}\sum_{i=1}^n\min_{q\in\mathcal P}\lVert p_i-q\rVert_2^2}.
+\end{equation}
 
 \begin{table}[H]
 \centering\small
@@ -186,7 +191,7 @@ Reproducibility & Compare matched starts, goals, seeds, paths and deadlines. Reu
 \end{tabularx}
 \end{table}
 
-We resampled entire worlds to preserve dependence across routes. DWB only drives forward in this profile. MPPI can also reverse~\cite{khang_lpc}.
+For paired differences, the study resampled the 28 worlds 5,000 times, keeping routes and controllers together within each draw. Completion uses all 280 route pairs. Paired times use routes both controllers completed. Three-way means use the 276 joint successes~\cite{khang_lpc}.
 
 \subsubsection{Conditions for a Common Navigation Comparison}
 \label{sec:nav-baseline-qualification}

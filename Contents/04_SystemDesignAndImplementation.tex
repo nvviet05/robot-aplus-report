@@ -129,23 +129,23 @@ We used a fixed localization transform for planner requests to remove pose varia
 We chose Dijkstra as a reference because it expands cells by accumulated cost. A* also uses an estimate of the remaining cost to direct the search. The general launch selects Dijkstra through \texttt{GridBased}. For the controller study, we requested \texttt{AStar} once per route and supplied the resulting path to every controller~\cite{khang_source}. Section~\ref{sec:nav-results} compares their planning costs.
 
 \paragraph{Local controller and command processing.}
-RPP, DWB and MPPI track a supplied path using different prediction and feedback rules (Section~\ref{khang:joint-local-control}). The general launch defaults to DWB. For the matched study we loaded each controller's experimental configuration explicitly, including the acceleration-limited DWB generator. This distinction matters because the default generator samples a different velocity range~\cite{khang_source,khang_lpc}.
+RPP, DWB and MPPI track a supplied path using different prediction and feedback rules (Section~\ref{khang:joint-local-control}). The general launch defaults to DWB. For each stored path we loaded one of three controller profiles at a time. The matched DWB profile uses the acceleration-limited generator. This distinction matters because the default generator samples a different velocity range~\cite{khang_source,khang_lpc}.
 
 The choice of controller depends on the last few centimeters of the task. A controller may traverse a path quickly yet stop outside the desired heading tolerance. We therefore measured completion, final pose and computation separately (Section~\ref{sec:matched-controller-results}).
 
 \input{Contributors/Khang/navigation_implementation_depth}
 \subsection{Numerical Environment Architecture and Episode State}
 \label{sec:environment}
-The Gymnasium environment builds an eleven-component observation space and a two-component bounded action space. It stores the eight ray angles and normalizes the category sampling weights once at initialization.
+At initialization, the environment fixes the eight ray angles and normalizes the sampling weights. Its Gymnasium interface returns 11 features and accepts two bounded action components.
 
 Episode state comprises the scenario, pose, step count, cumulative return, path length and pose history. Geometry and obstacle coordinates support collision checks, range sensing and plotting. The actor receives only the observation vector.
 
 \paragraph{Reset and scenario selection.}
 A reset first checks for a supplied scene. Otherwise it uses a requested category and seed, then a fixed evaluation pool if one is active, and finally random training selection. Fixed pools cycle deterministically. Training probabilities are 0.3 for Open, 0.4 for Indoor and 0.3 for Narrow.
 
-Reset restores the starting pose, clears counters and stores the first trajectory point. It returns the initial observation and scene information. A step before reset or after the end of an episode is rejected.
+Reset clears counters, records the initial pose and returns the observation and scene information. The environment rejects a step outside an active episode.
 
-The geometry, sensing and reward calculations are separate so that the observation can be checked without training and the evaluator can compute a reference route independently of either policy.
+Separating geometry, sensing and reward lets us check observations and reference routes independently of either policy.
 
 \begin{figure}[htbp]\centering
 \setstretch{1.0}
@@ -201,6 +201,7 @@ Start clearance must exceed the robot radius by at least 0.15~m and goal clearan
 \label{fig:scenes}
 \end{figure}
 
+\FloatBarrier
 \paragraph{Navigability test.}
 The reachability screen first tests the direct segment with a disc of radius $r_{\rm robot}+0.03$~m. If blocked, an eight-connected flood fill searches free cell centers on a 0.05~m grid inflated by the same radius. Endpoints may be snapped to a free cell within three cells. Diagonal adjacency alone does not establish continuous swept clearance.
 
@@ -221,6 +222,7 @@ y'=y+v\sin\theta\,\Delta t,\quad
 \]
 At the maximum angular speed the heading changes by 0.30~rad in one step. The translation follows the initial heading over this interval, whereas the wheels in Gazebo can follow a curved path during the same interval.
 
+\Needspace{7\baselineskip}
 \paragraph{Collision detection.}
 The routine inflates each obstacle circle by robot radius and checks the proposed center segment against the resulting circles. For $p(s)=p_0+s\Delta p$, contact with obstacle center $c$ and inflated radius $R$ solves
 \[
@@ -236,10 +238,10 @@ t=-b-\sqrt{b^2-c_0}.
 The nearest nonnegative intersection with an obstacle or wall gives distance $d_k$. A sensor origin inside an obstacle yields zero. Ray casting uses the obstacle radius alone. A measured range therefore differs from the free distance available to the robot body.
 
 \paragraph{Observation normalization.}
-The adapter applies the clipping and scaling in Chapter~3. A saturated ray conveys a lower bound of 3.5~m. Goal distance uses the $6\sqrt{2}$~m room diagonal. In the example in Figure~\ref{fig:observation}, $d_g=2.090$~m and $\beta=0.515$~rad yield the three goal features $(0.246,0.492,0.870)$ to the precision of the recorded observation. Angles between rays remain unsensed. No ablation establishes that eight directions are optimal.
+Rays saturate at 3.5~m. We normalize goal distance by the $6\sqrt{2}$~m room diagonal. In the example in Figure~\ref{fig:observation}, $d_g=2.090$~m and $\beta=0.515$~rad yield the three goal features $(0.246,0.492,0.870)$ to the precision of the recorded observation. Gaps between rays remain unsensed.
 
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{Images/Chapter4/observation_geometry.pdf}
+\begin{figure}[H]\centering
+\includegraphics[width=.90\linewidth]{Images/Chapter4/observation_geometry.pdf}
 \caption[Reconstructing an observation from a recorded scene]{Ray indices follow the observation vector from the forward direction around the robot. Rays 0 and 1 saturate at the clipping distance. The other six values depend on the nearest wall or obstacle. The reconstruction uses the saved starting scene.}
 \label{fig:observation}
 \end{figure}
@@ -251,9 +253,9 @@ Collision takes priority over arrival. Either event terminates the episode. Othe
 \label{sec:networks}
 The six saved models, one for each combination of algorithm and training seed, agree on the widths shown in Figure~\ref{fig:networks}. We derived these dimensions from tensor shapes and checked the activation functions against the training metadata.
 
-PPO assigns a separate multilayer perceptron to the policy and the state value. Its two learned log standard deviations do not depend on the observation. SAC predicts both means and log standard deviations from the observation. Each SAC critic combines the eleven inputs with a two-component action. Two target networks track the full critics. Only the actors are needed to request velocities.
+PPO uses separate policy and value networks with two observation-independent log standard deviations for the policy. SAC predicts both means and log standard deviations. Each SAC critic receives eleven features and a two-component action. Each target tracks a full critic. Only actors produce commands.
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \setstretch{1.0}\input{Images/Chapter4/policy_network_architectures}
 \caption[PPO and SAC network architectures]{Architectures from the six final checkpoints. The hidden activation applies to the two 256-unit layers. The action heads predict parameters for two Gaussian components. Dashed arrows update all target critic parameters.}
 \label{fig:networks}
@@ -286,9 +288,10 @@ PPO assigns a separate multilayer perceptron to the policy and the state value. 
 
 Figure~\ref{fig:learning} explains why similar numbers of environment transitions do not imply equal computation. A PPO epoch visits a complete rollout in multiple minibatches. A SAC gradient step processes a single sample batch drawn from many earlier policies.
 
+\FloatBarrier
 \subsection{Training Configuration and Model Selection}
 \label{sec:training}
-Each extended run requested 200,000 environment transitions using one PyTorch CPU thread. Table~\ref{tab:training} gives the settings recorded for the six runs. A dash denotes a mechanism that does not enter that algorithm's configuration.
+The six runs each used one PyTorch CPU thread and requested 200,000 transitions. A dash in Table~\ref{tab:training} marks an inapplicable setting.
 
 \begin{table}[htbp]\centering\reporttable
 \caption[Training settings for the final numerical models]{Configuration of the six extended runs. Budgets and update frequencies are in environment transitions.}
@@ -341,7 +344,7 @@ The worker checks that the selected checkpoint accepts eleven inputs and returns
 The adapter retains a scan, an eight-sample odometry history, a goal and frame transforms. A pose must align with the scan in the same clock epoch. A fresh receipt does not make an old measurement valid. For AMCL, the adapter subtracts the configured 1.0~s transform tolerance from the published map-to-odometry stamp to recover the measurement time. It checks that time against the simulation clock and receipt age against the host monotonic clock. A reset invalidates cached data. Fresh feedback and an advancing clock are required before control resumes.
 
 \paragraph{LiDAR conversion.}
-The online path requires negligible planar sensor offset and aligned yaw. It checks angular coverage over a full circle and rejects malformed ranges. Positive infinity represents a missing return only for a producer configured to encode it that way. These assumptions constrain transfer to a differently mounted sensor.
+The adapter assumes negligible planar offset and aligned yaw, checks full-circle coverage and rejects malformed ranges. It treats positive infinity as a missing return only when the sensor uses that convention.
 
 For each policy direction the adapter selects the nearest angular sample. It uses the smaller range only to break ties or handle a duplicate seam. A separate clearance check takes the minimum over the complete scan. Localization expresses the pose and goal in one frame, so map information affects the relative goal even though no map enters the network.
 

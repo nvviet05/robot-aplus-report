@@ -12,7 +12,7 @@ SAC's mean numerical success rate exceeded PPO's by 6.89 percentage points. The 
 Both policies timed out on every static task whose reference route exceeded the estimated travel budget. Even on the other 71 tasks, PPO timed out 28 times and SAC 29. With moving obstacles, 37 of 83 collisions followed a period of low median forward speed. The robot could still turn. Neither Gazebo study established a difference in success between the policies.
 
 \paragraph{Classical navigation.}
-A* reduced planning time relative to Dijkstra with equal valid-path counts. For precise final positioning, the tracking results favor MPPI. RPP completed every supplied path with lower computational demand. We would test A* with MPPI first in a matched point-goal study and include RPP when processing capacity is limited.
+We selected NavFn A* with MPPI for further testing. A* reduced search effort with equal valid-path counts. MPPI reached the strict pose target on 264 of 280 paths and had the lowest mean tracking error on common successes. RPP completed all 280 paths with lower CPU demand. The two MPPI stalls warrant tests with new seeds before comparing complete navigation systems.
 
 \subsection{Limits on Deployment}
 The early detector stopped the robot after command loss under the tested conditions (Section~\ref{sec:bridge-tests}). It cannot prevent a valid command from taking the robot into the path of an obstacle. Neither policy reached the original 80\% success target in either Gazebo study. We cannot recommend autonomous physical deployment.

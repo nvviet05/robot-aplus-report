@@ -158,6 +158,7 @@ configuration choices~\cite{khang_source,khang_lpc}.
 Parameter & DWB & RPP & MPPI\\
 \midrule
 Linear velocity & $0$ to $0.25$ m/s & Desired $0.25$ m/s & $\pm0.25$ m/s\\
+Yaw rate bound & $0.70$ rad/s & --- & $0.70$ rad/s\\
 Prediction horizon & $1.4$ s & --- & $2.8$ s\\
 Velocity sampling interval & $0.35$ s & --- & ---\\
 Sampling & $12\times1\times23$ & --- & $2{,}000$ rollouts\\
@@ -166,11 +167,13 @@ Lookahead distance & --- & $0.60$ m & ---\\
 Final rotation mode & --- & Stateful & ---\\
 Heading rotation speed & --- & $0.30$ rad/s & ---\\
 Oscillation reset angle & $0.8$ rad & --- & ---\\
+Motion model & --- & --- & DiffDrive\\
+Iterations per update & --- & --- & $1$\\
 Temperature & --- & --- & $0.3$\\
 \bottomrule
 \end{tabularx}
 \end{table}
-A dash denotes a parameter with no direct counterpart in the table.
+A dash indicates an inapplicable parameter or an unspecified bound.
 For example, RPP specifies a desired forward speed, while DWB and MPPI
 specify velocity bounds. Only MPPI among these three configurations
 permits reverse motion during path following.
@@ -218,9 +221,4 @@ controller protocol and Section~\ref{sec:historical-controller-results}
 describes the development trials. Section~\ref{sec:matched-controller-results}
 reports the later campaign of $840$ scored trials~\cite{khang_source,khang_lpc}.
 
-The Gazebo, RViz and TF figures illustrate scene geometry, range sensing,
-frame connectivity and the navigation display. The images lack the
-trial identifiers and launch settings needed to associate them with
-individual measurements. The quantitative comparisons use the archived
-planner records, controller development summaries and the later
-controller trial tables.
+The Gazebo, RViz and TF captures illustrate geometry, sensing and frame connectivity. They lack the identifiers needed to associate them with specific trials. Quantitative comparisons use the planning records and controller trial tables.
