@@ -1,18 +1,18 @@
 \section{Conclusions and Future Work}
 \subsection{What the Prototype Demonstrates}
-We measured route planning, tracking and point-goal navigation separately. This distinction determines which design choices the experiments support.
+We asked whether a policy using eight ranges and a relative goal can guide a robot through indoor layouts. We also tested path search and tracking separately to measure the cost of finding a route and the accuracy of following it.
 
 \paragraph{Point-goal navigation.}
-Both policies reached 95.3\% of open numerical goals. In narrow passages PPO reached 35.3\% and SAC 50.7\%. On matched timeouts, SAC often kept turning with little progress toward the opening. A policy needs a way to recover once the direct approach fails.
+Both methods reached 95.3\% of open numerical goals. In narrow passages PPO reached 35.3\% and SAC 50.7\%. In the final ten seconds of the 35 paired timeouts, SAC accumulated a median of 5.19~rad of turning while reducing the distance to the goal by a median of only 2.3~cm.
 
 \paragraph{Learning and configuration choice.}
-SAC outperformed PPO on numerical success by 6.89 percentage points. The data did not establish an overall gain over a simple goal-seeking rule. With a fixed shorter training budget, selected settings improved mean success by 4.22 points for PPO and 5.11 for SAC. Collision rates varied with the seed, so success alone is insufficient for model selection.
+SAC's mean numerical success rate exceeded PPO's by 6.89 percentage points. The data did not establish an overall gain over a simple goal-seeking rule. With a fixed shorter training budget, selected settings improved mean success by 4.22 points for PPO and 5.11 for SAC. Collision rates varied with the seed, so success alone is insufficient for model selection.
 
 \paragraph{Transfer to Gazebo.}
-Long routes exposed the effect of the lower speed limit. Shorter routes also produced timeouts, and a nearly stationary robot could still be struck by a crossing obstacle. Neither Gazebo study identified a more reliable policy. A useful next test is whether recent scans help distinguish an approaching obstacle from one leaving the robot's path.
+Both policies timed out on every static task whose reference route exceeded the estimated travel budget. Even on the other 71 tasks, PPO timed out 28 times and SAC 29. With moving obstacles, 37 of 83 collisions followed a period of low median forward speed. The robot could still turn. Neither Gazebo study established a difference in success between the policies.
 
 \paragraph{Classical navigation.}
-A* reduced planning time relative to Dijkstra with equal valid-path counts. For precise final positioning, the tracking results favor MPPI. RPP completed every supplied path with lower computational demand. We would test A* with MPPI first in a matched point-goal study and retain RPP for resource-constrained platforms.
+A* reduced planning time relative to Dijkstra with equal valid-path counts. For precise final positioning, the tracking results favor MPPI. RPP completed every supplied path with lower computational demand. We would test A* with MPPI first in a matched point-goal study and include RPP when processing capacity is limited.
 
 \subsection{Limits on Deployment}
 The early detector stopped the robot after command loss under the tested conditions (Section~\ref{sec:bridge-tests}). It cannot prevent a valid command from taking the robot into the path of an obstacle. Neither policy reached the original 80\% success target in either Gazebo study. We cannot recommend autonomous physical deployment.
@@ -39,4 +39,4 @@ Days & Leads & Work and dependency & Evidence at completion\\\midrule
 \end{tabularx}
 \end{table}
 \FloatBarrier
-A first test of the learned controller should isolate the contribution of motion history. We would keep starts, goals, obstacle paths and the command supervisor fixed, then compare the present observation with a short sequence of scans. Reporting both contact and completion would reveal whether fewer impacts come at the cost of more timeouts. Hardware testing remains conditional on the measured stopping envelope and physical calibration.
+Can recent scans help a controller distinguish an approaching obstacle from one moving away? We would keep starts, goals, obstacle paths and the command supervisor fixed, then compare the present observation with a short sequence of scans. Reporting both contact and completion would reveal whether fewer impacts come at the cost of more timeouts. Hardware testing remains conditional on the measured stopping envelope and physical calibration.
