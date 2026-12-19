@@ -1,6 +1,6 @@
 \subsubsection{Local Controller Performance on Stored A* Paths}
 \label{sec:lpc840}
-Across 28 worlds, the three controllers completed 836 of 840 trials without any recorded collision. RPP V2 completed every route. MPPI reached the stricter pose tolerance on 264 routes, more than twice the count of either alternative. This distinction matters when the next task requires precise placement after the robot stops. The results below use the combined ledger and original figures~\cite{lpc840}. Earlier tuning subsets are excluded.
+Across 28 worlds, the three controllers completed 836 of 840 trials without any recorded collision. RPP completed every route. MPPI reached the stricter pose tolerance on 264 routes, more than twice the count of either alternative. This distinction matters when the next task requires precise placement after the robot stops. The results below use the combined ledger and original figures~\cite{lpc840}. Earlier tuning subsets are excluded.
 
 \begin{table}[H]
 \centering\small
@@ -12,7 +12,7 @@ Profile & Indoor & Narrow & Open & Passed & Strict\\
 \midrule
 DWB & 80/80 & 99/100 & 99/100 & 278/280 & 121/280\\
 MPPI & 79/80 & 99/100 & 100/100 & 278/280 & 264/280\\
-RPP V2 & 80/80 & 100/100 & 100/100 & 280/280 & 117/280\\
+RPP & 80/80 & 100/100 & 100/100 & 280/280 & 117/280\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -36,7 +36,7 @@ The four failures occurred on different routes. Restricting the three-way compar
 \label{tab:lpc-motion}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Metric & DWB & MPPI & RPP V2\\
+Metric & DWB & MPPI & RPP\\
 \midrule
 Completion time (s) & 42.11 & 35.33 & 38.96\\
 Final position error (cm) & 5.23 & 2.60 & 5.27\\

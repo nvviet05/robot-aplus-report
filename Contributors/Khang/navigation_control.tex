@@ -20,7 +20,7 @@ Here $v$ is forward velocity and $\omega$ is yaw rate. The robot moves during th
 The robot poses in Figure~\ref{khang:joint-feedback-figure} represent successive updates. Each solid segment applies the current decision; the dashed continuation is an earlier prediction that can be replaced after feedback. The diagrams in this section are analytical or qualitative illustrations with stated assumptions. Experimental methods and comparative performance are addressed in Chapters~5 and~6.
 
 \paragraph{ROS 2 configuration.}
-The navigation profile runs the Controller Server nominally at $20$~Hz, or $0.05$~s per cycle. The benchmark runs DWB, RPP V2 and MPPI separately through \texttt{FollowPath}. The local costmap and LiDAR operate at $10$~Hz, so successive control cycles can use the same observation~\cite{khang_source}.
+The navigation profile runs the Controller Server nominally at $20$~Hz, or $0.05$~s per cycle. The benchmark runs DWB, RPP and MPPI separately through \texttt{FollowPath}. The local costmap and LiDAR operate at $10$~Hz, so successive control cycles can use the same observation~\cite{khang_source}.
 
 \subsubsection{Pure Pursuit and Regulated Pure Pursuit}
 \label{khang:joint-rpp}
@@ -88,7 +88,7 @@ Minimum approach speed & $0.05$ m/s & Lower approach bound\\
 \end{tabularx}
 \end{table}
 
-Stopping and in-place rotation remain separate operating conditions. Section~\ref{sec:lpc840} evaluates this RPP V2 profile.
+Stopping and in-place rotation remain separate operating conditions. Section~\ref{sec:lpc840} evaluates this RPP profile.
 
 \subsubsection{Dynamic Windows and DWB Trajectory Evaluation}
 \label{khang:joint-dwb}
