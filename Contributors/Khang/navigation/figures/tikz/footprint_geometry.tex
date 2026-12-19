@@ -11,7 +11,7 @@
   vertexmark/.style={circle,fill=black,inner sep=1.05pt}
 ]
   \begin{scope}[shift={(3.55,0)},x=11cm,y=11cm]
-    \node at (0,0.295) {(a) Raw footprint};
+    \node at (0,0.335) {(a) Raw footprint};
     \path[fill=black!3] (0.170,0.120) -- (0.065,0.155) --
       (-0.065,0.155) -- (-0.170,0.120) -- (-0.170,-0.120) --
       (-0.065,-0.155) -- (0.065,-0.155) -- (0.170,-0.120) -- cycle;
@@ -24,15 +24,15 @@
       (-0.170,0.120) -- (-0.170,-0.120) -- (-0.065,-0.155) --
       (0.065,-0.155) -- (0.170,-0.120) -- cycle;
     \fill (0,0) circle[radius=0.0026];
-    \node[below left,inner sep=2pt] at (0,0) {$O$};
+    \node[below right,inner sep=2pt] at (0,0) {$O$};
     \node[vertexmark] at (0.170,0.120) {};
     \node[above right,inner sep=2pt] at (0.170,0.120) {$P_1$};
     \node[vertexmark] at (0.065,0.155) {};
-    \node[above,inner sep=3pt] at (0.065,0.155) {$P_2$};
+    \node[above right,inner sep=3pt] at (0.065,0.155) {$P_2$};
     \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.147139,0.147139);
-    \node[fill=white,inner sep=1pt] at (-0.108,0.108) {$r_{\rm out}$};
+    \node[fill=white,inner sep=1pt] at (-0.088,0.088) {$r_{\rm out}$};
     \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.109602,-0.109602);
-    \node[fill=white,inner sep=1pt] at (-0.084,-0.066) {$r_{\rm in}$};
+    \node[fill=white,inner sep=1pt] at (-0.074,-0.074) {$r_{\rm in}$};
     \draw[extension] (0,-0.223) -- (0,-0.264);
     \draw[extension] (0.170,-0.120) -- (0.170,-0.264);
     \draw[dimension] (0,-0.25) -- node[fill=white,inner sep=1.2pt,below=2pt] {$0.170\,\mathrm m$} (0.170,-0.25);
@@ -46,7 +46,7 @@
   \end{scope}
 
   \begin{scope}[shift={(11.15,0)},x=11cm,y=11cm]
-    \node at (0,0.295) {(b) Padded footprint};
+    \node at (0,0.335) {(b) Padded footprint};
     \path[fill=NavBlue!5] (0.180,0.130) -- (0.075,0.165) --
       (-0.075,0.165) -- (-0.180,0.130) -- (-0.180,-0.130) --
       (-0.075,-0.165) -- (0.075,-0.165) -- (0.180,-0.130) -- cycle;
@@ -59,15 +59,15 @@
       (-0.180,0.130) -- (-0.180,-0.130) -- (-0.075,-0.165) --
       (0.075,-0.165) -- (0.180,-0.130) -- cycle;
     \fill (0,0) circle[radius=0.0026];
-    \node[below left,inner sep=2pt] at (0,0) {$O$};
+    \node[below right,inner sep=2pt] at (0,0) {$O$};
     \node[vertexmark,fill=NavBlue] at (0.180,0.130) {};
     \node[above right,inner sep=2pt] at (0.180,0.130) {$P'_1$};
     \node[vertexmark,fill=NavBlue] at (0.075,0.165) {};
-    \node[above,inner sep=3pt] at (0.075,0.165) {$P'_2$};
+    \node[above right,inner sep=3pt] at (0.075,0.165) {$P'_2$};
     \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.157003,0.157003);
-    \node[fill=white,inner sep=1pt] at (-0.112,0.112) {$r_{\rm out}$};
+    \node[fill=white,inner sep=1pt] at (-0.093,0.093) {$r_{\rm out}$};
     \draw[draw=black!60,line width=0.45pt] (0,0) -- (-0.116673,-0.116673);
-    \node[fill=white,inner sep=1pt] at (-0.087,-0.068) {$r_{\rm in}$};
+    \node[fill=white,inner sep=1pt] at (-0.077,-0.077) {$r_{\rm in}$};
     \draw[extension] (0,-0.233) -- (0,-0.274);
     \draw[extension] (0.180,-0.130) -- (0.180,-0.274);
     \draw[dimension] (0,-0.26) -- node[fill=white,inner sep=1.2pt,below=2pt] {$0.180\,\mathrm m$} (0.180,-0.26);

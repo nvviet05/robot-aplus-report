@@ -1,25 +1,24 @@
 \section{Introduction}
-This project studies indoor navigation through two connected approaches on the Robot Aplus platform: a classical ROS~2/Nav2 stack and learned local-control policies. The classical stack makes localization, obstacle representation, global planning and feedback control explicit. The learning study follows PPO and SAC from numerical training into Gazebo. Their integration connects algorithmic decisions to the same robot geometry, sensing, motion and measurement requirements.
+An indoor robot can compute a collision-free path and still miss a doorway while following it. It can also reach a goal without a complete path by reacting to nearby obstacles. We study both approaches on Robot Aplus, a differential-drive robot simulated in Gazebo.
 
 \subsection{Background and Motivation}
-Indoor navigation combines geometric reasoning and feedback control. A robot must choose a route around furniture, walls and passageways, then continually adjust its motion as its estimate of the surrounding space changes. A route that is feasible for a point may be unsafe for a finite robot footprint. Limited sensing can hide an opening or a detour, and a locally attractive direction can lead toward a wall rather than through a doorway.
+A doorway illustrates the role of sensing in route choice. A map can show an opening around a corner, but a tracking error can bring the robot too close to the frame. A controller that sees only local ranges must first discover the opening, sometimes by moving away from its goal.
 
-Classical navigation systems organize these tasks into localization, planning and control. Nav2 provides a ROS~2 framework for coordinating navigation components and recovery behavior through a modular system~\cite{macenski2020nav2}. This organization makes intermediate representations available for inspection, but its performance still depends on maps, localization and controller configuration.
+Nav2 coordinates localization, planning, control and recovery in ROS~2~\cite{macenski2020nav2}. Access to the planned path lets us measure search cost separately from the accuracy with which the robot follows that path.
 
-Deep reinforcement learning offers a complementary approach: a policy learns a mapping from observations to actions through interaction with an environment. In this project, the policy receives a small range vector and a relative goal instead of a global occupancy map. PPO and SAC provide two distinct continuous-control learning approaches: PPO updates from recently collected experience, while SAC reuses experience through off-policy learning and an entropy-regularized objective~\cite{schulman2017ppo,haarnoja2018sac}. These differences motivate a comparison on the same numerical navigation task.
+A learned controller can instead choose velocities directly from local ranges and a relative goal. We study Proximal Policy Optimization (PPO), which updates a policy from recent experience, and Soft Actor-Critic (SAC), which reuses past transitions and rewards exploration through an entropy term~\cite{schulman2017ppo,haarnoja2018sac}. A goal-seeking heuristic tests whether learning adds value when the controller receives the same compact observation.
 
-A compact simulator makes that comparison affordable and reproducible, but simplifies contact, sensor placement and communication. Moving the policy into Gazebo tests whether its useful behavior survives those additional constraints. The central motivation is therefore both algorithmic and experimental: understand what the policies learn, where they fail, and which assumptions matter when the same policy becomes part of a robot system.
+A two-dimensional simulator makes repeated training practical. Its ideal rays and planar kinematics omit sensor offsets, wheel dynamics and communication delays. We therefore transfer the trained policies to a model in Gazebo and examine the consequences of a slower platform, a stricter arrival criterion and obstacles that can move into the robot's path.
 
 \subsection{Problem Statement}
-The task is point-goal navigation for a differential-drive robot in indoor layouts. A successful episode ends inside a specified goal region without a collision; an unsuccessful episode can end in collision or reach its time limit. The policy must select continuous motion using limited local information, including in layouts where moving directly toward the goal is obstructed.
+A differential-drive robot must reach a disc of radius 0.25~m without contact before time expires. In the numerical task, entering the disc is sufficient. In Gazebo, the robot must also remain stopped inside it for one continuous second of simulation time. We distinguish a navigation timeout under valid operating conditions from loss of the sensing or control data needed to evaluate an episode.
 
-The research challenge connects component design, learning and system evaluation. PPO and SAC must be evaluated under an explicit numerical task and outcome protocol. Classical planner and controller choices require measurements appropriate to their roles. Both approaches must operate through valid sensing and motion interfaces before a common Gazebo comparison is meaningful. Failure of the integrated execution path must be distinguishable from a method that navigates poorly despite receiving valid inputs.
+The policy has no map, memory or reverse action. A necessary detour may initially increase goal distance. A robot that stops in response to a crossing obstacle can still be struck. The experiments examine these limitations without assuming that a collision or timeout identifies a unique cause.
 
 \subsection{Research Objectives}
-The objectives connect classical navigation and learned behavior to the complete simulated system. They cover reproducible component evaluation, numerical learning and transfer to a differential-drive prototype.
 
 \subsubsection{General Objective}
-Develop and evaluate a simulated indoor navigation system that supports classical planning and learned continuous-control policies, documents their behavior and limitations, and enables a controlled comparison under shared task conditions.
+Determine how well a robot can reach indoor goals from sparse observations and how the sensing, timing and motion constraints of the simulated platform limit that capability. Establish what the classical navigation experiments can contribute to a future matched comparison.
 
 \subsubsection{Specific Objectives}
 \begin{enumerate}[leftmargin=*]
@@ -27,37 +26,39 @@ Develop and evaluate a simulated indoor navigation system that supports classica
 \item Train and evaluate PPO and SAC across multiple training seeds and environment categories.
 \item Analyze learning curves, outcome distributions and recorded trajectories to characterize strengths and failure cases.
 \item Evaluate frozen PPO and SAC policies under supervised ROS~2 control in static and dynamic Gazebo scenes, and measure stopping independently of command publication.
-\item Configure and evaluate the Nav2 planning and control components, use the available measurements to support baseline selection, and define a common comparison with PPO and SAC.
+\item Measure path planning and reference tracking separately, then specify the conditions for an end-to-end comparison with Nav2.
 \end{enumerate}
 
 \subsection{Research Questions}
-Four questions guide the methods and discussion. Numerical evaluation answers the learning questions, component experiments inform the classical baseline, and deployment experiments establish what can be compared in Gazebo.
 
-\subsubsection{RQ1: Navigation Feasibility}
+\subsubsection{Point-goal navigation}\label{question:feasibility}
 How effectively do the learned policies complete numerical point-goal navigation across open, indoor and narrow scenarios, and what evidence supports transferring that capability to the Gazebo prototype?
 
-\subsubsection{RQ2: Algorithm Selection and Tuning}
-What differences appear between PPO and SAC under the recorded evaluation protocols, and how do selected training configurations change performance within each algorithm?
+\subsubsection{Algorithm and configuration choice}\label{question:selection}
+How do PPO and SAC compare with a goal-seeking heuristic and with one another? Do selected hyperparameter changes improve performance at a fixed training budget?
 
-\subsubsection{RQ3: Simulation Transfer}
+\subsubsection{Transfer to Gazebo}\label{question:transfer}
 Which differences in sensing, footprint, action limits, localization and timing complicate transfer from the numerical environment to Gazebo?
 
-\subsubsection{RQ4: Classical Navigation Baseline}
-Which planner and local-controller configuration is supported by the available component evidence, and how can the selected Nav2 system be compared with PPO and SAC under common scenarios, outcome definitions and motion constraints?
+\subsubsection{Classical navigation}\label{question:classical}
+Which planners and controllers best meet the competing demands of speed, precision and computation? What would a fair comparison with the learned policies require?
 
 \subsection{Project Scope and Boundaries}
-The scope covers numerical training, Gazebo point-goal navigation and classical planning experiments. We analyze static and moving-obstacle tasks separately. Physical deployment and a matched end-to-end comparison with Nav2 remain outside the evaluated scope.
+We evaluate numerical training, Gazebo point-goal navigation, map-based planning and tracking of supplied paths. We analyze static and moving-obstacle tasks separately. Physical deployment and a matched end-to-end comparison with Nav2 remain outside the evaluated scope.
 
-\subsection{Contributions and Deliverables}
-The project provides a compact navigation environment and a reproducible PPO/SAC evaluation across three layout categories. It contributes an analysis of learning progress, seed variation and the collision--timeout trade-off in narrow passages. A shared eleven-dimensional interface carries the learned policy into a ROS~2/Gazebo implementation with explicit preprocessing and supervised motion. The integration experiments identify concrete limits of simulation transfer and establish the remaining conditions for a meaningful common navigation comparison.
+\subsection{Contributions and Team Responsibilities}\label{sec:contributions}
+We integrated the simulated base, sensors and navigation software using common coordinate frames and velocity conventions. We designed separate tests for computing a path, tracking a supplied path and reaching a goal using local ranges and a relative target. In Gazebo, map-based localization supplies the pose used to compute that target.
 
-The ROS~2 navigation stack supplies localization, costmaps, global planning and configurable local control for the robot platform. A Dijkstra/A* comparison across 28 worlds and 280 start--goal pairs supports planner selection under the tested conditions. The controller study defines how RPP, DWB and MPPI will be compared on identical paths; revised settings require new motion trials. Together, these components provide the classical baseline and measurement framework needed to investigate RQ4~\cite{khang_source}.
+\begin{description}[leftmargin=1.2em,labelindent=0pt,labelwidth=0pt,style=nextline,itemsep=4pt]
+\item[Tống Hữu Đạt \textnormal{--- Robot modeling and simulation}]
+Robot geometry, links and joints, collision and inertial properties, Gazebo environments and the simulated range sensor.
+\item[Nguyễn Khắc Thái Khang \textnormal{--- ROS~2 navigation}]
+Coordinate frames, localization and map integration, Nav2 planning and control, and comparisons of path search and reference tracking.
+\item[Nguyễn Văn Viết \textnormal{--- Learning and policy evaluation}]
+The numerical task, PPO and SAC training, baseline and configuration studies, policy adaptation to ROS~2, supervised command delivery, and paired Gazebo evaluation.
+\end{description}
 
-These contributions include negative findings. Numerical goal reaching does not guarantee passage through narrow geometry, and valid policy inference does not guarantee a complete deployed episode. Both observations shape the experimental design and the proposed next steps.
-
-\subsection{Team Responsibilities}
-The project context assigns Tong Huu Dat (2352244, CO4041) primarily to robot modelling, hardware and Gazebo; Nguyen Khac Thai Khang (2352481, CO4041) primarily to ROS 2 and integration; and Nguyen Van Viet (2353316, CO4029) primarily to AI and DRL. The robot model, ROS integration and learned policies meet at the simulated command and measurement interfaces. We share the design and interpretation of the comparative evaluation.
+We interpret the results together at the interfaces between these contributions. The physical footprint affects the space available for maneuvering, localization determines the relative goal used by the policy, and the speed limit bounds how much of a planned route can be traversed before timeout.
 
 \subsection{Organization of the Report}
-Chapter~2 develops navigation and reinforcement-learning theory and connects each navigation component to its ROS~2 configuration. Chapter~3 formulates the task and requirements, and Chapter~4 explains the robot system and design choices. Chapter~5 defines the component, learning and integrated-system experiments. Chapter~6 presents their results and distinguishes completed findings from comparisons that still require measurements. Chapter~7 answers the research questions and sets out the common development plan. Appendices summarize evidence coverage and the release assessment.
-
+Chapter~2 reviews classical and learned navigation. Chapter~3 defines the task and verification criteria. Chapter~4 explains the design decisions and their implementation. Chapters~5 and~6 describe the experiments and interpret the results. Chapter~7 connects the observed limitations to the proposed hardware study.

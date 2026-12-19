@@ -1,1 +1,11 @@
-In the split navigation configuration, Gazebo publishes odometry, TF, joint states, simulation clock and watchdog status to ROS. A dedicated feedback bridge translates the native LiDAR data into the ROS \texttt{/scan} stream. A separate command bridge accepts the supervisor's \texttt{/cmd\_vel} as a ROS \texttt{Twist} and forwards it to the native watchdog. The watchdog provides the guarded command topic consumed by DiffDrive.
+The bridges carry odometry, transforms, joint states and simulation time
+from Gazebo to ROS~2. They translate the native LiDAR stream into
+\texttt{/scan}. In the standalone Nav2 controller study, the command
+bridge forwards the final ROS \texttt{/cmd\_vel} to the Gazebo command
+topic shared by DiffDrive and its watchdog~\cite{khang_lpc}.
+
+In the supervised point-goal experiment, separate bridges handle scan
+feedback and velocity commands. The supervisor publishes a \texttt{TwistStamped} message. The bridge
+converts it to a Gazebo \texttt{Twist} with a timestamp for the native
+watchdog. Only a guarded command reaches DiffDrive. Watchdog status returns
+to ROS~2 with the other feedback signals.

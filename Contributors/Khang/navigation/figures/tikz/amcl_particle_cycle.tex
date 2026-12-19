@@ -8,7 +8,7 @@
   landmark/.style={draw=black!65,fill=black!15,line width=0.55pt},
   heading/.style={->,draw=NavBlue,line width=0.65pt},
   scanray/.style={draw=NavBlue!55,densely dashed,line width=0.45pt},
-  connector/.style={->,draw=black!45,line width=0.55pt},
+  connector/.style={->,draw=NavBlue,line width=0.75pt},
   paneltitle/.style={align=center,text width=3.35cm,anchor=south},
   panelnote/.style={font=\footnotesize,align=center,text width=3.25cm,anchor=north}
 ]
@@ -48,10 +48,10 @@
     \AMCLpose{1.9500}{1.0700}{180}{1.15}
     \AMCLpose{2.0868}{0.8982}{195}{1.15}
     \AMCLpose{1.8930}{0.9347}{170}{1.15}
-    \draw[->,draw=black!65,line width=0.55pt] (0.42,0.35) -- (0.92,0.35)
-      node[midway,above=1pt] {$\mathbf d_t$};
-    \draw[->,draw=black!65,line width=0.55pt] (2.58,1.45) -- (2.08,1.45)
-      node[midway,below=1pt] {$\mathbf d_t$};
+    \draw[->,draw=black!75,line width=0.65pt] (0.22,0.26) -- (0.87,0.26);
+    \node[font=\footnotesize] at (1.21,.28) {$\mathbf d_t$};
+    \draw[->,draw=black!75,line width=0.65pt] (2.78,1.54) -- (2.13,1.54);
+    \node[font=\footnotesize] at (1.79,1.54) {$\mathbf d_t$};
     \node[panelnote] at (1.5,-0.22) {Move each pose in its body frame};
   \end{scope}
 

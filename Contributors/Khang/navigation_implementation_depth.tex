@@ -1,11 +1,18 @@
-% Expanded implementation chapter for the one shared Robot Aplus manuscript.
-\subsection{Classical Navigation Integration and Operating Flow}
+\subsection{Integration of the Classical Navigation System}
 \label{sec:nav-integrated-implementation}
 
-The classical pipeline is a coordinated ROS~2 application, not an isolated call to NavFn. Figure~\ref{fig:nav-pipeline-deep} and the component theory in Sections~\ref{sec:classical-navigation} and~\ref{sec:local-motion-control} explain why navigation requires a valid map, a live pose estimate, a consistent obstacle representation and an executable command path. This section traces those requirements through the inspected Aplus configuration. A declared parameter documents the selected setting; it is not a substitute for a measured controller or end-to-end result~\cite{khang_source}.
+Khang integrated the classical navigation components in ROS~2 for the
+Aplus differential-drive model. On a known map, the system combines
+AMCL pose estimates, NavFn planning and a selectable local controller.
+The implementation also supports separate experiments on path computation
+and path following. Figure~\ref{fig:nav-pipeline-deep} and
+Sections~\ref{sec:classical-navigation} and~\ref{sec:local-motion-control}
+describe the underlying algorithms~\cite{khang_source}.
 
 \subsubsection{Gazebo Environment and Range Sensing}
-The indoor simulator scene contains partition walls, openings and box obstacles. The robot navigates through the free space between them. The planar LiDAR provides range measurements for map-based localization and obstacle costmap updates. A sensor's full simulated range is not the same as the range selected by the obstacle layer or the numerical RL observation model.
+The indoor scene contains partitions, doorways and box obstacles.
+A planar LiDAR supplies the scans used for localization and updates
+to the obstacle layers of the two costmaps.
 
 \IfFileExists{Contributors/Khang/figures/captures/gazebo_overview.png}{%
 \begin{figure}[H]
@@ -14,7 +21,7 @@ The indoor simulator scene contains partition walls, openings and box obstacles.
 \caption{Robot Aplus in the Gazebo indoor environment.}
 \label{fig:aplus-gazebo-overview}
 \end{figure}
-Figure~\ref{fig:aplus-gazebo-overview} shows the supplied simulator scene and robot. The internal walls divide the environment into connected passages, illustrating the need for a global route rather than straight-line motion toward the goal.
+In Figure~\ref{fig:aplus-gazebo-overview}, two partitions create passages between the three main regions of the room. A route between regions must pass through an opening or around a partition.
 }{}
 
 \IfFileExists{Contributors/Khang/figures/captures/gazebo_lidar.png}{%
@@ -24,39 +31,40 @@ Figure~\ref{fig:aplus-gazebo-overview} shows the supplied simulator scene and ro
 \caption{Gazebo visualization of planar LiDAR rays.}
 \label{fig:aplus-gazebo-lidar}
 \end{figure}
-Figure~\ref{fig:aplus-gazebo-lidar} illustrates visibility and occlusion: rays terminate at visible surfaces, while partitions hide portions of the environment. The Gazebo display shows a sensor range from $0.08$ to $10.0$~m. In the inspected navigation profile, the obstacle layer instead limits marking to $2.5$~m and raytracing to $3.0$~m. These limits determine which scan observations contribute to the costmap; they do not alter the LiDAR's underlying measurement range. The capture illustrates sensing geometry, not detection accuracy or a collision-avoidance result~\cite{khang_source}.
+Figure~\ref{fig:aplus-gazebo-lidar} shows how the partitions occlude nearby objects. The sensor produces $360$ range samples per scan at $10$~Hz, with a nominal range of $0.08$ to $10.0$~m. Each obstacle layer marks returns out to $2.5$~m and clears cells along observed rays out to $3.0$~m. AMCL can use measurements at longer range. These distinct limits allow the same scan to support local obstacle updates and global localization~\cite{khang_source}.
 }{}
 
-\subsubsection{Node Interfaces and Responsibility Boundaries}
+\subsubsection{Navigation Actions and Data Flow}
 \label{sec:nav-node-interfaces}
-The task interface receives a pose goal. The Behavior Tree navigator coordinates planning and following actions while monitoring their status. The planner builds a route in the global frame, and a controller converts that path into a time-varying velocity request using the robot's latest state and local obstacle representation. Map, odometry and sensor topics provide state rather than commands. The downstream processing chain can change or reject the request before wheel actuation. The separation is important for failure analysis: a valid \texttt{ComputePathToPose} result does not establish that \texttt{FollowPath} ran or that the final Gazebo pose reached the goal.
+A \texttt{NavigateToPose} request supplies the target pose. The behavior tree coordinates global planning through \texttt{ComputePathToPose} and local control through \texttt{FollowPath}. Each action returns its own result (Table~\ref{tab:nav-interfaces-deep}). The planner may return a route even when subsequent tracking fails. The measured endpoint and contact history therefore complement the action results in the evaluation~\cite{khang_source,khang_bt}.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Component-level ROS~2 navigation interfaces and what they establish.}
+\caption{ROS~2 interfaces for classical navigation and their outputs.}
 \label{tab:nav-interfaces-deep}
-\begin{tabularx}{\linewidth}{@{}p{.21\linewidth}p{.27\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.22\linewidth}>{\raggedright\arraybackslash}p{.28\linewidth}X@{}}
 \toprule
-Component & Main interface & Output and independent check\\
+Component & Principal interface & Output\\
 \midrule
-Map server / mapping mode & \texttt{/map} and map metadata & Static grid and its frame, resolution, origin\\
-AMCL or SLAM & \texttt{/scan}, odometry, TF & Estimated robot pose and \texttt{map}$\to$\texttt{odom} transform\\
-Costmap servers & Grid, \texttt{/scan}, footprint & Global and rolling-local obstacle cost fields\\
-Planner Server / NavFn & \texttt{ComputePathToPose} & Geometric path, status and measured planning duration\\
-BT Navigator & \texttt{NavigateToPose} and action results & Task sequencing, replanning and recovery status\\
-Controller Server & \texttt{FollowPath}; path, pose and local grid & Velocity requested by selected DWB, RPP or MPPI plugin\\
-Velocity Smoother & Raw controller request & Rate-limited command; not a measured body velocity\\
-Collision Monitor & Smoothed velocity plus obstacle observations & Guarded command; may intervene or stop\\
-Gazebo DiffDrive & Final command and wheel dynamics & Physical pose/contact response observed by independent evaluator\\
+Map server & \texttt{/map} & Occupancy grid, frame, resolution and origin\\
+AMCL or SLAM & \texttt{/scan}, odometry and TF & Global pose estimate and the \texttt{map}-to-\texttt{odom} transform\\
+Costmaps & Map, scan and footprint & Global and local traversal costs\\
+NavFn planner & \texttt{ComputePathToPose} & Path, planning status and duration\\
+BT Navigator & \texttt{NavigateToPose} & Task status and requests for planning, control or recovery\\
+Controller Server & \texttt{FollowPath} & Velocity requested by DWB, RPP or MPPI\\
+Velocity Smoother & Controller request & Velocity subject to rate and speed limits\\
+Collision Monitor & Smoothed velocity and scan & Velocity after any slowdown or stop\\
+Gazebo DiffDrive & Final drive command & Wheel motion and odometry\\
 \bottomrule
+
 \end{tabularx}
 \end{table}
 
-The named interfaces identify responsibilities, not a guarantee that every execution profile has identical topic remappings. The separate supervised PPO/SAC runtime gives the independent supervisor ownership of final \texttt{/cmd\_vel}, while the controller-development profile has its own Collision Monitor route. Only one command owner is valid within a particular experiment. Runtime launch arguments, remapping and publisher inspection must be kept with its trial record~\cite{khang_source}.
+The controller comparison uses Collision Monitor to publish the final ROS velocity command. In the supervised point-goal experiment, a separate supervisor publishes \texttt{/cmd\_vel}. Each experiment has a single final ROS command source. Gazebo model pose and contact measurements provide an independent record of the resulting motion~\cite{khang_source}.
 
-\subsubsection{Operating Modes, Transform Ownership and Lifecycle}
+\subsubsection{Operating Modes and Localization}
 \label{sec:nav-operating-modes}
-For a known static map, the map server supplies occupancy data and AMCL updates the robot's global pose estimate using LiDAR and odometry. SLAM Toolbox is the alternative when constructing or updating the map; it combines scan matching, pose-graph constraints and loop closure. The planner-only benchmark deliberately uses a fixed localization transform and explicit start poses to isolate path computation. These operating modes are not interchangeable tests of localization quality.
+Table~\ref{tab:nav-implementation-modes} separates the launch modes. Known-map navigation uses the map server and AMCL. In mapping mode, SLAM Toolbox estimates the occupancy map and robot pose together. To isolate planning, the static experiment supplies an explicit start and a fixed transform. The controller experiment allows the robot to move and holds the reference route fixed instead~\cite{khang_slam,khang_source}.
 
 \begin{table}[htbp]
 \centering\small
@@ -64,65 +72,85 @@ For a known static map, the map server supplies occupancy data and AMCL updates 
 \label{tab:nav-implementation-modes}
 \begin{tabularx}{\linewidth}{@{}p{.20\linewidth}p{.32\linewidth}X@{}}
 \toprule
-Mode & Active estimation / map path & Valid conclusion from a successful run\\
+Mode & Map and position estimate & Quantity under study\\
 \midrule
-Known-map navigation & Static map, AMCL pose and full navigation actions & End-to-end candidate can move under this configuration; still requires independent scoring\\
-SLAM mapping & Laser plus odometry update the pose graph and occupancy map & Map construction and localization behavior; map accuracy requires separate evaluation\\
-Planner-only comparison & Static grid, fixed global transform, explicit start and goal & Search feasibility, route geometry and computational measurements only\\
-Stored-path control & A* path generated once, AMCL feedback, \texttt{FollowPath} & Controller tracking, final pose and contact under the declared profile\\
+Known-map navigation & Static map, AMCL and coordinated actions & Completion of a pose-goal task including replanning and recovery\\
+SLAM mapping & Laser and odometry constraints on a pose graph & Map construction and localization as observations accumulate\\
+Planner comparison & Static grid, fixed transform and explicit start and goal & Search effort, planning time and route geometry\\
+Stored-path control & One A* path per route, AMCL and \texttt{FollowPath} & Tracking error, settled pose and contact while following a fixed path\\
 \bottomrule
+
 \end{tabularx}
 \end{table}
 
-ROS~2 lifecycle states protect startup dependencies. A process being started is not equivalent to a node having configured and activated all required servers. Map and localization availability, transform freshness and action discovery must precede a valid navigation test. For failure diagnosis, record which lifecycle transition was pending and whether TF, scan and costmap timestamps were fresh. A stale \texttt{map}$\to$\texttt{odom} link can invalidate control feedback even when Gazebo continues advancing the robot's physical clock~\cite{khang_source,khang_rep105}.
+A valid navigation request depends on active ROS~2 servers, a map, up-to-date transforms and a current scan. In the stored-path protocol the robot starts at the route origin. After AMCL becomes active and receives a scan, the initialization procedure supplies the start pose and waits for localization updates before navigation. A missing transform can interrupt path following even while Gazebo continues to simulate the robot~\cite{khang_source,khang_rep105}.
 
-\subsubsection{From Costmap Configuration to Controller Geometry}
+\subsubsection{Global and Local Costmaps}
 \label{sec:nav-costmap-realization-deep}
-The global costmap uses the \texttt{map} frame and includes static, obstacle and inflation information. The local costmap uses a $6\times6$~m rolling window in \texttt{odom}, with $0.05$~m cells. The rolling grid follows the robot's location by updating its origin; its axes do not rotate with each yaw change. In either map, the configured convex footprint and $0.01$~m padding express robot body size, and the $0.70$~m inflation radius with decay factor $3.0$ expresses a clearance preference. The footprint represents collision extent, while inflation is a cost field. They should not be treated as alternative robot radii.
+The global costmap combines the static map with scan observations and inflation costs. The rolling local grid follows the robot while keeping its axes parallel to the odometry frame. Both costmaps (Table~\ref{tab:nav-implementation-costmaps}) use the padded polygon from Figure~\ref{fig:nav-footprint}. The polygon represents the area occupied by the robot, while inflation assigns a preference for clearance to nearby cells~\cite{khang_source,khang_costmap,khang_inflation}.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Current costmap settings and their effects on the motion pipeline.}
+\caption{Costmap settings for classical navigation on Aplus.}
 \label{tab:nav-implementation-costmaps}
 \begin{tabularx}{\linewidth}{@{}p{.25\linewidth}p{.27\linewidth}X@{}}
 \toprule
-Setting & Source-backed value & Technical consequence or remaining test\\
+Setting & Value & Effect\\
 \midrule
-Local window / frame & $6\times6$~m, \texttt{odom} & Nearby obstacles updated as robot moves; coverage limited to window\\
-Local resolution & $0.05$~m & Nominal $120\times120$ grid; discretization cannot prove collision clearance\\
-Global representation & \texttt{map}, static and observed obstacles & Long-range route depends on supplied geometry and localization\\
-Footprint / padding & Eight vertices; $0.01$~m padding & Heading-dependent polygon clearance; validate against current model geometry\\
-Inflation & $0.70$~m radius; cost scale $3.0$ & Cost gradient encourages separation; does not forbid all inflated cells\\
-Obstacle scan & \texttt{/scan} marking and clearing & New objects affect local costs when observed; occlusion remains\\
+Local window & $6\times6$~m in \texttt{odom} & Rolling view of obstacles near the robot\\
+Local resolution & $0.05$~m & Grid of $120\times120$ cells\\
+Global costmap & \texttt{map} frame & Combines mapped structure with observed obstacles\\
+Update rates & Local $10$~Hz, global $1$~Hz & Local costs can change before the global grid is refreshed\\
+Footprint & Eight vertices with $0.01$~m padding & Heading-dependent collision geometry\\
+Inflation & Radius $0.70$~m, decay factor $3.0$ & Traversal costs decrease with distance from obstacles\\
+Obstacle observation & \texttt{/scan} & Marks observed obstacles and clears visible free space\\
 \bottomrule
+
 \end{tabularx}
 \end{table}
 
-An obstacle in front of a wall may be marked by LiDAR while the region behind it remains unknown. Raytracing cannot legitimately clear unseen space. The global route may therefore remain unchanged until a higher-level replan is requested or the global grid incorporates the new information. This is why the same obstacle can produce a local controller intervention before any global path change. The behavior of a specific unexpected-obstacle run requires synchronized RViz/costmap imagery and command/pose logs; no such new test is implied by these diagrams.
+When an object blocks a laser ray, a return can mark the object's near surface while leaving the space behind it unobserved. The controller can react to the updated local costmap before the next global planning request. A new global path requires a planning action, even after the global obstacle layer has incorporated the return.
 
 \IfFileExists{Contributors/Khang/figures/captures/rviz_navigation.png}{%
 \begin{figure}[H]
 \centering
 \includegraphics[width=.94\linewidth]{Contributors/Khang/figures/captures/rviz_navigation.png}
-\caption{RViz navigation view with the A* global path and rolling local costmap.}
+\caption{RViz view of the reference path, robot footprint, goal pose and costmap overlays.}
 \label{fig:aplus-rviz-navigation}
 \end{figure}
-In Figure~\ref{fig:aplus-rviz-navigation}, the black cells represent mapped obstacles, and the colored costmap overlays show graded obstacle costs around observed geometry. The blue curve is the displayed A* reference path, the orange outline indicates the robot footprint, and the red arrow marks the goal pose. The local-path display is also enabled. The controller uses the reference path and updated nearby costs to determine the next velocity request. This is a snapshot of the navigation interface, not a completed-trial trace: it does not by itself establish successful arrival, collision clearance or a ranking of controllers.
+In Figure~\ref{fig:aplus-rviz-navigation}, black cells show mapped obstacles, colored bands indicate graded costs, and the blue path passes between the two partitions. The orange outline marks the footprint and the red arrow indicates the goal pose. Although the RViz display labels the path as A*, the image alone cannot identify the planner that generated it. That attribution requires the planner request and its configuration. A single frame also leaves the subsequent motion and arrival outcome unknown.
 }{}
 
-\subsubsection{Global Planning and Conditional A* Selection}
+\subsubsection{Planner Selection for Navigation and Controller Tests}
 \label{sec:nav-planner-implementation-deep}
-Three NavFn plugin identifiers expose the implementation's search alternatives. \texttt{GridBased} and \texttt{Dijkstra} use Dijkstra potential expansion; \texttt{AStar} enables heuristic guidance. The general navigation launch retains Dijkstra as its default, while the stored-path controller study requests \texttt{AStar} to produce one fixed reference route per case. These are different invocation contexts, not a source contradiction.
+The three planner identifiers refer to the same NavFn implementation.
+The default \texttt{GridBased} selection and the explicit
+\texttt{Dijkstra} selection use Dijkstra expansion. The \texttt{AStar}
+selection enables heuristic guidance. The behavior tree can request
+new plans during ordinary navigation~\cite{khang_source,khang_navfn,khang_bt}.
 
-The recorded planner study compares matched starts and goals on 28 retained static worlds and 280 route identities. Both methods return valid paths on all 8,400 measured requests per method. A* has lower route-level median planning time on 246 of 280 routes, and fewer distinct processed cells on every retained route. The median paired within-route reductions are 31.68\% for time and 67.72\% for distinct cells. The source distinguishes baseline timing from the instrumented counting campaign. These results support efficient \emph{reference-path generation} with A* under the studied static maps. They do not establish quicker task completion, obstacle avoidance or identical geometric clearance in closed-loop driving; those require executed robot trials. Chapter~6 preserves the six original plots with these distinctions~\cite{khang_source}.
+The stationary comparison uses the original $0.10$~m grids. The
+stored-path control experiment uses maps reconstructed from the same
+world geometry at $0.025$~m resolution for both planning and AMCL.
+It requests \texttt{AStar} once per route and gives each controller the same
+stored waypoints. Because the two resolutions can produce different
+paths, the comparison of planner effort in Section~\ref{sec:nav-results}
+applies to the stationary experiment. The purpose of storing the path is
+to keep the reference geometry constant across controllers~\cite{khang_source}.
 
-\subsubsection{Local Controllers, Downstream Commands and Recovery}
+\subsubsection{Local Control, Command Processing and Recovery}
 \label{sec:nav-controller-implementation-deep}
-The source makes DWB the default follow-path plugin and offers RPP and MPPI profiles. Table~\ref{tab:nav-current-control-profiles} records settings that control materially different behavior. A profile's expected computational load and tracking quality cannot be ranked solely from parameter counts: the same path, world, robot, endpoint rule and sampling conditions must be retained for a fair benchmark.
+The launch configuration loads one plugin as \texttt{FollowPath}.
+DWB is the general navigation launch default. The matched reference-path
+benchmark uses its own simulation and controller settings, including a
+limited-acceleration DWB generator. Table~\ref{tab:nav-current-control-profiles}
+summarizes the tested DWB, RPP and MPPI settings.
+Section~\ref{sec:local-motion-control} describes the control laws and the
+configuration choices~\cite{khang_source,khang_lpc}.
 
 \begin{table}[H]
 \centering\small
-\caption{Selected controller parameters in the V2 navigation profile.}
+\caption{Selected controller parameters in the matched reference-path benchmark.}
 \label{tab:nav-current-control-profiles}
 \renewcommand{\arraystretch}{1.14}
 \begin{tabularx}{\linewidth}{@{}p{.25\linewidth}*{3}{>{\raggedright\arraybackslash}X}@{}}
@@ -131,6 +159,7 @@ Parameter & DWB & RPP & MPPI\\
 \midrule
 Linear velocity & $0$ to $0.25$ m/s & Desired $0.25$ m/s & $\pm0.25$ m/s\\
 Prediction horizon & $1.4$ s & --- & $2.8$ s\\
+Velocity sampling interval & $0.35$ s & --- & ---\\
 Sampling & $12\times1\times23$ & --- & $2{,}000$ rollouts\\
 Prediction steps & --- & --- & $56$ at $0.05$ s\\
 Lookahead distance & --- & $0.60$ m & ---\\
@@ -141,29 +170,57 @@ Temperature & --- & --- & $0.3$\\
 \bottomrule
 \end{tabularx}
 \end{table}
-The dash indicates that the row is not directly applicable or is not reported for that controller. The RPP value is a desired speed, not a symmetric search interval. DWB remains the configured default. RPP and DWB have revised V2 settings; the current performance of all three profiles requires a new matched benchmark.
+A dash denotes a parameter with no direct counterpart in the table.
+For example, RPP specifies a desired forward speed, while DWB and MPPI
+specify velocity bounds. Only MPPI among these three configurations
+permits reverse motion during path following.
 
-The command chain proceeds from controller request through smoothing and monitoring into the drive system. The smoother applies declared acceleration and velocity bounds; Collision Monitor checks scan-based stop and approach regions. Either can alter the nominal controller command. Evaluation therefore needs controller-request, smoothed/final-command and measured pose/contact traces. Publishing a bounded \texttt{Twist} is not a physical speed validation. A recovery action can clear a costmap layer, wait or request a new route under the Behavior Tree, but a controller-only stored-path trial intentionally disables those higher-level task interventions to isolate local tracking.
+Velocity Smoother limits the requested speed and acceleration, and
+Collision Monitor checks the scan against a stop polygon and a projected
+footprint. A direct \texttt{FollowPath} trial retains those components
+and the progress and goal checkers. It bypasses behavior-tree replanning
+and recovery, keeping the reference path unchanged even if tracking
+fails. The benchmark uses a $20$~Hz open-loop smoother, a nominal
+linear acceleration limit of $0.25$~m/s$^2$ and braking magnitude of
+$0.45$~m/s$^2$. The simulation profile allows linear velocities up to
+$0.25$~m/s in either direction, yaw magnitude up to $0.70$~rad/s and a
+$0.5$~s simulation-time command watchdog. Its drive acceleration limits
+provide additional braking headroom. The supervised policy experiments
+use a separate execution profile~\cite{khang_lpc,khang_source}.
+Table~\ref{tab:nav-recovery-deep} relates possible responses in
+coordinated navigation to the observations that distinguish
+them~\cite{khang_source,khang_bt,khang_collision}.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Navigation task failure paths and the evidence required.}
+\caption{Possible responses during coordinated navigation and their observable signals.}
 \label{tab:nav-recovery-deep}
-\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}p{.32\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}p{.32\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Observed condition & Plausible system-level response & What must be logged before claiming the response occurred\\
+Condition & Possible response & Relevant observations\\
 \midrule
-New local obstacle & Slow, detour or stop under active controller / monitor & Scan, local costs, requested and applied commands\\
-No progress along route & Progress failure; BT may invoke recovery & Checker status, action state, pose trajectory, BT trace\\
-Path no longer suitable & Request a fresh global plan & Replan event, map version, new route and planning status\\
-Stale localization or transform & Reject motion or fail readiness under the profile & Clock/receipt age, TF source and command owner\\
-Goal proximity & Decelerate, align and satisfy goal checker & Estimated pose and independent settled ground-truth pose\\
+New local obstacle & Slow down, steer around the obstacle or stop & Scan, local costs, requested and final commands\\
+Insufficient progress & Fail the action or attempt recovery & Progress status, pose history and behavior-tree action\\
+Blocked route & Request a new global route & Planner request, costmap, resulting path and status\\
+Unavailable transform & Delay startup or interrupt navigation & Sensor timestamps, transform availability and action result\\
+Goal proximity & Decelerate and align with the goal & Estimated pose, goal-checker result and settled Gazebo pose\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Separation of established results and required benchmarks.}
-The archived Dijkstra/A* data are sufficiently structured to support the bounded planner conclusion above. The controller tuning note contains development summaries from earlier configurations, not the raw data necessary to verify the new V2 RPP and DWB configurations. The current controller-selection protocol specifies completion, contact, settled pose, path error, smoothness, oscillation, runtime and resource measurements on common stored paths. It must be run again and should preserve all attempted trials and configuration hashes. Similarly, an eventual Nav2--PPO/SAC comparison must fix a single goal, velocity envelope, stop criterion and command chain; different experimental profiles cannot be pooled as if identical~\cite{khang_source}.
+\paragraph{Scope of the controller experiments.}
+The stored-path comparison measures tracking with common localization
+and command processing. The supervised point-goal experiment changes
+the command limits, final command source and endpoint criterion.
+Completion rates therefore apply to the configuration and task used in
+each experiment. Section~\ref{sec:nav-benchmark-methods} defines the
+controller protocol and Section~\ref{sec:historical-controller-results}
+describes the development trials. Section~\ref{sec:matched-controller-results}
+reports the later campaign of $840$ scored trials~\cite{khang_source,khang_lpc}.
 
-\paragraph{Scope of the visual evidence.}
-The supplied Gazebo, RViz and TF captures illustrate scene geometry, range sensing, frame connectivity, localization and the navigation interface. They are not substituted for the benchmark archive. The exact world identifiers, launch arguments and controller configuration hashes associated with these captures have not been supplied; therefore the figures are not used as proof of a particular V2 performance result. The Dijkstra/A* archive remains the quantitative planner evidence, while the revised controller configurations require new matched trials.
+The Gazebo, RViz and TF figures illustrate scene geometry, range sensing,
+frame connectivity and the navigation display. The images lack the
+trial identifiers and launch settings needed to associate them with
+individual measurements. The quantitative comparisons use the archived
+planner records, controller development summaries and the later
+controller trial tables.

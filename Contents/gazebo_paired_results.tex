@@ -1,10 +1,10 @@
 \subsection{Paired Gazebo Navigation Results}
 \label{sec:gazebo-paired}
-The static study retained 237 previously verified outcomes and added three to complete 120 pairs. Earlier attempts remain in the ledger, including a localization timestamp failure that produced no valid task outcome. The dynamic study supplied 60 complete pairs with no infrastructure exclusions. Table~\ref{tab:gazebo-paired} separates valid navigation failures from failures to execute a trial.
+By the time we assembled the static subset, 237 runs had valid outcomes. Three more completed the 120 pairs. We excluded 30 historical failures and 14 earlier results from these counts. All 60 moving-obstacle pairs yielded valid outcomes.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Gazebo outcomes by cohort. Counts refer to episodes. Brackets give 95\% Wilson intervals for success rates.}
+\caption[Gazebo point-goal outcomes]{Navigation outcomes in the two paired studies. The 95\% Wilson intervals describe individual rates under a binomial model. For policy differences we resample whole layouts to account for repeated use of each world.}
 \label{tab:gazebo-paired}
 \begin{tabular}{@{}llrrrl@{}}
 \toprule
@@ -12,26 +12,43 @@ Cohort & Policy & Success & Collision & Timeout & Success rate (\%)\\
 \midrule
 Static & PPO & 43 & 0 & 77 & 35.8 [27.8, 44.7]\\
  & SAC & 42 & 0 & 78 & 35.0 [27.1, 43.9]\\
+\addlinespace
 Dynamic & PPO & 15 & 45 & 0 & 25.0 [15.8, 37.2]\\
  & SAC & 20 & 38 & 2 & 33.3 [22.7, 45.9]\\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Table~\ref{tab:gazebo-paired} separates collisions from failures to arrive in time. The two policies differed by one success in the static study. In the moving-obstacle study SAC reached five more goals, but both policies collided in more than half their runs.
+
 \paragraph{How much of the static shortfall can distance explain?}
-Both methods timed out on the 12 pairs whose straight-line distance to the goal region exceeded 8.31~m. This optimistic screen reserves one second for a stationary hold and subtracts the initial acceleration loss, giving $0.07(119)-0.07^2/(2\cdot0.12)$ metres. It ignores braking and turning. Another 37 pairs exceeded this budget only along their approximate reference routes. Both methods timed out on these too, although a shorter feasible route may exist. Even on the remaining 71 pairs PPO and SAC timed out 28 and 29 times, respectively. Distance alone cannot explain all observed failures.
+Starting from rest and reserving one second for the goal hold, a robot accelerating to $v_{\max}$ at $a_{\max}$ has the following optimistic budget if braking and turning are ignored.
+\[
+D=v_{\max}(T-T_{\rm hold})-\frac{v_{\max}^2}{2a_{\max}}
+=0.07(119)-\frac{0.07^2}{2(0.12)}\simeq8.31\ \mathrm{m}.
+\]
+Both methods timed out on all 12 tasks whose straight-line distance to the goal region exceeded this estimate. Both also timed out on 37 more tasks whose approximate routes to the goal center exceeded it. These 37 flags do not establish infeasibility. Four routes exceeded the estimate by less than the 0.25~m goal radius, and a shorter path may exist. On the remaining 71 tasks, PPO still timed out 28 times and SAC 29 times.
 
-Across the 40 pairs per category, PPO and SAC succeeded on 30 and 29 Open tasks, 13 and 12 Indoor tasks, and one Narrow task for SAC alone. The paired SAC-minus-PPO difference was $-0.83$ percentage points (95\% cluster interval $[-5.73,2.46]$). On the 35 joint successes the median paired time difference was $-0.177$~s. This comparison conditions on both methods succeeding.
+Of 40 tasks per category, PPO and SAC reached 30 and 29 open goals, 13 and 12 indoor goals, and zero and one narrow goal, respectively. The success difference (SAC minus PPO) was $-0.83$ percentage points (95\% layout bootstrap interval $[-5.73,2.46]$). On the 35 joint successes, the median paired time difference was $-0.177$~s.
 
-\paragraph{Does stopping prevent contact at a crossing?}
-Across the 60 dynamic pairs, both policies succeeded in 12 cases, SAC alone in eight and PPO alone in three. The observed advantage of 8.33 percentage points is uncertain (95\% cluster interval $[-1.67,20.00]$). Both policies collided with the same first recorded mover in 36 pairs. All 83 collision episodes involved a moving obstacle. In 37, median absolute odometry speed along the forward axis was below 0.003~m/s from 1.0 to 0.2~s before the final episode pose. This permits in-place rotation and does not assign responsibility for impact.
+\paragraph{How often do the same tasks defeat both policies?}
+Figure~\ref{fig:pair-cross} shows 70 common static timeouts. In the dynamic study both policies succeeded on 12 tasks, SAC alone on eight and PPO alone on three. The success difference of $+8.33$ percentage points has a 95\% layout bootstrap interval of $[-1.67,20.00]$. Neither study establishes superiority or equivalence.
 
-Figure~\ref{fig:pair-cross} shows that most paired failures coincide. Both policies timed out on 70 static tasks. In dynamic scenes, 36 paired contacts account for 72 of the 83 collision episodes.
-\begin{figure}[htbp]
-\centering
+Omitting one layout at a time gave static differences from $-2.22$ to $0.00$ percentage points and moving-obstacle differences from $+5.45$ to $+10.91$. No single moving layout accounts for the entire observed gap. Resampling layouts can nevertheless give either sign, so the gap need not persist on new layouts.
+
+\begin{figure}[htbp]\centering
 \includegraphics[width=.97\linewidth]{Images/Results/gazebo_pairs.pdf}
-\caption[Paired outcomes in Gazebo]{Each task contributes one count at the intersection of its PPO row and SAC column. Darker cells indicate a larger share of the respective cohort. Contact denotes collision and Goal requires the full stopped hold.}
+\caption[Paired outcomes in Gazebo]{Each task contributes one count at the intersection of its PPO row and SAC column. Darker cells indicate a larger share of the respective cohort. Contact denotes collision. Goal requires the full stopped hold.}
 \label{fig:pair-cross}
 \end{figure}
 
-A policy that slows in the path of a crossing obstacle may still be struck. The eight instantaneous ranges do not directly encode obstacle velocity. A controlled comparison with observation history would help test this explanation. Different layouts and start--goal pairs prevent isolation of the effect of moving obstacles by subtracting the two cohort rates.
+\paragraph{How slowly was the robot moving before contact?}
+The first recorded robot contact in all 83 collision episodes involved a moving obstacle. Both policies hit the same first recorded obstacle on 36 paired tasks. In 37 of 83 episodes the median absolute forward-axis odometry speed recorded alongside episode poses was below 0.003~m/s from 1.0 to 0.2~s before the last pose. This measure permits rotation in place and does not assign responsibility for the impact.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.99\linewidth]{Images/Results/gazebo_crossing_examples.pdf}
+\caption[Two moving-obstacle encounters]{Two recorded pairs selected for opposite outcomes. Each trace begins at motion authorization. We interpolated moving-obstacle positions to the robot pose timestamps and measured center separation to the nearest moving obstacle. Separation is distinct from surface clearance. Markers show the final sampled pose.}
+\label{fig:crossing-examples}
+\end{figure}
+
+In Figure~\ref{fig:crossing-examples}, PPO collided after 31.4~s at the single crossing and SAC arrived. At the parallel crossings SAC collided after 26.6~s and PPO arrived after 63.4~s.

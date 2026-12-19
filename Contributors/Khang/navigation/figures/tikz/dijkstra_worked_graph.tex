@@ -3,8 +3,8 @@
 \begin{tikzpicture}[
   font=\small, >={Latex[length=2.0mm,width=1.35mm]},
   vertex/.style={circle,draw=black!75,fill=white,minimum size=7mm,inner sep=0pt},
-  edge/.style={->,draw=black!50,line width=0.65pt},
-  route/.style={->,draw=NavBlue,line width=1.05pt},
+  edge/.style={->,shorten >=1.3pt,shorten <=.8pt,draw=black!50,line width=0.65pt},
+  route/.style={->,shorten >=1.3pt,shorten <=.8pt,draw=NavBlue,line width=1.05pt},
   weight/.style={fill=white,inner sep=1.5pt,text=black}
 ]
   \node[vertex] (S) at (0,0) {$S$};
@@ -16,8 +16,8 @@
   \draw[edge] (S) -- node[weight,below=2pt] {$5$} (B);
   \draw[edge] (A) -- node[weight,above=2pt] {$4$} (C);
   \draw[edge] (B) -- node[weight,below=2pt] {$7$} (G);
-  \draw[route] (S) -- node[weight,above left=1pt] {$2$} (A);
-  \draw[route] (A) -- node[weight,above right=1pt] {$1$} (B);
-  \draw[route] (B) -- node[weight,above left=1pt] {$1$} (C);
-  \draw[route] (C) -- node[weight,above right=1pt] {$3$} (G);
+  \draw[route] (S) -- node[weight,above left=2.5pt] {$2$} (A);
+  \draw[route] (A) -- node[weight,above right=2.5pt] {$1$} (B);
+  \draw[route] (B) -- node[weight,above left=2.5pt] {$1$} (C);
+  \draw[route] (C) -- node[weight,above right=2.5pt] {$3$} (G);
 \end{tikzpicture}

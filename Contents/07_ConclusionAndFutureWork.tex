@@ -1,47 +1,42 @@
-\section{Conclusion and Future Work}
-The study connects classical planning and learned local navigation to the practical requirements of the Robot Aplus platform. Completed findings concern numerical policy behavior, global-path construction and paired Gazebo navigation. The comparison of complete navigation systems remains partial.
+\section{Conclusions and Future Work}
+\subsection{What the Prototype Demonstrates}
+We measured route planning, tracking and point-goal navigation separately. This distinction determines which design choices the experiments support.
 
-\subsection{Summary of the Research Problem and Approach}
-PPO and SAC were used to learn continuous motion decisions from eight local range measurements and goal-relative features. A reproducible numerical environment supplies training and evaluation, while a ROS~2/Gazebo implementation provides a richer setting in which to examine transfer. The research combines algorithm behavior, system design and explicit measurement of navigation outcomes. The Nav2 stack adds explicit localization, obstacle representation, global planning and configurable local control. Component experiments support decisions within that stack before it is evaluated alongside the learned policies.
+\paragraph{Point-goal navigation.}
+Both policies reached 95.3\% of open numerical goals. In narrow passages PPO reached 35.3\% and SAC 50.7\%. On matched timeouts, SAC often kept turning with little progress toward the opening. A policy needs a way to recover once the direct approach fails.
 
-\subsection{Achievements against Objectives}
-The completed numerical work establishes learning progress across three seeds per algorithm and evaluates final policies across open, indoor and narrow scenarios. The retained artifacts support training curves, paired configuration comparisons and pose-based behavioral analysis. The implemented policy runtime, observation adapter and independent command supervision provide an integration foundation, and PPO, SAC and the Nav2 RPP candidate each completed the shared open Gazebo validation scenario. A separate source-matched 20~Hz profile passed ten consecutive stationary sessions and a scheduled moving-stop control. A restrained-chassis test demonstrated wheel response to scheduled stopping. Later timestamped-command configurations yielded measured free-body braking and a bridge-loss stop within the residual-yaw and dwell limits. The original verifier failure and its corrected interpretation are reported with that trial. The subsequent six validation runs yielded four successes and two timeouts. We analyzed 180 matched tasks across two distinct Gazebo cohorts.
+\paragraph{Learning and configuration choice.}
+SAC outperformed PPO on numerical success by 6.89 percentage points. The data did not establish an overall gain over a simple goal-seeking rule. With a fixed shorter training budget, selected settings improved mean success by 4.22 points for PPO and 5.11 for SAC. Collision rates varied with the seed, so success alone is insufficient for model selection.
 
-\subsection{Main Experimental Findings}
-For RQ1, numerical success is 69.1\% for PPO and 76.0\% for SAC, compared with 72.0\% for the one retained goal-heuristic evaluation. PPO is below that reference on the shared cohort, while SAC is four percentage points above it descriptively. Both learned methods reach 95.3\% mean success in open scenes. In narrow scenes, SAC improves success over PPO by 15.33 percentage points and reduces collisions by 26.67 points, while its timeout rate is 11.33 points higher. The heuristic remains competitive on the pooled cohort. SAC shows a modest, category-dependent descriptive advantage over that reference; the overall scenario-bootstrap interval includes zero. Both learned policies also completed the shared Open Gazebo validation case, which supports functional transfer but not a Gazebo success-rate estimate.
+\paragraph{Transfer to Gazebo.}
+Long routes exposed the effect of the lower speed limit. Shorter routes also produced timeouts, and a nearly stationary robot could still be struck by a crossing obstacle. Neither Gazebo study identified a more reliable policy. A useful next test is whether recent scans help distinguish an approaching obstacle from one leaving the robot's path.
 
-For RQ2, the three-seed results describe differences between the retained PPO and SAC checkpoints under the reported training and evaluation conditions. The separate short-budget configuration study reports success gains of 4.22 percentage points for PPO and 5.11 for SAC on its own confirmation cohort. Seed-level collision changes vary in sign, so those configuration results are preliminary and cohort-specific. Pose-only narrow-scene trajectories show late translational non-progress in many PPO timeouts and small late goal-distance reductions in SAC timeouts; they cannot identify unrecorded actions, observations, reward effects or a causal policy mechanism.
+\paragraph{Classical navigation.}
+A* reduced planning time relative to Dijkstra with equal valid-path counts. For precise final positioning, the tracking results favor MPPI. RPP completed every supplied path with lower computational demand. We would test A* with MPPI first in a matched point-goal study and retain RPP for resource-constrained platforms.
 
-For RQ3, the learned policies encounter different failure modes after transfer. PPO and SAC reached 35.8\% and 35.0\% success in static scenes. In dynamic scenes they reached 25.0\% and 33.3\%, respectively. Neither paired interval excludes zero. The different task distributions prevent attribution of the entire difference to moving obstacles.
+\subsection{Limits on Deployment}
+The early detector stopped the robot after command loss under the tested conditions (Section~\ref{sec:bridge-tests}). It cannot prevent a valid command from taking the robot into the path of an obstacle. Neither policy reached the original 80\% success target in either Gazebo study. We cannot recommend autonomous physical deployment.
 
-The component-selection part of RQ4 is supported by the NavFn comparison: equal valid-path counts accompany median within-route reductions of 31.68\% in planning time and 67.72\% in processed cells for A*. These findings support A* reference-path generation under the tested conditions. They do not determine the best local controller or establish complete-system navigation performance. A new comparison of the current RPP, DWB and MPPI profiles, followed by evaluation under the shared task and runtime, is required to complete RQ4~\cite{khang_source}.
+We tested one policy per method in Gazebo, selected the static subset retrospectively and reused layouts. The controller study included tuning routes. A prospective comparison needs fresh tasks, common vehicle dynamics and the same arrival rule.
 
-\subsection{Limitations of the Phase 1 Prototype}
-Three training seeds per method inform the numerical study, while Gazebo tests one checkpoint per algorithm. The static subset was selected after results were available. Neither cohort reaches the proposed 80\% target. The complete original roster was not evaluated. Frequent moving-obstacle collisions preclude release.
-
-The planner comparison also uses static maps and measures path computation rather than robot motion. Historical controller summaries concern earlier configurations and lack the raw records needed for verification. They therefore cannot qualify the current profiles or supply a final controller ranking.
-
-\subsection{Future Work in Evaluation and Physical Deployment}
-Validation data should guide changes to localization, motion interfaces and model selection. The next controller comparison should freeze the current configurations and collect complete trial records on matched paths, with independent routes reserved for evaluating the selected candidate. Subsequent held-out analysis should retain separate denominators for infrastructure failures and valid navigation episodes. Before comparing Nav2 with PPO and SAC, the chosen controller must be qualified under the common task, motion limits, command chain and outcome rules.
-
-The physical phase requires measured wheel geometry and signs, motor and encoder calibration, electrical and emergency-stop checks, bounded motion, and measured stopping. Sim-to-real work should quantify sensor extrinsics, noise and latency, friction, actuator response, and localization uncertainty before deciding whether retraining or interface changes are needed. Simulation alone cannot establish physical safety or performance.
-\subsection{Phase 2 Development Plan}
+\Needspace{22\baselineskip}
+\subsection{Proposed Plan for Hardware Integration}
 \label{sec:phase-two-plan}
-Table~\ref{tab:phase-two} proposes a 15-week Phase~2 schedule. Workstream leads and physical trials require team validation.
+Table~\ref{tab:phase-two} divides the proposed 105-day schedule into five equal periods. The team and supervisor must confirm responsibilities and access to hardware. Physical motion depends on independent stop checks and platform authorization.
 
-\begin{table}[htbp]
-\centering\small
-\caption{Proposed Phase~2 milestones and measurable deliverables.}
+\begin{table}[htbp]\centering\reporttable
+\caption[Proposed development schedule]{Proposed work over 105 days from the start of the next term.}
 \label{tab:phase-two}
-\begin{tabularx}{\linewidth}{@{}p{.09\linewidth}>{\raggedright\arraybackslash}p{.17\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}p{.105\linewidth}p{.145\linewidth}YY@{}}
 \toprule
-Weeks & Proposed lead & Activity and prerequisite & Measurable deliverable\\
-\midrule
-16--18 & Dat and Khang & Measure geometry and calibrate wheel, encoder and sensor interfaces on the approved bench. & Calibration table, frame checks and signed wheel response.\\
-19--21 & Viet and Khang & Validate command ownership and stopping on the calibrated configuration. & Recorded stop latency, residual motion and dwell against agreed limits.\\
-22--24 & Viet & Test motion history and crossing avoidance on separate development scenes. & Paired baseline and revised-policy measures of contact, timeout and success.\\
-25--27 & Dat, Khang and Viet & Compare simulation with calibrated hardware after the independent stop checks and applicable approvals. & Paired sensor, pose and command measurements, with a validation-based decision on interface changes or retraining.\\[3pt]
-28--30 & All members & Review transfer, safety and reproducibility evidence and assess demonstration scope. & Release assessment, member-validated report, artifact index and a demonstration plan tied to verified capabilities.\\
+Days & Leads & Work and dependency & Evidence at completion\\\midrule
+1--21 & Đạt and Khang & Measure wheel geometry, encoder signs and sensor transforms on the bench. & Calibration table, frame checks and uncertainty for each measured quantity.\\[5pt]
+22--42 & Viết and Khang & Check command ownership and independent stopping on the calibrated platform. & Trigger-to-stop times, residual translation and yaw, and sustained rest for each test.\\[5pt]
+43--63 & Viết & Compare observation history with the current policies on separate development scenes. & Paired counts of goals, contacts and timeouts with uncertainty by layout.\\[5pt]
+64--84 & All three & After stop checks, compare bounded robot trials with matched simulations. & Distributions of pose, range and command error. Identify changes needed before further motion.\\[5pt]
+85--105 & All three & Review calibration and paired results. Define the safe demonstration scope. & Reproducible experiment list, documented limits and a demonstration restricted to verified functions.\\
 \bottomrule
 \end{tabularx}
 \end{table}
+\FloatBarrier
+A first test of the learned controller should isolate the contribution of motion history. We would keep starts, goals, obstacle paths and the command supervisor fixed, then compare the present observation with a short sequence of scans. Reporting both contact and completion would reveal whether fewer impacts come at the cost of more timeouts. Hardware testing remains conditional on the measured stopping envelope and physical calibration.

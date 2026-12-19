@@ -1,1 +1,8 @@
-In the three archived Open pilots, pose reconstruction through the retained map-to-odometry transforms and time-aligned odometry gave horizontal RMSE values of 0.055~m for PPO, 0.073~m for SAC and 0.069~m for Nav2/RPP against the Gazebo pose. These episode-level errors describe the shared Open validation case. Timing or transform failures observed in other runtime profiles remain separate results.
+For the shared Open validation case, we reconstructed the robot pose
+from the recorded map-to-odometry transforms and time-aligned wheel
+odometry. The horizontal root mean square error relative to the Gazebo
+model pose was $0.055$~m for PPO, $0.073$~m for SAC and $0.069$~m for
+Nav2 with RPP. Each value describes one episode.
+Table~\ref{tab:localization-comparison} compares these estimates with
+wheel odometry alone. The reconstruction measures localization error
+over the episode, independently of whether the robot reached the goal.

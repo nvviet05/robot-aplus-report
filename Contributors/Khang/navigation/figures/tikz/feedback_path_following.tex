@@ -5,17 +5,17 @@
   (0.25,2.0) .. controls (3.4,2.45) and (8.6,2.55) .. (13.1,1.95);
  \node[gray!80,anchor=west] at (13.1,1.95) {$\mathcal P$};
  % A superseded continuation is drawn beyond the first application interval.
- \draw[gray!70,densely dashed,line width=.8pt,->]
+ \draw[gray!70,densely dashed,line width=.8pt,->,shorten >=4pt]
   (5.0,1.7) .. controls (6.8,1.85) and (7.4,2.95) .. (9.6,3.0);
  \draw[gray!70,fill=white] (9.6,3.0) circle (1.5pt);
  \node[anchor=west] at (9.85,3.0) {$q_{k+2\mid k}$};
  % Successive applied intervals, with a new decision at each updated pose.
- \draw[NavBlue,line width=1.1pt,->]
+ \draw[NavBlue,line width=1.1pt,->,shorten >=4pt]
   (1.0,0.7) .. controls (2.2,1.15) and (3.8,1.6) .. (4.61,1.67);
- \draw[NavBlue,line width=1.1pt] (4.61,1.67)--(5.0,1.7);
- \draw[NavBlue,line width=1.1pt,->]
+
+ \draw[NavBlue,line width=1.1pt,->,shorten >=4pt]
   (5.0,1.7) .. controls (6.4,1.82) and (7.5,2.1) .. (8.61,1.87);
- \draw[NavBlue,line width=1.1pt] (8.61,1.87)--(9.0,1.8);
+
  \node[NavBlue] at (3.0,0.72) {$u_k^\star$};
  \node[NavBlue] at (7.0,1.35) {$u_{k+1}^\star$};
  \foreach \px/\py/\ang in {1.0/0.7/20,5.0/1.7/5,9.0/1.8/-10}{
@@ -23,12 +23,12 @@
    \draw[fill=white,draw=black!85,line width=.65pt]
     (-.32,-.21)--(.25,-.21)--(.34,-.12)--(.34,.12)--(.25,.21)--(-.32,.21)--cycle;
    \fill (0,0) circle (1.1pt);
-   \draw[NavBlue,line width=.85pt,->] (0,0)--(.56,0);
+   \draw[NavBlue,line width=.72pt,-{Latex[length=1.25mm,width=1mm]}] (0,0)--(.23,0);
   \end{scope}
  }
  \node at (1.0,0.16) {$\hat q_k$};
- \node at (5.0,1.15) {$\hat q_{k+1}$};
- \node at (9.0,1.24) {$\hat q_{k+2}$};
+ \node at (5.0,1.05) {$\hat q_{k+1}$};
+ \node at (9.0,1.13) {$\hat q_{k+2}$};
  \node[anchor=west] at (10.0,1.25)
   {$u_{k+2}^\star=\pi_{\mathrm{local}}(\hat q_{k+2},\ldots)$};
  % Compact legend, with interpretation supplied in the surrounding prose.

@@ -1,46 +1,48 @@
 \section{Problem Formulation and Requirements}
-The task is planar point-goal navigation under finite sensing, footprint and velocity constraints. Numerical training and Gazebo deployment use explicitly different models whose parameters must remain traceable.
+The robot receives a goal position and a time limit. We specify which observations it may use, how its actions affect the vehicle and what counts as arrival in each experiment.
 
 \subsection{Operational Scenario and Task Definition}
-The robot starts at a specified pose in an indoor scene and attempts to reach a point goal without unexpected obstacle contact. Open, indoor and narrow scenarios test distinct geometric demands. For the shared point-goal evaluation, a successful Gazebo episode requires distance within 0.25 m and a one-second simulated stopped hold. Goal yaw is recorded but is not a success condition in that protocol.
+Given an initial pose and a goal position, the robot must reach the goal region without contact before time expires. The static tests cover open areas, furnished interiors and narrow passages. A separate challenge adds moving obstacles. For the Gazebo policy tests, the robot must remain stopped within 0.25~m of the goal for a full second of simulation time. Final yaw is recorded but does not determine point-goal success.
 
 \subsection{Robot and Environment Models}
 The numerical environment uses a circular robot in a 6 m square world. The Gazebo model uses a two-deck differential-drive description, wheel contacts and a planar LiDAR embedded in a three-dimensional scene. Prototype dimensions are configuration values rather than measured hardware specifications.
 
-\subsubsection{Current URDF/Xacro Geometric Parameters}
+\subsubsection{Simulated Robot Geometry}
 \input{Contributors/Dat/geometry_parameters}
 
 \subsubsection{Numerical Training Geometry}
-The numerical collision footprint has radius 0.18 m; the deployment manifest records a conservative radius of 0.209 m. The legacy 0.4 m by 0.3 m chassis box corresponds to a 0.25 m circumscribed radius and belongs to a historical sensitivity case. It does not validate the current full Xacro footprint. Numerical sensing uses eight ideal rays with 3.5 m maximum range.
+The numerical robot is a disc of radius 0.18~m. Gazebo route screening uses a conservative radius of 0.209~m. These values serve different collision models. A circumscribed radius of 0.25~m applies only to the earlier $0.4 \times 0.3$~m rectangular chassis approximation. It cannot establish clearance for the assembled robot.
 
 \Needspace{9\baselineskip}
 \subsubsection{Gazebo Motion Constraints}
-The simulator actuator limits, supervisor output limits, and numerical training action scale refer to different layers. They must not be treated as interchangeable robot capabilities. Table~\ref{tab:motion-profile-summary} makes the limits and validation scope explicit rather than splitting their explanation across a page boundary.
+Table~\ref{tab:motion-profile-summary} separates the command requested by a policy from the limits of the simulated actuator. The supervision layer applies a narrower speed range than the actuator can accept.
 \begin{table}[htbp]
 \centering\small
-\caption{Distinct motion envelopes and acceptance conditions.}
+\caption{Training and supervised point-goal motion limits.}
 \label{tab:motion-profile-summary}
-\begin{tabularx}{\linewidth}{@{}p{.28\linewidth}p{.24\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{.29\linewidth}llY@{}}
 \toprule
-Context & Stated range or cap & Interpretation\\
+Layer & Translation & Rotation & Role\\
 \midrule
-DiffDrive actuator profile & $|v|\leq0.25$~m/s; $|\omega|\leq0.7$~rad/s & Source-configured physical interface limits, not permission to move\\
-DiffDrive acceleration & $0.12$~m/s$^2$; $0.6$~rad/s$^2$ & Actuator response bounds in the inspected policy runtime\\
-Supervised policy review & $0\leq v\leq0.07$~m/s; $|\omega|\leq0.15$~rad/s & Narrower evaluation command envelope\\
-Numerical learning & $0\leq v\leq0.35$~m/s; $|\omega|\leq1.5$~rad/s & Training decoder, not a Gazebo actuator specification\\
+Numerical policy & $0$--$0.35$~m/s & $\pm1.5$~rad/s & Training action scale\\
+Gazebo policy & $0$--$0.07$~m/s & $\pm0.15$~rad/s & Supervised commands\\
+Actuator speed & $\pm0.25$~m/s & $\pm0.7$~rad/s & Actuator limits\\
+Actuator acceleration & $0.12$~m/s$^2$ & $0.6$~rad/s$^2$ & Rate of speed change\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \Needspace{8\baselineskip}
 \subsubsection{Component and System Evaluation Profiles}
-The stored-path controller study allows speeds up to $0.25$~m/s and $0.7$~rad/s, uses AMCL feedback, and evaluates settled ground-truth position and heading errors against $0.15$~m and $0.15$~rad. The supervised point-goal task instead uses the lower speed envelope above and declares entry into a $0.25$~m goal region plus a one-second stopped hold. The former records a $0.5$~s command timeout; the latter uses a $300$~ms receive-time watchdog and, in its later timestamped-command profile, a $140$~ms source-age detector. These are distinct experimental contracts. A cross-method comparison must first freeze one common runtime profile and independent outcome rule~\cite{khang_source}.
+The reference-tracking study allows up to 0.25~m/s and 0.7~rad/s, uses AMCL feedback and checks settled position and heading errors against 0.15~m and 0.15~rad. Its command timeout is 0.5~s of simulation time. In the tracking model the linear acceleration limits are $-0.60$ and $+0.50$~m/s$^2$, and the angular limits are $\pm1.2$~rad/s$^2$. The chassis center of mass is 25~mm behind the axle~\cite{khang_lpc}.
+
+For the supervised point-goal trials the chassis center of mass lies directly above the axle. The controller receives a position goal, operates within Table~\ref{tab:motion-profile-summary} and must hold still after arrival. A comparison of raw success rates would confound the task and the controller with changes in braking, load distribution and command supervision.
 
 \subsection{Navigation as a Decision Process}
-Let $x_t$ denote simulator state, $o_t$ the policy observation and $u_t$ the normalized action. Numerical transitions advance by 0.2 s, whereas the ROS implementation processes asynchronous measurements and independently supervises candidate commands. A snapshot is usable only when its temporal and frame contracts hold.
+Let $s_t$ denote the simulator state, $o_t$ the policy observation and $a_t=(u_v,u_\omega)$ the normalized action. The numerical state advances every 0.2~s. In ROS~2, sensor messages arrive asynchronously. The observation adapter checks their frame, age and clock epoch before using them together.
 
 \subsubsection{State and Observation Space}
-The float32 policy input is
+The policy receives an ordered vector of eleven 32-bit floating-point values (Figure~\ref{fig:observation-vector}),
 \[
 o_t=[\bar d_0,\ldots,\bar d_7,\bar d_g,\sin\beta,\cos\beta].
 \]
@@ -66,25 +68,25 @@ Eight rays provide an inexpensive input compatible with the retained policies, b
   \node[rayfeature] at (1.05*\k,0) {$\bar d_{\k}$};
 }
 \node[goal] at (8.65,0) {$\bar d_g$};
-\node[goal] at (9.75,0) {$\sin\beta$};
-\node[goal] at (10.85,0) {$\cos\beta$};
+\node[goal] at (9.91,0) {$\sin\beta$};
+\node[goal] at (11.19,0) {$\cos\beta$};
 \draw[blue!65!black,thick] (-.43,-.45)--(7.78,-.45);
 \draw[blue!65!black,thick] (-.43,-.38)--(-.43,-.52);
 \draw[blue!65!black,thick] (7.78,-.38)--(7.78,-.52);
-\node[align=center] at (3.68,-.92) {8 normalized body-relative ranges};
-\draw[green!45!black,thick] (8.15,-.45)--(11.35,-.45);
+\node[align=center] at (3.68,-1.05) {Body-relative ranges\\$\bar d_k \in [0,1]$};
+\draw[green!45!black,thick] (8.15,-.45)--(11.75,-.45);
 \draw[green!45!black,thick] (8.15,-.38)--(8.15,-.52);
-\draw[green!45!black,thick] (11.35,-.38)--(11.35,-.52);
-\node[align=center] at (9.75,-.92) {goal distance and bearing};
-\node[font=\small\bfseries] at (5.44,1.0) {Policy input $o_t\in\mathbb R^{11}$};
+\draw[green!45!black,thick] (11.75,-.38)--(11.75,-.52);
+\node[align=center] at (9.91,-1.05) {$\bar d_g \in [0,1]$\\$\sin\beta,\cos\beta \in [-1,1]$};
+\node[font=\small\bfseries] at (5.62,1.0) {Policy input $o_t\in\mathbb R^{11}$};
 \end{tikzpicture}
-\caption[Eleven-dimensional policy input]{Feature layout of the numerical policy vector. Detailed ray geometry, robot footprint and goal-bearing construction are shown with a saved scene in Section~\ref{sec:transition}.}
+\caption[Eleven-dimensional policy input]{The first range points forward. The remaining seven advance counterclockwise in $45^\circ$ increments. All distances are normalized. Section~\ref{sec:transition} reconstructs the same ordering from a recorded scene.}\label{fig:observation-vector}
 \end{figure}
 
 The network receives no occupancy map. This isolates local decisions from global planning, while deployment still needs a valid relative-goal estimate. Map-assisted localization may provide that estimate without feeding a map directly into the network; the information access must be disclosed.
 
 \subsubsection{Action Space and Limits}
-For $u=(u_v,u_\omega)\in[-1,1]^2$, the numerical decoder gives
+For $a_t=(u_v,u_\omega)\in[-1,1]^2$, the numerical decoder gives
 \[
 v=0.35\frac{u_v+1}{2}\ \mathrm{m/s},\qquad \Omega=1.5u_\omega\ \mathrm{rad/s}.
 \]
@@ -95,59 +97,65 @@ Forward-only motion removes reversing as a learned recovery maneuver. Turning in
 \subsubsection{Transition and Episode Timing}
 The numerical interval is 0.2~s and the horizon is 250 steps (50 simulation seconds). Each transition integrates planar velocity and clips translation at the first detected contact along the tested motion segment. Sensing is synchronous with the state update.
 
-Gazebo uses a working 120-simulation-second horizon, policy updates at 0.2~s and supervision at 0.05~s; the recorded nominal sensing profile requests 30~Hz simulation-time scans. Asynchronous delivery means simulation time and monotonic wall time answer different questions. Slow simulation can preserve simulated scan cadence while increasing wall-clock arrival age.
+Gazebo allows 120~s of simulation time per task. Nominal intervals are 0.2~s for policy updates and 0.05~s for supervision, with a requested scan rate of 30~Hz in simulation time. Slow simulation can preserve scan intervals on the simulated clock while increasing wall-clock message age. Table~\ref{tab:task-domains} summarizes these differences.
 
 \begin{table}[htbp]\centering\small
-\caption{Numerical task and recorded low-speed Gazebo profile. Deployment entries are configured values, not benchmark acceptance.}
+\caption{Numerical learning and the supervised Gazebo point-goal task.}\label{tab:task-domains}
 \begin{tabular}{p{.30\linewidth}p{.28\linewidth}p{.29\linewidth}}
 \hline
 Quantity & Numerical model & Gazebo profile\\ \hline
-Footprint radius & 0.18~m & 0.209~m conservative manifest\\
-Observation/action & 11D / 2D & 11D / 2D adapters\\
+Footprint radius & 0.18~m & 0.209~m for screening\\
+Inputs / outputs & 11 / 2 & 11 / 2\\
 Forward speed cap & 0.35~m/s & 0.07~m/s\\
 Yaw-rate cap & 1.5~rad/s & 0.15~rad/s\\
 Episode horizon & 50 simulation s & 120 simulation s\\
 Sensing & Eight center rays & Sampled sensor-frame LiDAR\\
 Updates & Synchronous step & Asynchronous processes\\
-Goal criterion & Within 0.25~m & Same radius plus stopped hold\\ \hline
+Goal criterion & Within 0.25~m & Same radius, stopped for 1~s\\ \hline
 \end{tabular}
 \end{table}
 
 \subsubsection{Reward and Terminal Conditions}
-The numerical reward is
+Let $D_t$ denote goal distance in meters. Let $I_t^{\mathrm{goal}}$ and $I_t^{\mathrm{hit}}$ indicate goal attainment and collision on the transition from $t$ to $t+1$. The numerical reward is
 \[
-r_t=10(d_t-d_{t+1})+20\mathbf1_{\rm goal}-20\mathbf1_{\rm collision}-0.05.
+r_t=10(D_t-D_{t+1})+20I_t^{\mathrm{goal}}-20I_t^{\mathrm{hit}}-0.05.
 \]
-Success and collision are mutually exclusive, with collision taking priority on a contact transition. Goal and collision terminate the task; the step limit truncates it. The environment rejects steps after termination.
+Contact takes priority, so $I_t^{\mathrm{goal}}$ and $I_t^{\mathrm{hit}}$ cannot both equal one. A goal or a collision terminates the episode. Reaching the step limit alone truncates it.
 
 \begin{table}[htbp]\centering\small
-\caption{Numerical reward terms and intended incentives.}
+\caption{Numerical reward terms and intended incentives.}\label{tab:reward-incentives}
 \begin{tabular}{p{.22\linewidth}p{.24\linewidth}p{.42\linewidth}}
 \hline
 Term & Value & Intended incentive\\ \hline
-Progress & $10(d_t-d_{t+1})$ & Reduce goal distance\\
+Progress & $10(D_t-D_{t+1})$ & Reduce goal distance\\
 Goal & $+20$ & Complete the task\\
 Collision & $-20$ & Avoid contact\\
 Each step & $-0.05$ & Avoid unnecessary delay\\ \hline
 \end{tabular}
 \end{table}
 
-A 0.01~m reduction in distance gives 0.10 progress reward, leaving 0.05 after the step cost. Zero progress yields $-0.05$. A necessary detour may initially receive negative progress, requiring short-term loss for later benefit. With no progress for 250 steps, undiscounted step costs total $-12.5$; that arithmetic alone cannot predict whether a policy prefers waiting to collision.
+With the weights in Table~\ref{tab:reward-incentives}, moving 0.01~m closer earns 0.10 for progress and 0.05 after the step cost. A necessary detour can incur an immediate loss. Waiting for 250 steps costs 12.5 before discounting. This sum alone cannot predict whether a policy will wait or risk contact.
 
-Progress telescopes to $10(d_0-d_T)$ in an undiscounted return. Learning uses $\gamma=0.99$, so progress timing also matters. The formula is not asserted to preserve an optimal policy under a general potential-based shaping theorem. Its coefficients are recorded choices without a comprehensive reward ablation. Gazebo evaluation adds a stopped-goal hold and contact evidence, rather than treating numerical reward as acceptance.
+Without discounting, the progress terms sum to $10(D_0-D_T)$. With $\gamma=0.99$, reducing distance early contributes more than the same reduction later. We did not test whether these coefficients are optimal or whether the shaped and unshaped tasks share an optimal policy.
 
 \subsection{Functional Requirements}
-The system must construct valid observations, load an identified checkpoint, produce bounded candidate actions and route them through one authorized final-command owner. It must reject invalid sensing, incompatible frames, stale state and unauthorized publishers; preserve independent abort capability; invalidate prior state after clock-epoch changes; and record the applied commands and observed trajectory for each attempted episode.
+The robot must construct a valid observation, execute the specified policy, bound its velocity request and maintain a single owner of the final command. The supervisor must inhibit motion when sensing, transforms or authorization are invalid. Independent measurements must distinguish arrival, collision, timeout and loss of the ability to score a trial.
 
-For classical navigation, the system must maintain consistent map, odometry and robot frames, represent the robot footprint in obstacle checking, generate a path for a specified start and goal, and follow that path using estimated state. Planner validity, local tracking and final robot arrival are evaluated separately so that a successful path request is not counted as completed navigation~\cite{khang_source}.
+Classical navigation requires consistent reference frames, footprint checks, path generation and feedback control. We evaluate planning, tracking and arrival separately~\cite{khang_source}.
 
-\subsection{Non-Functional Requirements}
-Reproducibility requires fixed source/configuration identities, policy hashes, seeds, scenario identities and software versions. For the supervised policy runtime, the timestamped-command profile requires a 140~ms source-age detector using the same-boot monotonic clock; the 300~ms native receive-time lease and 250~ms independent-abort heartbeat provide fallbacks. The revised moving bridge-loss test requires a verified plateau within 900~ms, observed stopping within 850~ms of the cut, a continuous 200~simulation-ms stopped dwell and residual yaw at most 0.03~rad. These requirements belong to this execution profile, not the controller-development profile. Historical trials retain their original criteria. Valid stopping requires both odometry and ground-truth evidence rather than reliance on a published zero command. The implementation is not claimed to provide hard real-time guarantees.
+\subsection{Non-Functional Requirements}\label{sec:stopping-criteria}
+Reproducibility requires identifiable source versions, maps, policy weights, configurations, seeds and outcome records. In the supervised Gazebo system, the primary detector limits command age to 140~ms on a common monotonic clock. A native 300~ms receive-time lease and a separate 250~ms abort heartbeat provide fallback protection.
+
+\medskip
+In the rotational bridge-loss experiment, measured motion had to stabilize within 900~ms before the interruption. The observation limits were 850~ms from the interruption to a stop, at least 200~ms of continuous stopped simulation time and at most 0.03~rad of residual yaw. Wheel targets, odometry and independent pose observations distinguish a request to stop from actual rest. Earlier experiments retain their original limits. These tests do not establish hard real-time guarantees.
 
 \subsection{Assumptions, Constraints and Out-of-Scope Features}
-The study assumes a planar task, the verified scan mounting and a common pose/goal frame. Sensor mounting offsets that alter occlusion are not silently compensated. Physical control, manufactured-hardware measurements and complete dynamic-obstacle generalization remain outside the established evidence. Single-seed deployment artifacts limit algorithm-level inference; missing data are not interpreted as zero failure rates.
+We assume level floors and express the robot and goal in the same frame. In Gazebo the laser is offset from the robot center. A ray can therefore pass to a different side of an obstacle than a ray cast from the center in the planar model.
 
+The policy receives the current scan features and goal direction. It has no history from which to estimate whether an obstacle is approaching or receding. Moving obstacles follow prescribed paths and do not react to the robot. These crossings test a specific limitation of the observation design. They cannot establish performance among pedestrians who change course in response to a robot.
+
+\Needspace{29\baselineskip}
 \subsection{Acceptance Criteria and Research Traceability}
-RQ1 requires independent goal scoring and qualified stopping. The proposed Phase~1 target of 80\% per policy applied to a 299-case design. The revised cohorts provide separate estimates. RQ2 requires controlled budgets and separation of validation from evaluation. RQ3 requires interface checks and measured transfer differences. RQ4 requires comparable Nav2 and learned-policy episodes under a shared protocol.
+The original 299-task design proposed an 80\% success target for each policy. The executed static subset and the moving-obstacle challenge answer separate questions and do not estimate performance on all 299 tasks. We use this target as a reference for interpreting the observed rates. A successful pilot establishes that the robot can reach one goal. Testing repeatability requires multiple tasks, while a loss-of-command test measures stopping independently of navigation success.
 
 \input{Contents/requirements_traceability}

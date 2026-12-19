@@ -1,46 +1,47 @@
-% Following the control derivations, provide a cross-method interpretation rather than another parameter list.
-\subsubsection{Control-Cycle Interpretation and Comparative Design Limits}
+\subsubsection{Control Timing and Comparison of the Three Controllers}
 \label{sec:nav-control-deep-comparison}
 
-\paragraph{The three timescales.}
-A control period, a rollout horizon and a sensor update interval are different quantities. A nominal Controller Server rate of $20$~Hz corresponds to a $0.05$~s decision interval. A $10$~Hz costmap update corresponds to $0.10$~s between new grid updates under ideal scheduling. DWB's declared $1.4$~s simulation horizon and MPPI's $56\times0.05=2.8$~s horizon describe prospective trajectories; neither tells the robot to hold a single command for that full duration. The next control step can replace the previous request from updated odometry, localization and costmap information. Figure~\ref{khang:joint-feedback-figure} should therefore be read as repeated short actions and refreshed forecasts, not a sequence of mandatory stops at path vertices~\cite{khang_source,khang_dwb_generator,khang_mppi_impl}.
+\paragraph{Control and prediction intervals.}
+At the nominal rates, the Controller Server can issue two requests in the $0.10$~s between local costmap updates. DWB evaluates candidate motion over $1.4$~s and MPPI over $2.8$~s. Those horizons span $28$ and $56$ control periods respectively. In each case, the next $0.05$~s update can revise the command using newer pose or velocity information even when the costmap is unchanged~\cite{khang_source,khang_dwb_generator,khang_mppi_impl}.
 
-For a simple geometric demonstration, a differential-drive robot starting at $(0,0,0)$ and holding $v=0.20$~m/s and $\omega=0.40$~rad/s for $\Delta t=0.05$~s changes heading by $0.020$~rad. Its exact constant-twist planar displacement during that interval is
+For example, consider a robot initially at $(0,0,0)$ with constant $v=0.20$~m/s and $\omega=0.40$~rad/s during one $\Delta t=0.05$~s interval. Its heading changes by $0.020$~rad. Equation~\eqref{khang:joint-constant-arc} gives the displacement
+
 \begin{equation}
  \Delta x=\frac{v}{\omega}\sin(\omega\Delta t)
  \simeq0.0100~\mathrm{m},\quad
  \Delta y=\frac{v}{\omega}[1-\cos(\omega\Delta t)]
  \simeq0.00010~\mathrm{m}.
 \end{equation}
-These are assumed teaching velocities, not observed Gazebo commands. On the following update, the controller may choose a different $v$ and $\omega$; the next arc has a different curvature. The body footprint sweeps a region wider than this centre trajectory.
+This example gives about one centimeter of forward displacement in one cycle. At the next update, a change in the ratio $\omega/v$ changes the curvature. The footprint sweeps a wider region than the robot center.
 
-\paragraph{RPP, DWB and MPPI solve related but distinct decisions.}
-Pure Pursuit chooses curvature from one lookahead point. RPP regulates the associated speed and checks safety along the projected motion; a change in lookahead, curvature or obstacle cost can alter its next command. DWB evaluates a finite set of candidate velocity trajectories through named critics, and its output depends both on sampled commands and the weights and validity checks applied to the rollouts. MPPI samples perturbed control \emph{sequences} and updates a nominal sequence using weighted trajectory costs; only the first updated control is executed before the next optimization. Thus the controller plugins are not three implementations of a single scoring function, and their theory predicts different tuning sensitivities rather than an a priori performance ranking~\cite{khang_rpp,khang_dwb,khang_mppi}.
+\paragraph{Decision variables.}
+RPP computes curvature from the lookahead geometry and regulates tracking speed. DWB scores trajectories generated from sampled target velocities. MPPI evaluates a population of perturbed command sequences and combines them according to cost. Table~\ref{tab:nav-controller-deep-compare} relates these distinct choices to observable behavior on Aplus~\cite{khang_rpp,khang_dwb,khang_mppi}.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Differences in decision variables, prediction and evidence requirements.}
+\caption{Controller decisions and observable effects during path following.}
 \label{tab:nav-controller-deep-compare}
-\begin{tabularx}{\linewidth}{@{}p{.15\linewidth}p{.25\linewidth}X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.15\linewidth}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Method & Main decision & Dominant questions for testing on Aplus\\
+Method & Main decision & Observable effects\\
 \midrule
-RPP & Lookahead curvature plus regulated speed & Corner cutting, path tracking, final heading, slowdown near obstacles, speed of control cycle\\
-DWB & Velocity sample and finite forward rollout & Invalid trajectory rejection, critic trade-offs, oscillation, heading updates, sample density and costmap coverage\\
-MPPI & Weighted update of a sampled control sequence & Rollout/model mismatch, temperature and sampling cost, reverse commands, smoother clipping, runtime feasibility\\
+RPP & Curvature and regulated speed & Cutting across bends, tracking error, final heading and deceleration near obstacles\\
+DWB & Target velocity for a simulated trajectory & Rejected trajectories, repeated reversals, heading changes and progress through turns\\
+MPPI & Weighted control sequence & Reverse motion, deviation from predicted motion, command limiting and time per cycle\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Do not confuse an optimizer request with motion acceptance.}
-The controller samples and scores a virtual future. Velocity Smoother can alter each requested command under acceleration limits, Collision Monitor may stop or reduce it, and the simulator must still integrate wheel motion. The chain is therefore
+\paragraph{Requested and realized motion.}
+Velocity Smoother limits changes in the controller request. Collision Monitor can slow or stop the robot before Gazebo integrates the drive dynamics. Evaluating the controller therefore requires distinguishing three commands and the resulting pose,
+
 \begin{equation}
  u_{\mathrm{controller}}\longrightarrow
  u_{\mathrm{smoothed}}\longrightarrow
  u_{\mathrm{guarded}}\longrightarrow
  q_{\mathrm{measured}}(t).
 \end{equation}
-The speed limit of an MPPI rollout may differ from the downstream acceleration envelope. In that case the candidate curve is a useful planning approximation rather than a guarantee of the realized path. Likewise, an RPP collision arc need not be the exact future trajectory once command filtering acts. A fair experiment should retain all signals under the same timestamps and identify which command path was used~\cite{khang_source,khang_smoother}.
+For example, the MPPI model permits $1.5$~m/s$^2$ of forward acceleration, while the smoother allows $0.25$~m/s$^2$. Starting from rest, these bounds correspond to velocity increments of $0.075$ and $0.0125$~m/s over $0.05$~s. The predicted and commanded motions can therefore differ even on a clear path. Filtering may also alter the curvature of an RPP arc. Aligning the three command streams with the measured pose separates changes introduced by the controller, the downstream filters and the simulated drive~\cite{khang_source,khang_smoother}.
 
-\paragraph{What the current evidence can select.}
-The archived local-controller tables concern earlier configurations; their raw trial records were not available for independent recomputation. New V2 RPP and DWB settings are source-confirmed, but their success rates cannot be inferred by relabelling historical counts. For a configuration-selection experiment, first compare collision/completion across all valid trials by world family, then the endpoint and tracking errors, repeated reversals, smoothness, runtime and resource demand. Successful-only travel times can be informative but must be accompanied by successful-run denominators. The corresponding definitions and complete-trial requirements are in Chapter~5. Until that benchmark is run, DWB is a configured launch default, not a proven winner~\cite{khang_source}.
+\paragraph{Scope of the comparison.}
+The stored-path experiment holds the reference route fixed and removes replanning and behavior-tree recovery. Its results still reflect the selected parameters, localization, command processing and drive dynamics. For example, the configured DWB controller excludes reverse motion during path following, while MPPI permits it. Section~\ref{sec:nav-controller-selection} defines the completion, contact, tracking and computational criteria. Section~\ref{sec:historical-controller-results} reports the initial and partial tuning comparisons, and Section~\ref{sec:matched-controller-results} presents the subsequent $840$ scored trials~\cite{khang_source,khang_lpc}.

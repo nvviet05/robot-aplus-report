@@ -1,1 +1,8 @@
-AMCL estimates the transform from \texttt{map} to \texttt{odom}. Gazebo DiffDrive supplies the transform from \texttt{odom} to \texttt{base\_footprint} through the ROS bridge. The robot-state publisher derives the remaining fixed and joint transforms from the robot description and joint states. Map-aligned goal features depend on valid timestamps and the correct transform direction. Gazebo model pose provides an independent evaluation reference.
+In known-map navigation, AMCL estimates the \texttt{map}-to-\texttt{odom}
+transform. Gazebo DiffDrive supplies the \texttt{odom}-to-\texttt{base\_footprint}
+transform through the ROS bridge. The robot state publisher uses the robot
+description for the fixed transforms to \texttt{base\_link} and
+\texttt{lidar\_link}, and the joint states for the moving wheel frames.
+Equation~\eqref{eq:nav-tf-chain} combines the transforms at the measurement
+time to express the robot pose in map coordinates. The Gazebo model pose
+provides an independent reference for evaluation~\cite{khang_source,khang_rep105}.

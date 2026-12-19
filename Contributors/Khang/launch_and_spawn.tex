@@ -1,1 +1,8 @@
-The ROS launch selects a versioned SDF world and starts Gazebo with the model and bridge components. The spawn request assigns the case's planar position and yaw to the robot instance. Localization starts from the designated map and initialization pose. The evaluation harness requires readiness evidence before issuing motion authorization. The headless launch still uses a rendering backend for the simulated GPU LiDAR.
+The ROS~2 launch description selects the simulation world in Simulation
+Description Format (SDF), starts Gazebo and connects the ROS bridges.
+The spawn request sets the robot's initial planar position and yaw.
+In known-map trials, localization starts from the corresponding map and
+initial pose. The supervised point-goal experiment checks the clock,
+sensor data and localization before authorizing motion. Even without a
+graphical display, Gazebo uses a rendering backend to generate the GPU
+LiDAR scans.

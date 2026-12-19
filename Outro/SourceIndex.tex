@@ -1,23 +1,23 @@
-\subsection{Implementation Evidence Index}\label{sec:sourceindex}
-Table~\ref{tab:implementation-evidence-index} identifies the source
-families used in Chapter~4.
+\subsection{Data Coverage and Reuse}
+\label{sec:sourceindex}
+The report sources contain the text and graphics. The project repository identifies the planning implementation and tracking results~\cite{khang_source,khang_lpc}. The team retains simulator records, trained weights and evaluation data separately. Table~\ref{tab:implementation-evidence-index} identifies what can be reconstructed from each source.
 
-\begin{table}[H]
-\centering
-\caption{Implementation evidence used in the system description.}
+\begin{table}[H]\centering\reporttable
+\caption[Available experimental records]{Records used for the analyses and their limitations.}
 \label{tab:implementation-evidence-index}
-\begin{tabularx}{\linewidth}{@{}lX@{}}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{.23\linewidth}YY@{}}
 \toprule
-ID & Artifact and scope\\
-\midrule
-N1--N7 & Numerical environment, scenario generator, reachability planner, kinematics, ray casting, rewards and baselines.\\
-T1--T3 & Training entry point, six run records and checkpoint architecture inspection.\\
-R1--R3 & Frozen-policy inference, observation preprocessing and candidate publication.\\
-R4--R6 & Command supervisor, native watchdog and independent episode measurement.\\
-R7--R9 & Gazebo verifier, benchmark planner and result ingestion.\\
+Study & Records used & Scope of reproduction\\\midrule
+Numerical policies & Training logs, six model archives, test scenarios, outcomes and poses & Learning curves, rates, paired differences and motion. Pose traces omit actions and rewards.\\[4pt]
+Classical planning & Map and route tables, planning results and instrumented runs & Path validity and route medians. Search instrumentation changes timing.\\[4pt]
+Reference tracking & Individual trial metrics and startup records & Counts and conditional means. Checking contact and motion from first principles needs raw telemetry.\\[4pt]
+Command loss & Command receipts, wheel targets, pose and odometry traces & Sequence and dwell on the recorded configurations. Live failures remain in the archive.\\[4pt]
+Point-goal trials & Task definitions, trained-model identities, outcomes, contacts and poses & Paired comparisons and observed contact. Completeness of contact transport was not independently measured.\\
 \bottomrule
 \end{tabularx}
 \end{table}
+\subsection{Measurement Choices}
+For narrow numerical timeouts we used the final 51 poses, rounded to four decimal places. Absolute yaw travel is the sum of the magnitudes of the shortest signed changes between adjacent headings. In the Gazebo approach analysis, the preceding reference pose was 2--5~ms older than the decision across the five examined runs.
 
-\paragraph{Project source.}
-The navigation implementation, ROS~2 configurations and benchmark material are available in the Robot Aplus GitHub repository~\cite{khang_source}. Chapters~5 and~6 specify which measurements support the reported findings and which comparisons still require new data.
+For the moving-obstacle analysis, the 37 low-speed cases use the odometry values attached to episode poses. Sampling the separate odometry stream directly over the same window gives 39 cases. The count is sensitive to which samples enter the median. Neither count establishes rest throughout the window.
+\FloatBarrier

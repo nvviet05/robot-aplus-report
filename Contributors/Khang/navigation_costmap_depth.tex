@@ -1,32 +1,32 @@
-% Insert after the core costmap theory and realization, before graph planning.
-\paragraph{Occupancy evidence versus navigational cost.}
-For an occupancy cell $m_i$, repeated range measurements can be represented by log odds rather than adding probabilities directly. With $l_{t,i}=\log[p(m_i\mid z_{1:t})/(1-p(m_i\mid z_{1:t}))]$, one common inverse-sensor update is
+
+\paragraph{Occupancy log odds and traversal costs.}
+For cell $m_i$, a mapping algorithm can accumulate evidence from range measurements using log odds. Let $l_{t,i}=\log[p(m_i\mid z_{1:t},q_{1:t})/(1-p(m_i\mid z_{1:t},q_{1:t}))]$ be the occupancy log odds conditioned on the observations and the estimated poses, and let $p_0$ be the prior occupancy probability. Under the usual cell-independence approximation, an inverse sensor model gives
 \begin{equation}
  l_{t,i}=l_{t-1,i}+
  \operatorname{logit}\!\left(p(m_i\mid z_t,q_t)\right)
  -\operatorname{logit}(p_0),\qquad
- p(m_i)=\frac{1}{1+e^{-l_{t,i}}}.
+ p(m_i\mid z_{1:t},q_{1:t})=\frac{1}{1+e^{-l_{t,i}}}.
 \end{equation}
-This is an illustrative occupancy-grid model, not a claim that Nav2's obstacle plugin stores this exact log-odds state. The distinction matters: the static map expresses occupancy knowledge, whereas the costmap combines the supplied map with current obstacle observations and an inflation preference used by planning and collision checks~\cite{khang_occupancy,khang_costmap}.
+This update describes probabilistic occupancy mapping. Nav2's obstacle layer marks and clears cost cells from current returns and combines those changes with the other layers in Table~\ref{tab:nav-layer-responsibilities}~\cite{khang_occupancy,khang_costmap}.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Layered navigation grids and their separate roles.}
+\caption{Data sources and effects of the static, obstacle and inflation costmap layers.}
 \label{tab:nav-layer-responsibilities}
 \begin{tabularx}{\linewidth}{@{}p{.20\linewidth}p{.25\linewidth}X@{}}
 \toprule
 Layer & Source & Effect and limitation\\
 \midrule
-Static & Occupancy map / map server & Provides mapped walls and furniture; does not automatically contain new obstacles\\
-Obstacle & LaserScan endpoints and raytracing & Marks new returns and clears along observed free rays; cannot see behind occlusion\\
-Inflation & Distance from lethal/inscribed cells & Encourages clearance through graded cost; not a physical force or absolute prohibition at every inflated cell\\
-Master costmap & Combination under the configured layer order & Provides the costs consumed by planner and controller; frame and resolution must match its intended task\\
+Static & Occupancy grid from map server & Represents walls and objects recorded when the map was built\\
+Obstacle & Laser scan endpoints and raytracing & Marks new returns and clears visible free space up to an occlusion\\
+Inflation & Distance from lethal cells & Assigns inscribed and graded costs around obstacles\\
+Master costmap & Combined layers in configuration order & Supplies traversal costs to the planner or controller in the corresponding grid frame\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Why a rolling local costmap follows the robot.}
-Let the local grid cover a $W\times H$ rectangle with resolution $\rho$ centred near the estimated base position. As that position moves, the costmap origin is shifted in the odometry frame so that the robot remains in the finite observation window. The axes do not rotate with the robot's heading. With the configured $W=H=6$~m and $\rho=0.05$~m, a nominal grid has $120\times120=14{,}400$ cells; this is a count derived from configuration, not a benchmark runtime measurement. A global map is instead anchored to the map frame and is not restricted to the immediate neighbourhood. A newly observed blockage can therefore affect local control before the global map or planned route changes~\cite{khang_costmap,khang_source}.
+\paragraph{Coverage of the rolling local grid.}
+The configured width and height of $6$~m at $0.05$~m resolution give a nominal grid of $120\times120=14{,}400$ cells. Translating the window in the odometry frame keeps this coverage near the robot, with axes fixed to the frame. The global grid covers the region supplied by the map. A blockage can therefore affect the next local command before a new global path is issued~\cite{khang_costmap,khang_source}.
 
 \paragraph{Geometry at a narrow passage.}
-The footprint must fit through a passage at the particular robot heading. A centerline path alone does not certify clearance of its rotating corners. Padding enlarges the collision geometry used by software; inflation extends a cost preference beyond that geometry. Neither is the same as a safety distance measured from the robot body to an obstacle. The project tests controller motion on world families that include nominal $0.9$~m narrow openings, while this chapter's formulas only establish what should be checked. Closed-loop contact and minimum body clearance require executed trajectories and geometry-aware measurements, not a planner-only success count~\cite{khang_source}.
+The test worlds include nominal $0.9$~m openings. Checking whether the robot clears an opening requires the oriented footprint along the executed trajectory, especially while turning. The planned centerline, padded collision footprint and inflation gradient describe distinct geometric or planning quantities. The controller protocol measures contact and body clearance using the executed Gazebo trajectory~\cite{khang_source}.

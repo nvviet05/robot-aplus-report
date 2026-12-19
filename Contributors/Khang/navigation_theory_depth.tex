@@ -1,4 +1,4 @@
-% Localized additions to the integrated report foundations. Avoid repeating the baseline derivation.
+
 \paragraph{Transform composition and the navigation estimate.}
 The global route is expressed in the map frame, while smooth wheel odometry is expressed in the odometry frame. To compare the current robot position with a fixed reference path, Nav2 requires their coordinate relationship. In the notation \( {}^{A}\!T_{B} \), the superscript identifies the destination frame $A$ and the subscript identifies the source frame $B$. The homogeneous transformation from the robot base into the map frame is
 \begin{equation}
@@ -7,24 +7,24 @@ The global route is expressed in the map frame, while smooth wheel odometry is e
    {}^{\mathrm{odom}}\!T_{\mathrm{base}}.
  \label{eq:nav-tf-chain}
 \end{equation}
-A point in the robot base frame can then be expressed in map coordinates:
+The same transform places a point from the robot base frame in map coordinates according to
 \begin{equation}
  p_{\mathrm{map}} = {}^{\mathrm{map}}\!T_{\mathrm{base}}\,p_{\mathrm{base}}.
  \label{eq:nav-point-transform}
 \end{equation}
-AMCL supplies the global alignment between the map and odometry frames in known-map mode. The odometry source provides locally continuous body motion. Sensor observations must be transformed using the corresponding measurement timestamp rather than an arbitrary later pose~\cite{khang_rep105,khang_autonomy}.
+AMCL supplies the global alignment between the map and odometry frames in known-map mode. The odometry source provides locally continuous body motion. Using the transform at the measurement timestamp places each observation at the pose from which it was acquired~\cite{khang_rep105,khang_autonomy}.
 
 \IfFileExists{Contributors/Khang/figures/captures/tf_tree.png}{%
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,height=.45\textheight,keepaspectratio]{Contributors/Khang/figures/captures/tf_tree.png}
-\caption{Robot Aplus TF tree captured using \texttt{view\_frames}.}
+\caption{Robot Aplus transform tree captured with \texttt{view\_frames}, from the map frame to the wheel, LiDAR and rear-support frames.}
 \label{fig:aplus-tf-capture}
 \end{figure}
-Figure~\ref{fig:aplus-tf-capture} shows the observed chain \texttt{map} $\to$ \texttt{odom} $\to$ \texttt{base\_footprint} $\to$ \texttt{base\_link}, with wheel, LiDAR and rear-support frames below the base link. The two dynamic parent links report approximately $10.4$ and $50.6$~Hz over the captured observation interval. The displayed $10{,}000$~Hz values and zero buffer lengths for static links are tool-reporting artifacts, not measured physical update rates. A single captured tree establishes frame connectivity at that time; it does not establish localization accuracy or continuous transform availability.
+Figure~\ref{fig:aplus-tf-capture} shows the observed chain \texttt{map} $\to$ \texttt{odom} $\to$ \texttt{base\_footprint} $\to$ \texttt{base\_link}, with wheel, LiDAR and rear-support frames below the base link. The two dynamic parent links report approximately $10.4$ and $50.6$~Hz over the captured observation interval. The tool displays $10{,}000$~Hz and zero buffer lengths for static links as reporting artifacts. The capture verifies frame connectivity during its observation interval. Localization accuracy requires time-aligned pose measurements.
 }{}
 
-The wheel-motion relations and discrete odometry update are defined in Section~\ref{sec:diffdrive-kinematics}. In the TF chain, the odometry source provides continuous local motion while scan-based localization corrects global alignment when the map and observations constrain the pose.
+The wheel-motion relations and discrete odometry update are defined in Section~\ref{sec:diffdrive-kinematics}. In the TF chain (Table~\ref{tab:nav-tf-responsibilities}), the odometry source provides continuous local motion while scan-based localization corrects global alignment when the map and observations constrain the pose.
 
 \begin{table}[htbp]
 \centering\small
@@ -37,49 +37,49 @@ Frame or transform & Responsibility & Failure or ambiguity to examine\\
 \texttt{map} & Long-term global reference for occupancy grid and goal & Map origin, resolution and alignment\\
 \texttt{odom} & Locally continuous tracking reference & Accumulated drift, time consistency\\
 Robot body & Robot planar reference and body geometry & TF authority, footprint origin, orientation\\
-\texttt{laser} & Scan acquisition frame & Extrinsics, scan timestamps, occlusion\\
+\texttt{lidar\_link} & LiDAR link frame in the captured tree & Extrinsics, scan timestamps, occlusion\\
 \texttt{map}$\to$\texttt{odom} & Localization/map correction & Missing or stale AMCL/SLAM update\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Reading the AMCL update rather than treating it as ground truth.}
-The particle weights approximate a posterior conditioned on the supplied occupancy map, the scan model and the motion model. After prediction and scan weighting, resampling favours plausible pose hypotheses. The effective sample size
+\paragraph{Particle weight concentration and pose error.}
+The particle weights approximate a posterior conditioned on the supplied occupancy map, the scan model and the motion model. After prediction and scan weighting, resampling favors plausible pose hypotheses. The effective sample size
 \begin{equation}
  N_{\mathrm{eff}}=\frac{1}{\sum_{i=1}^N(w_t^{(i)})^2}
 \end{equation}
-can summarize weight concentration for normalized particles; it is not a direct measurement of physical localization error. Highly symmetric corridors can preserve multiple plausible modes. A final experimental comparison should therefore evaluate estimated pose against Gazebo ground truth under its declared timing rule, rather than equating particle count or covariance with measured accuracy~\cite{khang_autonomy,khang_amcl}.
+summarizes how evenly the normalized weights are distributed. It equals $N$ for equal weights and approaches $1$ as one particle dominates. The quantity describes the estimated distribution. Physical localization error is measured by comparing the pose estimate with synchronized Gazebo ground truth~\cite{khang_kld,khang_amcl}.
 
 \IfFileExists{Contributors/Khang/figures/captures/amcl_localization.png}{%
 \begin{figure}[H]
 \centering
 \includegraphics[width=.82\linewidth,keepaspectratio]{Contributors/Khang/figures/captures/amcl_localization.png}
-\caption{AMCL particle hypotheses displayed in RViz.}
+\caption{RViz capture of the AMCL pose hypotheses shown in red on the occupancy map.}
 \label{fig:aplus-amcl-capture}
 \end{figure}
-In Figure~\ref{fig:aplus-amcl-capture}, the red particle cloud represents alternative pose hypotheses on an occupancy map. Its concentration illustrates the estimated belief rather than a set of robot trajectories. Localization error cannot be inferred without a synchronized ground-truth pose. The figure is cropped from the supplied capture to exclude the surrounding presentation slide.
+Figure~\ref{fig:aplus-amcl-capture} illustrates the concentration of estimated position and heading. The pose errors used in evaluation come from synchronized comparison with the Gazebo model pose.
 }{}
 
 \paragraph{SLAM and loop-closure constraints.}
-Where a consistent prior map is unavailable, SLAM Toolbox estimates a map and a pose graph together. A typical graph objective penalizes disagreement between measured relative transformations $z_{ij}$ and predicted relative transformations between poses $q_i,q_j$:
+Where a consistent prior map is unavailable, SLAM Toolbox estimates a map and a pose graph together. For robot poses $q_i,q_j\in\mathrm{SE}(2)$ and a relative pose measurement $z_{ij}$, one common objective minimizes the discrepancy over the set of graph edges $\mathcal E$,
 \begin{equation}
  \min_{q_1,\ldots,q_N}\sum_{(i,j)\in\mathcal E}
  \left\|\operatorname{Log}\!\left(z_{ij}^{-1}
  (q_i^{-1}q_j)\right)\right\|_{\Omega_{ij}}^2.
 \end{equation}
-Here the logarithm maps a small rigid-motion discrepancy into a vector and $\Omega_{ij}$ weights the constraint. A loop closure adds an edge between nonconsecutive poses when a revisit is recognized. It can reduce accumulated map distortion but does not guarantee a correct association. Known-map AMCL and SLAM answer different operating questions; neither algorithm is shown to be superior merely because its launch exists~\cite{khang_slam,khang_autonomy}.
+Here the Lie-group logarithm expresses a rigid-motion discrepancy in local coordinates and $\Omega_{ij}$ weights the constraint. A reliable loop closure links revisited locations and can reduce accumulated map distortion. A false scan association can instead distort the optimized map~\cite{khang_slam}. Table~\ref{tab:nav-localization-modes} identifies when a map is built or supplied.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Navigation mapping and localization modes.}
+\caption{Map and pose-estimation modes used for mapping, navigation and planner evaluation.}
 \label{tab:nav-localization-modes}
-\begin{tabularx}{\linewidth}{@{}p{.20\linewidth}X X@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.20\linewidth}*{2}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
 Mode & Prior knowledge and output & Interpretation for Robot Aplus\\
 \midrule
-Known-map AMCL & Occupancy map provided; scan and odometry update pose belief & Appropriate for controller and goal-running trials on a known world; map quality remains an assumption\\
-SLAM Toolbox mapping & No final map assumed; scan matching and pose graph estimate a map & Used to build/refine a map before subsequent localization; mapping quality needs its own checks\\
-Planner-only fixed transform & Explicit start and fixed transform; no moving robot & Isolates NavFn path computation; cannot qualify AMCL tracking or arrival\\
+Known-map AMCL & Prior occupancy map with scan and odometry updates & Localizes the robot during path following. Errors in the prior map can affect the estimate.\\
+SLAM Toolbox mapping & Scan matching and pose-graph optimization & Estimates the map for later localization. Evaluating map quality requires an independent reference.\\
+Stationary planner test & Fixed transform and explicit start pose & Isolates path computation with the robot stationary.\\
 \bottomrule
 \end{tabularx}
 \end{table}

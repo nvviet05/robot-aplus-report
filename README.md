@@ -1,46 +1,21 @@
-# Robot Aplus academic report
+# Robot Aplus
 
-The editable manuscript starts at `main.tex`. Use this repository as the shared report source. Git commits track revisions, and local builds provide PDF previews.
+**Deep Reinforcement Learning-Based Autonomous Mobile Robot for Indoor Navigation**
 
-## Overleaf
+Ho Chi Minh City University of Technology · Faculty of Computer Science and Engineering · HK261-DAGD1-227
 
-1. Link your GitHub account in Overleaf Account Settings. GitHub sync requires Overleaf Premium.
-2. Select **New Project → Import from GitHub**, then select `nvviet05/robot-aplus-report`.
-3. Set the main document to `main.tex` and the compiler to pdfLaTeX.
-4. Use **Integrations → GitHub** to pull changes from GitHub or push edits from Overleaf.
+## Building the English manuscript
 
-Sync before editing on the other platform. If the team already has an Overleaf project, bring any unsynced edits into this repository before importing it as a new project.
-
-## Local build
-
-From the repository root, build with:
+Start at `main.tex`. Use a UTF-8 editor and a recent TeX Live installation with LuaLaTeX, Latin Modern, TikZ, latexmk and the LaTeX extra packages. Install Times New Roman locally under its applicable license. In WSL the source can read the installed Windows fonts. A private `font-path.tex` may specify an alternative location for the same font using `\setmainfont`.
 
 ```sh
-mkdir -p ../robot-aplus-report-preview
-latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=../robot-aplus-report-preview main.tex
+latexmk -lualatex -interaction=nonstopmode -halt-on-error -file-line-error main.tex
 ```
 
-The preview is saved as `../robot-aplus-report-preview/main.pdf`.
+This creates the A4 faculty-review copy in `main.pdf`. The portable pdfLaTeX preview uses substitute fonts and a compact opening for the repository's existing preview check. Its pagination differs. Use the LuaLaTeX copy to review the printed layout.
 
-## One integrated team report
+## Editing as a team
 
-`main.tex` is the submission and review entry point. The report extends the existing team manuscript on `main`, preserving the university cover, PPO/SAC derivations and numerical results, Gazebo integration evidence, and Phase 2 plan. Navigation material is part of the same chapter structure:
+The cover and front matter are in `Intro/`. The chapter files in `Contents/` include modules from `Contributors/`. Edit the included modules for the robot model and navigation studies. The figures in `Images/` combine editable TeX diagrams and plots reconstructed from experimental records. The bibliography is in `References.tex` and the appendices are in `Outro/`. Historical standalone manuscripts in the repository are independent of the build.
 
-- **Chapter 2:** mapping, AMCL, footprints and costmaps, Dijkstra/A*, RPP, DWB and MPPI; each topic introduces the theory before its ROS 2 configuration.
-- **Chapter 4:** implementation choices and interfaces, linked to the theory without duplicating it.
-- **Chapter 5:** environments, measurement definitions, component experiments and the common comparison design.
-- **Chapter 6:** the original planner figures and findings, historical controller limitations, PPO/SAC results, and system-level interpretation.
-- **Chapter 7:** combined conclusions and the remaining validation work within the existing team plan.
-
-Project-code references use a single GitHub bibliography entry. Academic and official documentation references remain distinct. Native TikZ diagrams use the report fonts and short captions; the six original global-planner benchmark PDFs remain unchanged.
-
-The current RPP/DWB profiles were checked against navigation commit `818ec3e`; selecting among current RPP, DWB and MPPI still requires a new benchmark. Historical tuning summaries describe earlier configurations and do not establish current-profile performance.
-
-See [the navigation module guide](Contributors/Khang/README.md), [requirements traceability](TRACEABILITY.md), and [validation record](VALIDATION.md). The older standalone navigation manuscript is retained as historical drafting material; it is not a second submission or a required companion to `main.tex`.
-
-
-## Additional Navigation detail and Gazebo imagery
-The shared Chapter 2 and Chapter 4 content is being extended using
-`Contributors/Khang/navigation_*_depth.tex` modules; the standalone Khang report is not the submission.
-Screenshots must be taken from real Gazebo/RViz runs, not generated illustrations.
-See `Contributors/Khang/GAZEBO_CAPTURE_GUIDE.md` for the exact views needed and the configuration information to attach.
+Coordinate changes to shared results across the abstract, comparison tables and conclusions. Review the PDF after changing plots or captions. Keep raw telemetry, model weights, builds and licensed fonts outside the source tree. [Traceability](TRACEABILITY.md) lists the experiments, inputs and evidence boundaries.

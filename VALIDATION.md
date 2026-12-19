@@ -1,3 +1,7 @@
+# Historical integration notes
+
+The entries below describe prior revisions and checks. For the integrated English manuscript use the current [build instructions](README.md) and [study scope](TRACEABILITY.md). Older controller totals and build details refer to the versions named in each entry.
+
 # Typography and theory organization revision
 
 The joint manuscript retains the same original experiment plots and source data. The differential-drive discussion separates forward/inverse kinematics and odometry, the controller settings and structural properties are tabulated, Pure Pursuit has separate aligned equations, and the reset/step figure has top-aligned headings. The observation figure keeps the original geometry, while replacing its annotation panel with native LaTeX and explaining the range and diagonal normalization constants. The cover uses the existing institutional information with a lighter academic layout. Full PDF compilation and visual QA are required for this revision.

@@ -1,0 +1,53 @@
+% Orthographic projections from the common robot description. Coordinates in mm.
+\begingroup\setstretch{1}
+\begin{tikzpicture}[x=.0164cm,y=.0164cm,font=\small,>=Latex,
+ deck/.style={draw=NavBlue,fill=NavBlue!12,line width=.85pt},
+ wheel/.style={draw=NavBlue!85!black,fill=NavBlue!78,line width=.85pt},
+ laser/.style={draw=TealInk,fill=TealInk!19,line width=.92pt},
+ hidden/.style={draw=NavBlue!90!black,densely dashed,line width=.65pt},
+ axisline/.style={draw=black!55,dash pattern=on 5pt off 2pt on 1pt off 2pt},
+ ext/.style={draw=black!45,line width=.5pt},
+ dim/.style={<->,draw=black!80,line width=.55pt},
+ lab/.style={font=\footnotesize,fill=white,inner sep=1.5pt}]
+\node[font=\small\bfseries,anchor=west] at (-185,213) {(a) Plan view};
+\draw[deck] (-170,-120) rectangle (170,120);
+\draw[deck,fill=NavBlue!4] (-150,-110) rectangle (150,110);
+\foreach \p in {-1,1}{
+  \draw[wheel] (-65,{\p*145-10}) rectangle (65,{\p*145+10});
+  \foreach \h in {-1,1}{\draw[hidden] ({\h*125},{\p*90}) circle[radius=7.5];}
+  \draw[ext] (72,{\p*145})--(220,{\p*145});
+  \draw[ext] ({\p*170},-127)--({\p*170},-198);}
+\draw[hidden] (-130,0) circle[radius=15];
+\draw[laser] (0,0) circle[radius=35];
+\draw[axisline] (0,-165)--(0,165);
+\draw[axisline] (-161,0)--(169,0);
+\draw[->,thick,TealInk] (47,0)--(148,0) node[midway,above,font=\footnotesize]{Front};
+\draw[dim] (209,-145)--node[lab,rotate=90]{290} (209,145);
+\draw[dim] (-170,-186)--node[lab]{340} (170,-186);
+\begin{scope}[shift={(478,-120)}]
+\node[font=\small\bfseries,anchor=west] at (-185,333) {(b) Side view};
+\draw[ext] (-202,0)--(215,0);
+\draw[deck] (-170,60) rectangle (170,70);
+\foreach \p in {-1,1}{\draw[deck] ({\p*125-7.5},70) rectangle ({\p*125+7.5},160);}
+\draw[deck] (-150,160) rectangle (150,170);
+\draw[laser] (-35,170) rectangle (35,210);
+\draw[axisline] (-52,190)--(215,190);
+\draw[ext] (205,0)--(232,0);
+\draw[ext] (205,190)--(232,190);
+\draw[dim] (221,0)--node[lab,rotate=90]{190}(221,190);
+\draw[deck] (-135,30) rectangle (-125,60);
+\draw[deck] (-130,15) circle[radius=15];
+\draw[wheel] (0,65) circle[radius=65];
+\draw[white,thin] (-13,65)--(13,65) (0,52)--(0,78);
+\draw[white,line width=.65pt] (0,65)--(46,19);
+\draw[->,line width=.62pt,shorten >=2pt] (103,-35)--(46,19);
+\node[font=\footnotesize,anchor=north] at (109,-34) {Radius 65};
+\draw[->,thin] (-130,-34)--(-130,-6);
+\node[font=\footnotesize,anchor=north] at (-122,-34) {Rear support};
+\draw[->,thin,TealInk] (0,257)--(0,217);
+\node[font=\footnotesize,text=TealInk,anchor=south] at (0,255) {LiDAR};
+\draw[ext] (-202,65)--(-170,65);
+\draw[<->,black!70] (-193,65)--(-193,0) node[midway,left,font=\footnotesize]{65};
+\end{scope}
+\end{tikzpicture}
+\endgroup

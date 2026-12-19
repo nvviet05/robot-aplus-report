@@ -1,62 +1,36 @@
-\begingroup\setstretch{1.0}
-\section{Simulation Release Assessment}
+\clearpage
+\section{Evidence for Simulation and Deployment Decisions}
 \label{sec:simulation-release-assessment}
-\textbf{Decision at the 18 December 2026 evidence cutoff: NO-GO.}
-Neither policy reaches the proposed success target in either cohort.
-Frequent collisions in moving-obstacle scenes remain a release risk.
-The simulation evidence does not establish physical deployment readiness.
+We distinguish a functional demonstration from reliable navigation. The timeline in Table~\ref{tab:results-timeline} separates repeated analyses of the same trials from new experiments. Table~\ref{tab:deployment-matrix} states what the experiments support as of 19 December 2026.
 
-
-\subsection{Evidence timeline}
-\begin{table}[H]
-\centering\small
-\caption{Sequence and scope of simulation evidence.}
-\label{tab:r13-evidence-timeline}
-\begin{tabularx}{\linewidth}{@{}p{.27\linewidth}X@{}}
+\begin{table}[htbp]\centering\reporttable
+\caption[Sequence of integration studies]{Selected integration studies in December 2026.}
+\label{tab:results-timeline}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{.29\linewidth}Y@{}}
 \toprule
-Evidence period & Observation\\
-\midrule
-8 December exploratory pilots &
-PPO and SAC met the configured goal radius and stopped hold in short functional runs.\\
-9--10 December historical benchmark records &
-Two Open runs were retained across plan versions. The corrected replay did not observe the full stopped hold (Appendix~\ref{app:historical-outcomes}).\\
-Shared Open validation &
-PPO, SAC and the RPP configuration each met the independently scored stopped-goal criterion on source \texttt{5284885c}.\\
-13 December localized 20 Hz profile &
-Ten isolated stationary controls and a scheduled spin passed on source \texttt{c1a12604}. In a separate fault-eligibility attempt, the verified plateau arrived after the 600 ms window.\\
-Restrained and guarded fixtures &
-A powered fixed-chassis trial verified wheel response under restraint. A later free-body control verified loaded scheduled braking. Bridge-loss replay supports early-detector containment and retains the original live verifier failure.\\
-15--18 December & Six validation outcomes, 240 static episodes and 120 moving-obstacle episodes were scored separately. The revised scope leaves the original 299-case study incomplete.\\
+Study & Interpretation\\\midrule
+8 December, short approaches & Both policies reached their configured targets and remained stopped for at least one second.\\[4pt]
+9--10 December, reused runs & The original open-scene results carried success labels. Replay found holds of 0.995 and 0.997~s. We excluded this previously used task from the 299-task design.\\[4pt]
+Shared open validation & PPO, SAC and RPP each completed the same validation task once.\\[4pt]
+Stationary and moving controls & Stationary sessions, a fixed chassis with powered wheels and free rotation isolated different stages of stopping. The interrupted pivot did not establish free-body braking.\\[4pt]
+Bridge interruption & Two live verifier failures required reviewing delivery boundaries and physics steps. Recorded stopping supports the early detector under the revised conditions.\\[4pt]
+15--18 December, policy trials & Six validation outcomes preceded analysis of 120 static and 60 moving-obstacle pairs. Only the latter two sets contribute to paired estimates.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-The separate evidence package indexes each scored result by scenario, policy and SHA-256 digest.
-The static plan begins \texttt{735eff01} and the dynamic plan \texttt{89ec192e}.
-The engineering workspace retains the traces, the original verifier failure and the corrected replay.
-The tables in the report summarize these records. The raw archives are separate from the manuscript.
-
-
-\subsection{Achievements against release requirements}
-\begin{table}[H]
-\centering\small
-\caption{Evidence and disposition for simulation release requirements.}
-\label{tab:r13-release-matrix}
-\begin{tabularx}{\linewidth}{@{}p{.29\linewidth}X@{}}
+\begin{table}[htbp]\centering\reporttable
+\caption[Achievements and deployment requirements]{Achievements and remaining requirements.}
+\label{tab:deployment-matrix}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{.29\linewidth}Y@{}}
 \toprule
-Requirement & Evidence and disposition\\
-\midrule
-Valid policy execution and startup &
-Demonstrated on the shared Open case. PPO and SAC also passed six disarmed pre-arm controls across the three validation categories.\\
-Controlled stopping &
-Stationary reliability and scheduled stopping demonstrated on the specified 20 Hz profile. The fixed-chassis trial verifies restrained wheel response.\\
-Independent guard and abort &
-Three drive-disabled stop-source controls passed on the guarded fixture. The matching drive-capable watchdog passed an armed zero-command heartbeat test with 200 simulation ms of stopped dwell.\\
-Fault containment during motion &
-A historical attempt missed its 600~ms window and a separate pivot was interrupted by its guard. Under the revised 900~ms protocol, the measured bridge-loss response met the stop, dwell and residual-yaw limits. The original live verifier failure is retained. This finding is specific to the early detector and tested configuration.\\
-Qualified navigation and held-out comparison &
-Both policies reached Open and Indoor validation goals and timed out in Narrow. The revised evaluation covered 120 static and 60 dynamic pairs. The static subset is exploratory. A matched Nav2 comparison is outstanding.\\
+Requirement & Assessment\\\midrule
+Controlled execution & Validated on the tested configurations. A stationary heartbeat test and a moving bridge interruption cover different failure modes.\\[4pt]
+Reliable arrival & Below the design target. No policy reached half the goals in either Gazebo study. The original 299-task design remains incomplete.\\[4pt]
+Avoiding moving obstacles & Unresolved. The observed contact rate rules out a deployment recommendation.\\[4pt]
+Comparable systems & Component comparisons are complete for the reported designs. A matched end-to-end comparison with Nav2 remains open.\\[4pt]
+Physical operation & Untested. The simulated geometry, sensors, dynamics and stopping response require physical calibration and verification.\\
 \bottomrule
 \end{tabularx}
 \end{table}
-\endgroup
+\FloatBarrier

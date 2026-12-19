@@ -1,22 +1,4 @@
 {
-  "status": "PASS_DERIVED_FROM_AUDITED_NUMERICAL_DATA",
-  "python": "3.12.3",
-  "matplotlib": "3.6.3",
-  "inputs": {
-    "supporting_evidence/numerical_audit/numerical_inventory_aggregate.csv": "f7f6335eca09ec04c263515bc8cb1fc62bf675f3e4bfa91edbe3972a526c1d14",
-    "supporting_evidence/numerical_audit/numerical_inventory_geometry_checks.csv": "38c87b70b1d89ebc31477cdfecd9e485d808681678e9fd70fcc928f64fd07c2d",
-    "supporting_evidence/numerical_audit/numerical_inventory_matched_confirmation.csv": "9c39f3d8ea778897f65381ff4ab9fb6b236441f8c0eed883afaefc38d36239a6",
-    "supporting_evidence/numerical_audit/numerical_inventory_matched_trajectories.csv": "7642c8d7f366189fb7434f23416c173faa7f521b55e04c482a300fe9057d553e",
-    "supporting_evidence/numerical_audit/numerical_inventory_per_seed.csv": "37d8a34c860a19f8ec1f10fa1d531c4975fcbb1c8436ab6f4b6b7e4d6ede23e7",
-    "supporting_evidence/numerical_audit/numerical_inventory_search_trials.csv": "04b83fd2eb3410022bb42b7fa4b4041393168420f2aca6d85be1bc63615e94b2",
-    "supporting_evidence/numerical_audit/test_set_50_per_category.json": "5a404ca895f3f37bc677e0b0bdcda5216b06fd51e79e416259ad3e161ad886fb"
-  },
-  "outputs": {
-    "overleaf_team_draft/Images/Results/verified_numerical_outcomes.pdf": "45fe1a4402d576b8dd902ac35c2092a991e7c7efde4b4d50f2cb4bf7d8e98b9c",
-    "overleaf_team_draft/Images/Results/matched_narrow_trajectories.pdf": "eddcdada5fbf407f4146c5c901d5f9bfe4a7de010075804b6903cec65e99e617",
-    "overleaf_team_draft/Images/Results/matched_narrow_progress.pdf": "c6bfb618e436d105268ebf511aabf8b9cacc6fbd55fa5c7b9b78e9188b28fdc6",
-    "overleaf_team_draft/Images/generated_results_tables.tex": "223dee475ae3d6f696256aacc41cfa8439ce049cfa20c2b4396f637f9a55e124"
-  },
   "episodes_audited": 1200,
   "shared_scenarios": 150,
   "matched_trajectory_scenarios": [
@@ -26,5 +8,82 @@
   ],
   "trajectory_time_basis": "saved step index * 0.2 s; no timestamps, actions, observations or rewards inferred",
   "baseline_error_bars": "not estimated; one retained evaluation per baseline",
-  "learned_error_bars": "population standard deviation across three training-seed rates"
+  "learned_error_bars": "population standard deviation across three training-seed rates",
+  "learning": {
+    "ppo_seed0": {
+      "episodes": 2626,
+      "last_window_return": 37.398563159999995,
+      "last_window_success": 0.78,
+      "validation_points": 20
+    },
+    "ppo_seed1": {
+      "episodes": 2618,
+      "last_window_return": 34.64381296,
+      "last_window_success": 0.74,
+      "validation_points": 20
+    },
+    "ppo_seed2": {
+      "episodes": 2735,
+      "last_window_return": 33.77555007,
+      "last_window_success": 0.73,
+      "validation_points": 20
+    },
+    "sac_seed0": {
+      "episodes": 1941,
+      "last_window_return": 34.904573830000004,
+      "last_window_success": 0.71,
+      "validation_points": 20
+    },
+    "sac_seed1": {
+      "episodes": 2073,
+      "last_window_return": 42.67341942000001,
+      "last_window_success": 0.82,
+      "validation_points": 20
+    },
+    "sac_seed2": {
+      "episodes": 1906,
+      "last_window_return": 41.28313977,
+      "last_window_success": 0.83,
+      "validation_points": 20
+    }
+  },
+  "outcome_groups": 16,
+  "input_sha256": {
+    "scenario_geometry": "5a404ca895f3f37bc677e0b0bdcda5216b06fd51e79e416259ad3e161ad886fb",
+    "sensor_snapshot": "38854dde62af38461f97eb46f970f4a2f787e1c29f0c334820e1fefa8f484379",
+    "selected_pose_metrics": "8e193187a6abf0a92d44497f081762ff94d0661863d404d890b65f1a17ccc0c5",
+    "audited_pose_metrics": "7642c8d7f366189fb7434f23416c173faa7f521b55e04c482a300fe9057d553e",
+    "ppo_pose_snapshot": "aec154efd82e2744a76ea1b76c19ef5b9ecbb231832d97a08be8dab77e8c5737",
+    "sac_pose_snapshot": "e535beb48177f62bb5d5f301cd9c188097f71ff9c7ae830ceac13e04f1e40439",
+    "ppo_seed0_training": "e80482646d7adef2e8c9bb655c18b8893164276eca4ffccbe3d79a7f18acd7ec",
+    "ppo_seed0_validation": "a9bfb33185858f6d55896323b20559249eb0bfad76c3e3a831348538774e6bc6",
+    "ppo_seed1_training": "b4565c1d68b5919b12426eb5eac5b652cbae1b11106c8fbc989a4ed66af76a94",
+    "ppo_seed1_validation": "783156248b0fdc3abdfec2a3ef3485b706a3fb23dc99a7d5eb5c450f888ae4d8",
+    "ppo_seed2_training": "20091f41677c1d1a0a09559f349dcb0a3955c3fc3d640a3bc8b68745fd88d453",
+    "ppo_seed2_validation": "2196fde32624cbeec883a2c57acfebc6a92489a42752595167fdc632c31d0735",
+    "sac_seed0_training": "a185a195f5961dc68f1b1834eb236e00448b8b920c89b463f1438849167efd0e",
+    "sac_seed0_validation": "0a723a6438a1af2078ecdce2bb23378b451e958e769e24fdedfa9a6202e1d084",
+    "sac_seed1_training": "c9998414eb51a89e4dc6a94000e447119ca159504332cb4e6e8bea17da9c8148",
+    "sac_seed1_validation": "4b7d31fe20cde2ad6b2b30f7470f03771ad624677199a5b2dc48f47ee92ab6a6",
+    "sac_seed2_training": "b4c16c51e95450e7a639c09979b095623d483ee2043e053a4e3550a83ab8b547",
+    "sac_seed2_validation": "e03f8df208cf54bdd19f7101ccdb37fe59a32b48dfeb35e7f0ffca228e88625d",
+    "audited_cohort_rates": "f7f6335eca09ec04c263515bc8cb1fc62bf675f3e4bfa91edbe3972a526c1d14"
+  },
+  "analysis_data_sha256": {
+    "cohort_rates.csv": "1df4118c4344eb567cf04224c28e03f18afc9131329e19cf6dc7358db3a1cebc",
+    "input_sha256.json": "1aa1bff9c8bd7bc0c62375a4dc9362cc5a82069bdb1ab8a15bec98a8f5ca5b17",
+    "matched_paths.json": "602b4026fe3ebf6d4658292dfc798080c835173f34f4bbabe25bad412e63df27",
+    "scenes.json": "63edfeaa5a7adf8feb53b964047e1e3e556900f7eacbbb6f0ecf04b9703b57e8",
+    "training_episodes.npz": "92aa367a67ccd9ca89456e235b8b45095f9630c5cf8d715edcc03e5dabd26433",
+    "validation_success.csv": "f70eeb25f3f4d5b923b87f8e820ebb15a5a8fd4f271ee281abedc2e8e9215663"
+  },
+  "output_sha256": {
+    "Images/Results/matched_narrow_progress.pdf": "6c61b0c8e52d8e84d74ab4c9f75906c1df536659b06115376e1cc626d4423d5c",
+    "Images/Results/matched_narrow_trajectories.pdf": "78e987e9984c1d44dbcce72607a64f0a374af2294e07cc104e83fd67f3766dde",
+    "Images/Results/matched_narrow_trajectories.png": "ed137a2b6ebbb0e598cb216cc19b7b69e41cf3ac9df12c054aefea6266189e24",
+    "Images/Results/ppo_training_curves.pdf": "fac4b3151f9e387055d744d1e50a8f4c9009f38f808495141e607ad23ae03917",
+    "Images/Results/sac_training_curves.pdf": "59e9198df3bfbe7f8fed517766ba54b114a67fb016e21051d90e539bc3b0d7ed",
+    "Images/Results/validation_learning_curves.pdf": "98f607749f7dc548a13eebc681907af0a83f70ad320ea49416baf8e714dc8c98",
+    "Images/Results/verified_numerical_outcomes.pdf": "c8ec86dc26186b4c9666059c92ecec328be03dde03edd76c4b67f7dc5dcc37c5"
+  }
 }

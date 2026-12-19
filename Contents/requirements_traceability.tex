@@ -1,22 +1,22 @@
-Table~\ref{tab:requirements-traceability} links the system requirements to implemented mechanisms, research questions and observed evaluation scope.
+Table~\ref{tab:requirements-traceability} links the principal requirements to the experiments capable of testing them.
 
-\begin{table}[htbp]
-\centering\small
-\caption{Traceability from requirements to implementation and evidence.}
+\begin{table}[H]
+\centering\reporttable
+\caption[Traceability of system requirements]{Requirements, measurements and scope of the resulting evidence.}
 \label{tab:requirements-traceability}
-\begin{tabularx}{\linewidth}{@{}p{.12\linewidth}XX@{}}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{.213\linewidth}YY@{}}
 \toprule
-ID & Implementation and check & Evidence and remaining scope\\
+Requirement & Verification method & Result and limitation\\
 \midrule
-F1 / RQ3 & Assemble valid 11D observations and bounded native-unit candidates from identified frozen checkpoints. Check frames, freshness and epoch at the adapter (Section~\ref{sec:adapter}). & Both checkpoints completed the six-run validation matrix and the paired tests.\\
-F2 / RQ1, RQ3 & Select one final-command owner. Verify the 140~ms source-age detector, fallback leases and independent abort with measured wheel, pose and odometry evidence (Section~\ref{sec:safety}). & Source-specific stationary, scheduled moving-stop and fixed-chassis tests support limited scopes. A later bridge-loss trace supports physical containment with the early detector despite the original live verifier failure.\\
-F3 / RQ1 & Observe the goal region, stopped hold and contact independently of the commanded velocity (Section~\ref{sec:measurement}). & Three matched open validation pilots met the stopped-goal rule. Independent scoring then covered 360 policy episodes.\\
-F4 / RQ4 & Generate valid global paths with consistent frames and obstacle representation; compare Dijkstra and A* on matched map/start--goal inputs. & The 280-route planner comparison supports route construction and search-effort findings, without measuring robot arrival (Section~\ref{sec:nav-results}).\\
-F5 / RQ4 & Compare RPP, DWB and MPPI on identical stored paths; measure tracking, final pose, contact, computation and applied motion. & The protocol is defined. The current profiles require a new benchmark before controller selection (Section~\ref{sec:nav-controller-selection}).\\
-N1 / RQ2 & Preserve the scenario, checkpoints, training seeds and analysis protocol (Section~\ref{sec:training}). & Retained numerical curves and evaluations document three seeds per method. The separate configuration study uses its own confirmation cohort.\\
-N2 / RQ4 & Compare methods on common start/goal cases with recorded information access, outcomes and attempted/valid denominators (Table~\ref{tab:experiment-cohorts}). & Table~\ref{tab:gazebo-paired} reports two PPO/SAC cohorts. Nav2 requires a separate common comparison.\\
-N3 / RQ3, RQ4 & Retain map, path, controller settings and execution profile for every component trial, and identify routes used for tuning. & Global-planner inputs and summaries are available. Historical controller summaries concern earlier settings and cannot qualify the current profiles.\\
+Observation and action & Check feature order, units, freshness and bounds at the adapter (Section~\ref{sec:adapter}). & Each policy ran on three validation tasks and in two paired studies. Sensor origins differ.\\[4pt]
+Command path & Check the sole final publisher, the watchdog and abort paths (Section~\ref{sec:safety}). & The 140~ms detector acted first on bridge loss. This test cannot isolate lease expiry.\\[4pt]
+Stopping & Interrupt delivery during rotation. Check wheel targets, independent pose and odometry (Section~\ref{sec:bridge-tests}). & Both observations met the 850~ms stop and 200~ms dwell limits after the interruption.\\[4pt]
+Goal scoring & Check contact, position and sustained rest independently (Section~\ref{sec:measurement}). & Three open-layout pilots met the arrival rule. The paired studies scored 360 separate episodes.\\[4pt]
+Path search & Compare valid paths, time and search effort on identical grids and endpoints. & Both planners returned valid paths on 280 routes (Section~\ref{sec:nav-results}).\\[4pt]
+Path tracking & Follow a supplied path and measure motion, contact and final pose. & Three controllers followed 280 matched paths each. Some paths also informed tuning (Section~\ref{sec:matched-controller-results}).\\[4pt]
+Training design & Record scenario identities, model weights, budgets and seeds (Section~\ref{sec:training}). & Three independent training seeds per algorithm. The shorter tuning study has its own controls.\\[4pt]
+Matched tasks & Pair outcomes by start, goal and layout. Report both outcome and exclusion counts. & PPO and SAC share two test sets (Table~\ref{tab:gazebo-paired}). Nav2 did not run this task.\\[4pt]
+Exposure history & Check prior use of maps, starts and goals. & Tracking and static policy trials shared 12 layouts. No published tracking route matched both policy endpoints.\\
 \bottomrule
 \end{tabularx}
 \end{table}
-

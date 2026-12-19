@@ -1,5 +1,5 @@
 {
-  "purpose": "Offline figure regeneration from saved numerical test geometry; no training, reset, step, or rollout.",
+  "purpose": "Reconstruction of the three initial scenes and the eleven open-scene features.",
   "selected_scenario_ids": [
     "open-2000000",
     "indoor-2000000",
@@ -24,14 +24,44 @@
     "goal_distance": "clip distance / (6*sqrt(2) m) to [0,1]",
     "bearing": "sin(beta), cos(beta), each in [-1,1]"
   },
-  "inputs": {
-    "/mnt/c/Users/Viet.Nguyen.Van/viet/RL/deliverables/robot_aplus_report_revision_round6_20261212/figure_sources/numerical/test_set_50_per_category.json": "5a404ca895f3f37bc677e0b0bdcda5216b06fd51e79e416259ad3e161ad886fb",
-    "/mnt/c/Users/Viet.Nguyen.Van/viet/RL/deliverables/robot_aplus_report_revision_round6_20261212/figure_sources/numerical/sensors.py": "38854dde62af38461f97eb46f970f4a2f787e1c29f0c334820e1fefa8f484379"
+  "observation": {
+    "range_lower_bounds_m": [
+      3.5,
+      3.5,
+      1.1169402952672467,
+      3.2980810596298604,
+      2.410816040812492,
+      2.150895464451142,
+      3.2549724072753827,
+      2.9040396567805837
+    ],
+    "input": [
+      1.0,
+      1.0,
+      0.3191257986477848,
+      0.9423088741799601,
+      0.6888045830892835,
+      0.614541561271755,
+      0.929992116364395,
+      0.8297256162230239,
+      0.2463468720907348,
+      0.49236812015125825,
+      0.8703870600248582
+    ],
+    "distance_m": 2.090322525353444,
+    "bearing_rad": 0.5148084324457219
   },
-  "outputs": {
-    "/mnt/c/Users/Viet.Nguyen.Van/viet/RL/deliverables/robot_aplus_report_revision_round6_20261212/Images/Chapter4/numerical_scene_examples.pdf": "6704d9cb442e40c853fbc57fc3e97829ced53a41383377f27853e6797dac0bf2",
-    "/mnt/c/Users/Viet.Nguyen.Van/viet/RL/deliverables/robot_aplus_report_revision_round6_20261212/Images/Chapter4/numerical_scene_examples.png": "c904cadb5d1082bdaaba212ab6776715ca811220051eab59e2baff55e5da31f4",
-    "/mnt/c/Users/Viet.Nguyen.Van/viet/RL/deliverables/robot_aplus_report_revision_round6_20261212/Images/Chapter4/observation_geometry.pdf": "4575a5d552275d20dfc36c62d14b6c40aee6b701af4703c54bf67d11da62bd5b",
-    "/mnt/c/Users/Viet.Nguyen.Van/viet/RL/deliverables/robot_aplus_report_revision_round6_20261212/Images/Chapter4/observation_geometry.png": "b8c4ba9dde463a81510725186088355bd142f91e7cce06b347c65ddc09aaffe5"
+  "input_sha256": {
+    "scenario_geometry": "5a404ca895f3f37bc677e0b0bdcda5216b06fd51e79e416259ad3e161ad886fb",
+    "sensor_snapshot": "38854dde62af38461f97eb46f970f4a2f787e1c29f0c334820e1fefa8f484379"
+  },
+  "analysis_data_sha256": {
+    "scenes.json": "63edfeaa5a7adf8feb53b964047e1e3e556900f7eacbbb6f0ecf04b9703b57e8"
+  },
+  "output_sha256": {
+    "Images/Chapter4/numerical_scene_examples.pdf": "2b04262d3435ba384b9090a1199b019be22ee2e711eee10c24c42b7d1d7c71fa",
+    "Images/Chapter4/numerical_scene_examples.png": "3cc178f815081bb455691d3c2ae0e3c50249304b92f0bea4e05230a3af72fc80",
+    "Images/Chapter4/observation_geometry.pdf": "5910b7e75a685634fe230af3de77399c9648a342cb31daf96d0e69fa0a7791a8",
+    "Images/Chapter4/observation_geometry.png": "8146cedccc3c6be152f202ad6dcf8924ff78a2c3872db927c44abb0896599ec1"
   }
 }
