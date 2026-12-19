@@ -1,0 +1,112 @@
+\subsubsection{Local Controller Performance on Stored A* Paths}
+\label{sec:lpc840}
+Across 28 worlds, the three controllers completed 836 of 840 trials without any recorded collision. RPP V2 completed every route. MPPI reached the stricter pose tolerance on 264 routes, more than twice the count of either alternative. This distinction matters when the next task requires precise placement after the robot stops. The results below use the combined ledger and original figures~\cite{lpc840}. Earlier tuning subsets are excluded.
+
+\begin{table}[H]
+\centering\small
+\caption{Route outcomes by environment. Strict passes are a subset of ordinary passes.}
+\label{tab:lpc-outcomes}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Profile & Indoor & Narrow & Open & Passed & Strict\\
+\midrule
+DWB V3C-E & 80/80 & 99/100 & 99/100 & 278/280 & 121/280\\
+MPPI & 79/80 & 99/100 & 100/100 & 278/280 & 264/280\\
+RPP V2 & 80/80 & 100/100 & 100/100 & 280/280 & 117/280\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MPPI stalled once indoors and once in a narrow world. DWB stalled on a different narrow route and timed out in an open world. The paired success difference for MPPI versus RPP was $-0.71$ percentage points (95\% interval $[-1.79,0.00]$). The DWB versus MPPI interval was $[-1.43,1.43]$ points. All intervals include zero, so these trials leave uncertainty about the ordering of ordinary completion rates.
+
+\newcommand{\lpcplot}[1]{\includegraphics[width=.94\linewidth]{Contributors/Khang/figures/lpc840/#1.pdf}}
+\begin{figure}[htbp]
+\centering
+\lpcplot{outcomes}\par
+\lpcplot{success_rate}
+\caption{Outcome counts and success rates over 280 trials per controller. Strict acceptance requires a settled pose within 5~cm and 0.08~rad.}
+\end{figure}
+
+\paragraph{Execution on common routes.}
+The four failures occurred on different routes. Restricting the three-way comparison to the remaining 276 gives every controller the same mix of turns, lengths and obstacles. Table~\ref{tab:lpc-motion} reports means on this intersection. The failed trials remain in Table~\ref{tab:lpc-outcomes}.
+
+\begin{table}[H]
+\centering\small
+\caption{Mean performance on 276 common successes. CPU is a percentage of one core.}
+\label{tab:lpc-motion}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Metric & DWB V3C-E & MPPI & RPP V2\\
+\midrule
+Completion time (s) & 42.11 & 35.33 & 38.96\\
+Final position error (cm) & 5.23 & 2.60 & 5.27\\
+Absolute yaw error ($^\circ$) & 1.19 & 1.22 & 2.68\\
+Path RMSE (cm) & 3.40 & 2.63 & 3.72\\
+Linear jerk RMS (m/s$^3$) & 3.36 & 0.71 & 0.66\\
+Controller CPU (\%) & 55.99 & 67.35 & 43.24\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MPPI took 6.78~s less than DWB on average (paired 95\% interval for the saving $[5.86,7.78]$~s). Against RPP the pairwise saving was 3.62~s $[2.89,4.37]$ over 278 joint successes. This second estimate includes two routes where DWB failed. MPPI spent 1.53~s rotating in place on the three-way subset, compared with 7.46~s for DWB and 8.57~s for RPP. Its ability to consider reverse motion offers one possible explanation, although the experiment did not vary that setting independently.
+
+\begin{figure}[htbp]
+\centering
+\lpcplot{navigation_time}\par
+\lpcplot{path_tracking_rmse}
+\caption{Simulation time, in-place rotation and deviation from the reference path on the 276 common successes.}
+\end{figure}
+
+\paragraph{Tracking and arrival.}
+MPPI reduced mean path RMSE by 0.77~cm relative to DWB and 1.09~cm relative to RPP. The same ordering holds for the upper tail of tracking errors. At arrival, DWB had the lowest mean yaw error by just $0.03^\circ$ over MPPI. MPPI's larger advantage was positional, with about half the mean XY error of either alternative. The strict rates were 94.29\% for MPPI, 43.21\% for DWB and 41.79\% for RPP.
+
+\begin{figure}[htbp]
+\centering
+\lpcplot{goal_accuracy}\par
+\lpcplot{motion_smoothness}
+\caption{Settled position and heading errors, followed by linear and angular jerk on the common successful routes.}
+\end{figure}
+
+\paragraph{Motion and clearance.}
+DWB's linear jerk was nearly five times that of MPPI. RPP had the lowest mean linear jerk, 0.05~m/s$^3$ below MPPI. Oscillation duration and jerk capture different behavior. A rapid change of acceleration can increase jerk even when the steering direction stays the same. Across all routes, the mean of the minimum clearance values ranged from 46.18 to 46.38~cm. This narrow spread in means cannot guarantee a minimum gap on any particular route.
+
+\begin{figure}[htbp]
+\centering
+\lpcplot{obstacle_clearance}\par
+\lpcplot{oscillation}
+\caption{Body clearance and time in small and wide oscillations. Both diagnostics retain all 280 routes per controller.}
+\end{figure}
+
+\paragraph{Localization and computing cost.}
+Across all routes, mean AMCL position RMSE was 2.27~cm for DWB, 2.51~cm for MPPI and 2.25~cm for RPP. MPPI therefore achieved the lowest endpoint error despite the largest mean localization RMSE. Endpoint error is measured after settling, whereas localization RMSE covers the trajectory. MPPI's 2,000 rollouts per update come with the largest observed CPU demand. Across all trials the server used 67.26\% of one core for MPPI, 55.82\% for DWB and 43.15\% for RPP. The small differences from Table~\ref{tab:lpc-motion} follow from including failures. The ledger records 1,290 missed cycles and 22 shutdown warnings. Host scheduling limits transfer of these timing measurements to another computer.
+
+\begin{figure}[htbp]
+\centering
+\lpcplot{localization}\par
+\lpcplot{computational_cost}
+\caption{AMCL error and controller-server load across all routes. Missed cycles measure timing behavior on the simulation host.}
+\end{figure}
+
+\paragraph{Sensitivity to environment.}
+MPPI recorded the lowest mean path RMSE in each family, ranging from 2.56 to 2.73~cm. Its time advantage over DWB was largest indoors, where mean completion time fell from 45.04 to 35.40~s. RPP used the least CPU in all three families. Figure~\ref{fig:lpc-env} compares like-for-like routes within each family. The archive overview in Figure~\ref{fig:lpc-overview} uses a broader set of observations.
+
+\begin{figure}[htbp]
+\centering
+\lpcplot{environment_comparison}
+\caption{Performance on common successes by family, with 79 Indoor, 98 Narrow and 99 Open routes.}
+\label{fig:lpc-env}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\lpcplot{overview}
+\caption{Original campaign overview. Motion distributions use successful trials for each profile. CPU and missed cycles include failures. The matched means are in Table~\ref{tab:lpc-motion}.}
+\label{fig:lpc-overview}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\lpcplot{paths}
+\caption{Selected Gazebo tracks over the same A* references. Overlapping traces on straight segments make small errors hard to see, so numerical tracking comparisons use the complete matched subset.}
+\end{figure}
+\clearpage
+\paragraph{Selection for the classical navigation baseline.}
+We select \textbf{NavFn A* with MPPI}. A* reduced planner search effort, and MPPI combined the shortest mean travel time with the smallest tracking and final position errors. We accept its higher CPU demand and two stalls because precise placement and path execution are priorities for this baseline. RPP remains an alternative for a tighter computing budget. Before a shared point-goal evaluation, replay the two MPPI stalls with additional seeds and verify timing under the target command chain. These trials provide one observation per route and controller. The public ledger retains measurements and path identifiers, while raw telemetry remains in the local archive~\cite{lpc840}.

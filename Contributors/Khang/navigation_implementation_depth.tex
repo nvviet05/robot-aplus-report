@@ -112,22 +112,22 @@ In Figure~\ref{fig:aplus-rviz-navigation}, the black cells represent mapped obst
 
 \subsubsection{Global Planning and Conditional A* Selection}
 \label{sec:nav-planner-implementation-deep}
-Three NavFn plugin identifiers expose the implementation's search alternatives. \texttt{GridBased} and \texttt{Dijkstra} use Dijkstra potential expansion; \texttt{AStar} enables heuristic guidance. The general navigation launch retains Dijkstra as its default, while the stored-path controller study requests \texttt{AStar} to produce one fixed reference route per case. These are different invocation contexts, not a source contradiction.
+Three NavFn plugin identifiers expose the implementation's search alternatives. \texttt{GridBased} and \texttt{Dijkstra} use Dijkstra potential expansion; \texttt{AStar} enables heuristic guidance. The general navigation launch retains Dijkstra as its default, while the stored-path controller study requests \texttt{AStar} to produce one fixed reference route per case. The benchmark sets \texttt{use\_astar=true} for \texttt{AStar}, with a $0.05$~m planner tolerance and unknown-space traversal disabled~\cite{lpc840}.
 
 The recorded planner study compares matched starts and goals on 28 retained static worlds and 280 route identities. Both methods return valid paths on all 8,400 measured requests per method. A* has lower route-level median planning time on 246 of 280 routes, and fewer distinct processed cells on every retained route. The median paired within-route reductions are 31.68\% for time and 67.72\% for distinct cells. The source distinguishes baseline timing from the instrumented counting campaign. These results support efficient \emph{reference-path generation} with A* under the studied static maps. They do not establish quicker task completion, obstacle avoidance or identical geometric clearance in closed-loop driving; those require executed robot trials. Chapter~6 preserves the six original plots with these distinctions~\cite{khang_source}.
 
 \subsubsection{Local Controllers, Downstream Commands and Recovery}
 \label{sec:nav-controller-implementation-deep}
-The source makes DWB the default follow-path plugin and offers RPP and MPPI profiles. Table~\ref{tab:nav-current-control-profiles} records settings that control materially different behavior. A profile's expected computational load and tracking quality cannot be ranked solely from parameter counts: the same path, world, robot, endpoint rule and sampling conditions must be retained for a fair benchmark.
+Table~\ref{tab:nav-current-control-profiles} describes the three profiles in the \texttt{lpc840} directory. The general launch uses DWB V2 by default. The experiment loads each controller separately and supplies the same stored path through \texttt{FollowPath}~\cite{lpc840}.
 
 \begin{table}[H]
 \centering\small
-\caption{Selected controller parameters in the V2 navigation profile.}
+\caption{Local-controller settings for the 840 A* path-following trials.}
 \label{tab:nav-current-control-profiles}
 \renewcommand{\arraystretch}{1.14}
 \begin{tabularx}{\linewidth}{@{}p{.25\linewidth}*{3}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
-Parameter & DWB & RPP & MPPI\\
+Parameter & DWB V3C-E & RPP V2 & MPPI\\
 \midrule
 Linear velocity & $0$ to $0.25$ m/s & Desired $0.25$ m/s & $\pm0.25$ m/s\\
 Prediction horizon & $1.4$ s & --- & $2.8$ s\\
@@ -136,12 +136,16 @@ Prediction steps & --- & --- & $56$ at $0.05$ s\\
 Lookahead distance & --- & $0.60$ m & ---\\
 Final rotation mode & --- & Stateful & ---\\
 Heading rotation speed & --- & $0.30$ rad/s & ---\\
+Velocity sampling & LimitedAccel ($0.35$ s) & --- & Gaussian noise\\
+Yaw rate limit & $0.70$ rad/s & --- & $0.70$ rad/s\\
+Motion model & --- & --- & DiffDrive\\
+Iterations per update & --- & --- & $1$\\
 Oscillation reset angle & $0.8$ rad & --- & ---\\
 Temperature & --- & --- & $0.3$\\
 \bottomrule
 \end{tabularx}
 \end{table}
-The dash indicates that the row is not directly applicable or is not reported for that controller. The RPP value is a desired speed, not a symmetric search interval. DWB remains the configured default. RPP and DWB have revised V2 settings; the current performance of all three profiles requires a new matched benchmark.
+A dash marks a quantity outside the comparison or unspecified in the plugin file. RPP requests a nominal speed and uses a $0.60$~m lookahead. DWB V3C-E uses the generator and weights in Tables~\ref{tab:dwb-ros-motion} and~\ref{tab:dwb-ros-critics}. MPPI permits reverse motion and samples with linear and angular standard deviations of $0.15$~m/s and $0.35$~rad/s. Its model limits of $1.5$~m/s$^2$ and $2.5$~rad/s$^2$ precede downstream rate limiting.
 
 The command chain proceeds from controller request through smoothing and monitoring into the drive system. The smoother applies declared acceleration and velocity bounds; Collision Monitor checks scan-based stop and approach regions. Either can alter the nominal controller command. Evaluation therefore needs controller-request, smoothed/final-command and measured pose/contact traces. Publishing a bounded \texttt{Twist} is not a physical speed validation. A recovery action can clear a costmap layer, wait or request a new route under the Behavior Tree, but a controller-only stored-path trial intentionally disables those higher-level task interventions to isolate local tracking.
 
@@ -162,8 +166,8 @@ Goal proximity & Decelerate, align and satisfy goal checker & Estimated pose and
 \end{tabularx}
 \end{table}
 
-\paragraph{Separation of established results and required benchmarks.}
-The archived Dijkstra/A* data are sufficiently structured to support the bounded planner conclusion above. The controller tuning note contains development summaries from earlier configurations, not the raw data necessary to verify the new V2 RPP and DWB configurations. The current controller-selection protocol specifies completion, contact, settled pose, path error, smoothness, oscillation, runtime and resource measurements on common stored paths. It must be run again and should preserve all attempted trials and configuration hashes. Similarly, an eventual Nav2--PPO/SAC comparison must fix a single goal, velocity envelope, stop criterion and command chain; different experimental profiles cannot be pooled as if identical~\cite{khang_source}.
+\paragraph{Component and system evidence.}
+The planner study measures path construction. The 840 controller trials measure execution of stored paths. Comparing the resulting A* and MPPI system with PPO and SAC still requires common goals, motion limits, stopping criteria and a shared command chain.
 
 \paragraph{Scope of the visual evidence.}
-The supplied Gazebo, RViz and TF captures illustrate scene geometry, range sensing, frame connectivity, localization and the navigation interface. They are not substituted for the benchmark archive. The exact world identifiers, launch arguments and controller configuration hashes associated with these captures have not been supplied; therefore the figures are not used as proof of a particular V2 performance result. The Dijkstra/A* archive remains the quantitative planner evidence, while the revised controller configurations require new matched trials.
+The supplied Gazebo, RViz and TF captures illustrate scene geometry, range sensing, frame connectivity, localization and the navigation interface. They are not substituted for the benchmark archive. The exact world identifiers, launch arguments and controller configuration hashes associated with these captures have not been supplied; therefore the figures are not used as proof of a particular V2 performance result. The Dijkstra/A* archive remains the quantitative planner evidence, while the controller measurements come from the separate trial ledger~\cite{lpc840}.

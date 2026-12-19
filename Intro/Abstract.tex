@@ -3,7 +3,7 @@ Robot Aplus studies indoor point-goal navigation on a differential-drive platfor
 
 On 150 shared numerical scenarios, PPO and SAC achieve mean success rates of 69.1\% and 76.0\% across three training seeds; the retained reactive heuristic achieves 72.0\%. Both learned methods reach 95.3\% in open scenarios, but only 35.3\% and 50.7\%, respectively, in narrow passages. SAC reduces collisions at the cost of more narrow-passage timeouts. Its overall advantage over the heuristic is inconclusive. A separate short-budget tuning study shows modest, seed-dependent gains.
 
-Across 280 retained static-map routes, NavFn Dijkstra and A* produce equal valid-path counts; A* reduces planning time by a median 31.68\% within routes. Current local-controller selection requires further evidence.
+Across 280 retained static-map routes, NavFn Dijkstra and A* produce equal valid-path counts; A* reduces planning time by a median 31.68\% within routes. In 840 stored-path trials, MPPI completed 278 of 280 routes and met strict pose limits on 264. Its tracking accuracy and completion time on 276 common successes support selecting NavFn A* with MPPI for further system testing.
 
 PPO, SAC and Regulated Pure Pursuit each meet the same stopped-goal criterion in a shared Open Gazebo pilot. Later bridge-loss measurements meet the physical stopping limits with a 140~ms source-age detector, despite an original verifier failure retained in the record. PPO and SAC separately complete Open validation on timestamped-command configurations; the successful SAC run uses timing instrumentation. Full navigation qualification remains incomplete, none of the 598 planned held-out entries has run, and simulation release remains NO-GO. No system-level superiority is established.
 

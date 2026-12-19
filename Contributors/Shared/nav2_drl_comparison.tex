@@ -1,8 +1,8 @@
 \subsubsection{System-Level Interpretation}
 The numerical PPO/SAC findings characterize decisions from compact local
-observations. The planner experiment characterizes route construction; the controller
-protocol defines the matched reference-path execution comparison that remains
-to be completed. Together, these studies contribute to the same system design
+observations. NavFn A* constructs the reference paths. The controller
+study selects MPPI for execution under the tested motion limits
+(Section~\ref{sec:lpc840}). Together, these studies contribute to the same system design
 while addressing different experimental questions.
 The shared Open validation run demonstrates one closed-loop point-goal
 completion for RPP/NavFn alongside PPO and SAC. It does not supply a

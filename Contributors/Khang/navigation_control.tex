@@ -76,7 +76,7 @@ Setting & Value & Interpretation\\
 \midrule
 Desired forward speed & $0.25$ m/s & Nominal tracking speed\\
 Lookahead distance & $0.60$ m & Fixed base lookahead\\
-Velocity-scaled lookahead & Disabled & No adaptive lookahead scaling\\
+Velocity-scaled lookahead & Unspecified & No override in the benchmark YAML\\
 Heading rotation speed & $0.30$ rad/s & In-place alignment request\\
 Angular acceleration limit & $0.8$ rad/s$^2$ & Rotation rate constraint\\
 Stateful final rotation & Enabled & Retains final-heading phase\\
@@ -88,7 +88,7 @@ Minimum approach speed & $0.05$ m/s & Lower approach bound\\
 \end{tabularx}
 \end{table}
 
-Stopping and in-place rotation remain separate operating conditions. These declared settings describe V2; their tracking accuracy and collision performance require the new benchmark.
+Stopping and in-place rotation remain separate operating conditions. Section~\ref{sec:lpc840} evaluates this RPP V2 profile.
 
 \subsubsection{Dynamic Windows and DWB Trajectory Evaluation}
 \label{khang:joint-dwb}
@@ -138,7 +138,7 @@ The DWB velocity and sampling settings are summarized in Table~\ref{tab:dwb-ros-
 \begin{table}[H]
 \centering\small
 \setstretch{1.04}
-\caption{DWB velocity limits and trajectory generation.}
+\caption{DWB V3C-E velocity limits and trajectory generation in the 840-trial study.}
 \label{tab:dwb-ros-motion}
 \renewcommand{\arraystretch}{1.16}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.34\linewidth}>{\raggedright\arraybackslash}p{.21\linewidth}X@{}}
@@ -152,7 +152,7 @@ Linear braking & $0.45$ m/s$^2$ & Deceleration magnitude\\
 Angular acceleration magnitude & $0.8$ rad/s$^2$ & Yaw acceleration constraint\\
 Nominal sample grid & $12\times1\times23$ & Before validity filtering\\
 Simulation horizon & $1.4$ s & Forward rollout interval\\
-Trajectory generator & Standard (default) & No override declared\\
+Trajectory generator & LimitedAccel & Acceleration window of $0.35$ s\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -162,12 +162,12 @@ For a teaching calculation at $v_c=0.10$~m/s, the acceleration and braking limit
  v_{\mathrm{low}} &= 0.10-0.45(0.05)=0.0775~\mathrm{m/s},\\
  v_{\mathrm{high}} &= 0.10+0.25(0.05)=0.1125~\mathrm{m/s}.
 \end{align}
-The referenced Standard generator instead uses the $1.4$~s horizon to determine the sampled target range, which clips to $[0,0.25]$~m/s in this example. This is a calculation from the declared settings, not a measured command trace.
+The general DWB V2 configuration leaves the generator unset, so the referenced Standard generator uses $1.4$~s and clips the example to $[0,0.25]$~m/s. The benchmark instead specifies \texttt{LimitedAccelGenerator} with \texttt{sim\_period} $=0.35$~s. At the same speed its range before further filtering is $[\max(0,0.10-0.45\cdot0.35),\min(0.25,0.10+0.25\cdot0.35)]=[0,0.1875]$~m/s. The rollout still spans $1.4$~s. These intervals describe possible samples, not measured commands~\cite{lpc840}.
 
 \begin{table}[H]
 \centering\small
 \setstretch{1.04}
-\caption{DWB critic scales and additional settings.}
+\caption{DWB V3C-E critic scales and additional settings.}
 \label{tab:dwb-ros-critics}
 \renewcommand{\arraystretch}{1.16}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.34\linewidth}>{\raggedright\arraybackslash}p{.21\linewidth}X@{}}
@@ -176,10 +176,10 @@ Setting & Value & Interpretation\\
 \midrule
 \texttt{BaseObstacle} & $0.02$ & Reference-point obstacle cost\\
 \texttt{ObstacleFootprint} & $0.01$ & Polygon collision checking\\
-\texttt{PathAlign} & $32$ & Reference-path alignment\\
+\texttt{PathAlign} & $64$ & Reference-path alignment\\
 \texttt{GoalAlign} & $14$ & Goal alignment\\
-\texttt{PathDist} & $40$ & Distance to reference path\\
-\texttt{GoalDist} & $28$ & Distance to goal\\
+\texttt{PathDist} & $32$ & Distance to reference path\\
+\texttt{GoalDist} & $12$ & Distance to goal\\
 \texttt{RotateToGoal} & $32$ & Final rotation critic scale\\
 RotateToGoal slowing factor & $5$ & Controls slowdown near goal\\
 RotateToGoal lookahead time & $-1$ & Declared critic setting\\
@@ -188,7 +188,7 @@ Oscillation angular reset & $0.8$ rad & Directional-memory reset threshold\\
 \end{tabularx}
 \end{table}
 
-The Oscillation critic scale is not overridden. Its angular reset threshold is intended to retain turn direction through small yaw reversals; the shared progress checker independently requires sufficient translation or rotation. The effects of the new threshold require a matched V2 benchmark~\cite{khang_source}.
+V3C-E retains the DWB plugin and critic set. Relative to V2, the scales for \texttt{PathAlign}, \texttt{PathDist} and \texttt{GoalDist} change from $32,40,28$ to $64,32,12$. This increases the relative emphasis on path alignment. The benchmark also disables short-circuit trajectory scoring and enables evaluation publication. The experiment compares complete profiles and cannot isolate the effect of one weight~\cite{lpc840}.
 
 \subsubsection{MPPI and Receding-Horizon Control}
 \label{khang:joint-mppi}
