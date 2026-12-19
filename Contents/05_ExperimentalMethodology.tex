@@ -1,5 +1,5 @@
 \section{Experimental Methodology}
-The evaluation follows both navigation approaches from their component decisions to robot execution. Numerical studies compare learned policies; the classical experiments compare global planners and define a common-path controller study. Gazebo trials assess integration, stopping and transfer. Each cohort retains its own selection rules and outcome measures.
+The evaluation follows both navigation approaches from their component decisions to robot execution. Numerical studies compare learned policies; the classical experiments compare global planners and compare controllers on common paths. Gazebo trials assess integration, stopping and transfer. Each cohort retains its own selection rules and outcome measures.
 
 \subsection{Experimental Questions and Comparison Groups}
 The extended numerical study compares final PPO and SAC policies under the shared task contract and tests sensitivity to open, indoor and narrow geometry. The later configuration study compares a selected candidate with its own algorithm's baseline using matched training seeds and a new test cohort. Gazebo pilots test whether the integrated system can complete a point-goal task. The prospective PPO/SAC review defines the next learned-policy comparison. The classical planner and controller experiments examine the map-based pipeline before its inclusion in a common system comparison. Their component measurements are kept separate from episode-level policy outcomes.
@@ -14,7 +14,7 @@ Extended numerical study & Completed & Three training seeds per learned method o
 Week 10 configuration study & Completed as a separate short-budget study & Screening, selection and matched-seed confirmation use a different cohort and are not pooled with the extended runs.\\
 Gazebo transfer and qualification & Partial and profile-specific & Historical policy pilots and safety receipts answer distinct integration questions; they do not form a common benchmark population.\\
 NavFn planner comparison & Archived and audited & 28 retained worlds, 280 routes; path computation with fixed localization and separate timing/counting campaigns.\\
-Stored-path controller studies & Historical account; revised-profile benchmark pending & Reported subsets concern earlier configurations. Linked raw records are unavailable, and revised profiles require a new benchmark.\\
+Stored-path control & 840 scored trials & Each controller followed 280 A* paths. The ledger records failures separately from infrastructure attempts.\\
 Prospective Gazebo PPO/SAC review & Design only & Two methods on 299 held-out start--goal pairs, yielding 598 planned entries. The earlier three-method proposal had 897 entries.\\
 \bottomrule\end{tabularx}
 \end{table}
@@ -138,11 +138,17 @@ The controller protocol reconstructs a $0.025$~m navigation map from the same SD
 
 For path length $L$ in metres, the specified simulation-time deadline is $\max(30,12L+10)$~s. A valid success requires successful action status and result code, no non-floor contact, retained floor contact, and settled ground-truth errors no greater than $0.15$~m and $0.15$~rad. The protocol observes one simulated second after the action and checks the last four sampling intervals for translation below $5$~mm and yaw change below $0.01$~rad. The Nav2 checker uses the tighter $0.05$~m and $0.08$~rad tolerances on estimated pose. A strict pass additionally requires the same settled ground-truth pose to satisfy $0.05$~m and $0.08$~rad, while retaining all valid trials in the denominator. These are distinct online decision and independent measurement criteria~\cite{khang_source}.
 
-The source defines a 27-trial pilot and a 4,200-trial main design (280 routes, five repeats and three controllers). The tuning note instead describes historical trials, including a V1 subset of 84 routes per controller and a partially completed V2 comparison. These used earlier configurations. Neither is relabelled as completion of the 4,200-trial design or as qualification of a revised profile. Pre-action initialization failures and retries belong in a separate infrastructure ledger; valid collision, timeout, stuck, pose-error and unsettled outcomes remain in their stated trial denominator~\cite{khang_source}.
+The completed campaign comprises eight Indoor, ten Narrow and ten Open worlds, with ten routes per world. Each of the three controllers ran once per route, giving $28\times10\times3=840$ trials. Within each route the recorded path hash, seed, endpoints and deadline agree across controllers. This is a single-pass design, distinct from the proposed five-repeat study and earlier tuning subsets. The infrastructure ledger lists 25 additional attempts outside the scored denominator~\cite{lpc840}.
 
 \subsubsection{Criteria for Selecting RPP, DWB or MPPI}
 \label{sec:nav-controller-selection}
-Table~\ref{tab:controller-selection-criteria} defines the questions that the protocol can answer. It supplies measurable criteria rather than an invented weighted score. The implementation and metric definitions are available. The revised configurations require a new benchmark with retained raw trial records before a controller choice can be supported; recovering old records alone cannot supply that evidence. Completion and collision evidence must be considered before optimizing successful-run time or smoothness.
+We first compare completion and contacts, then prioritize endpoint accuracy, path tracking and time while reporting smoothness and CPU demand separately (Table~\ref{tab:controller-selection-criteria}). For each controller, ordinary and strict rates divide the corresponding counts by 280. With ground-truth positions $p_i$, target $g$, final heading error $\Delta\psi$ and reference polyline $P$, the reported errors are
+\[
+ e_{xy}=\|p_{\rm final}-g\|_2,\qquad
+ e_\psi=|\operatorname{atan2}(\sin\Delta\psi,\cos\Delta\psi)|,\qquad
+ E_P=\sqrt{\frac{1}{n}\sum_{i=1}^n\min_{q\in P}\|p_i-q\|_2^2}.
+\]
+We average trial-level errors, simulation elapsed time and RMS linear jerk over routes completed by all three controllers. RMS jerk is the root mean square of the recorded rate of change of acceleration. The main table uses the same routes for controller-server CPU, expressed relative to one core. All-route diagnostics include failures.
 
 \begin{table}[H]
 \centering\small
@@ -162,11 +168,11 @@ Reproducibility and transfer & Frozen world/path/configuration hashes, attempt l
 \end{tabularx}
 \end{table}
 
-The runner provides world-clustered bootstrap comparisons for its prescribed repeated-trial design. They require sufficient completed coverage and matched identifiers; they cannot be reconstructed from three aggregate success counts. DWB permits only forward motion in the inspected profile, whereas MPPI permits reverse motion. The comparison therefore evaluates each algorithm together with its configuration, not the algorithm name in isolation~\cite{khang_source}.
+For paired differences, the archive resamples whole worlds 5,000 times to form 95\% intervals. Each success comparison uses 280 pairs. Continuous pairwise contrasts use the routes both members completed, which may exceed the three-way intersection. The separate environment analysis uses 10,000 world resamples. DWB is forward-only while MPPI permits reverse motion, so the estimates apply to the tested configurations~\cite{lpc840}.
 
 \subsubsection{From Controller Qualification to the Nav2--DRL Baseline}
 \label{sec:nav-baseline-qualification}
-First, freeze the revised controller profiles, software versions, world and path identities, and outcome rules, then run a new comparison with complete trial records. This campaign can proceed independently of recovering historical V1/V2/V3 logs. Those older records, if available, can clarify development decisions, but cannot qualify changed configurations. Development and tuning routes must be identified before evaluating the chosen candidate on routes not used for that selection. A route originally labelled held-out ceases to be an independent test for a later configuration if its outcomes were used to tune that configuration. Freeze the resulting planner, controller, localization, footprint and downstream command chain. If the independent study's $0.25$~m/s profile is adapted to the policy runtime's $0.07$~m/s cap or supervisor, requalify that adapted configuration; the earlier ranking need not survive different dynamics and deadlines.
+The component studies select NavFn A* and MPPI (Section~\ref{sec:lpc840}). Development and tuning routes must be identified before evaluating the chosen candidate on routes not used for that selection. A route originally labelled held-out ceases to be an independent test for a later configuration if its outcomes were used to tune that configuration. Freeze the resulting planner, controller, localization, footprint and downstream command chain. If the independent study's $0.25$~m/s profile is adapted to the policy runtime's $0.07$~m/s cap or supervisor, requalify that adapted configuration; the earlier ranking need not survive different dynamics and deadlines.
 
 Next, agree and freeze the common point-goal task, independent stopped-goal scorer, robot geometry, start--goal roster and resource conditions. Record whether the full Nav2 system may replan or recover, and report those interventions. Allowing its standard task coordinator evaluates an entire navigation system; direct stored-path following evaluates a different question. Disclose Nav2's map and global-path access alongside the policies' compact observation interface. Only after qualification and protocol freeze can a common held-out experiment answer RQ4. The existing 598-entry PPO/SAC-only review remains separate and does not automatically become a three-method benchmark.
 

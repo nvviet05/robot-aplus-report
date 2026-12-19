@@ -20,7 +20,7 @@ Here $v$ is forward velocity and $\omega$ is yaw rate. The robot moves during th
 The robot poses in Figure~\ref{khang:joint-feedback-figure} represent successive updates. Each solid segment applies the current decision; the dashed continuation is an earlier prediction that can be replaced after feedback. The diagrams in this section are analytical or qualitative illustrations with stated assumptions. Experimental methods and comparative performance are addressed in Chapters~5 and~6.
 
 \paragraph{ROS 2 configuration.}
-The navigation profile runs the Controller Server nominally at $20$~Hz, or $0.05$~s per cycle. DWB is the default; RPP and MPPI are selectable alternatives supplying the \texttt{FollowPath} plugin. The local costmap and LiDAR operate at $10$~Hz, so successive control cycles can use the same observation~\cite{khang_source}.
+The navigation profile runs the Controller Server nominally at $20$~Hz, or $0.05$~s per cycle. The benchmark runs DWB, RPP and MPPI separately through \texttt{FollowPath}. The local costmap and LiDAR operate at $10$~Hz, so successive control cycles can use the same observation~\cite{khang_source}.
 
 \subsubsection{Pure Pursuit and Regulated Pure Pursuit}
 \label{khang:joint-rpp}
@@ -76,7 +76,7 @@ Setting & Value & Interpretation\\
 \midrule
 Desired forward speed & $0.25$ m/s & Nominal tracking speed\\
 Lookahead distance & $0.60$ m & Fixed base lookahead\\
-Velocity-scaled lookahead & Disabled & No adaptive lookahead scaling\\
+Velocity-scaled lookahead & Unspecified & No override in the benchmark YAML\\
 Heading rotation speed & $0.30$ rad/s & In-place alignment request\\
 Angular acceleration limit & $0.8$ rad/s$^2$ & Rotation rate constraint\\
 Stateful final rotation & Enabled & Retains final-heading phase\\
@@ -88,7 +88,7 @@ Minimum approach speed & $0.05$ m/s & Lower approach bound\\
 \end{tabularx}
 \end{table}
 
-Stopping and in-place rotation remain separate operating conditions. These declared settings describe V2; their tracking accuracy and collision performance require the new benchmark.
+Stopping and in-place rotation remain separate operating conditions. Section~\ref{sec:lpc840} evaluates this RPP profile.
 
 \subsubsection{Dynamic Windows and DWB Trajectory Evaluation}
 \label{khang:joint-dwb}
@@ -128,7 +128,7 @@ Here $C_j$ evaluates a property such as obstacle cost, path agreement or goal pr
 
 Figure~\ref{khang:joint-rollout-figure} integrates $v=0.25$~m/s with five yaw rates over $3$~s. The illustrative robot and obstacle are discs of radii $0.12$ and $0.15$~m; their combined $0.27$~m radius defines the excluded centre region. The right panel follows the $+0.6$~rad/s candidate at $t=0,1.5,3$~s. It illustrates occupied space during motion, without assigning a winning critic score.
 
-The generator determines which velocity interval is sampled. Nav2's referenced \texttt{StandardTrajectoryGenerator} uses the prediction interval \texttt{sim\_time} to form its reachable range, then propagates velocity under acceleration limits. \texttt{LimitedAccelGenerator} instead uses its shorter acceleration period. Thus DWB need not use the textbook one-cycle window merely because the controller updates frequently. Sample density determines which target velocities are considered; integration granularity determines the poses evaluated along a rollout. Increasing one cannot automatically compensate for a coarse choice of the other~\cite{khang_dwb_generator}.
+DWB uses \texttt{LimitedAccelGenerator} to sample velocities reachable under the acceleration limits over \texttt{sim\_period} ($0.35$~s). The Controller Server updates every $0.05$~s, so the sampling window spans seven nominal updates. Each candidate is projected over \texttt{sim\_time} ($1.4$~s). Sample density controls which velocities are considered, while the integration step determines where the controller evaluates each trajectory~\cite{khang_dwb_generator,lpc840}.
 
 Oscillation handling adds directional memory: repeated reversals can restrict subsequent choices until sufficient translation, rotation or an enabled time reset clears that memory. Increasing the angular reset threshold delays that reset condition, while other reset conditions can still act. This is distinct from a progress checker that asks whether enough motion occurred within a deadline~\cite{khang_dwb_critics}.
 
@@ -138,7 +138,7 @@ The DWB velocity and sampling settings are summarized in Table~\ref{tab:dwb-ros-
 \begin{table}[H]
 \centering\small
 \setstretch{1.04}
-\caption{DWB velocity limits and trajectory generation.}
+\caption{DWB velocity limits and trajectory generation in the 840-trial study.}
 \label{tab:dwb-ros-motion}
 \renewcommand{\arraystretch}{1.16}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.34\linewidth}>{\raggedright\arraybackslash}p{.21\linewidth}X@{}}
@@ -152,17 +152,16 @@ Linear braking & $0.45$ m/s$^2$ & Deceleration magnitude\\
 Angular acceleration magnitude & $0.8$ rad/s$^2$ & Yaw acceleration constraint\\
 Nominal sample grid & $12\times1\times23$ & Before validity filtering\\
 Simulation horizon & $1.4$ s & Forward rollout interval\\
-Trajectory generator & Standard (default) & No override declared\\
+Trajectory generator & LimitedAccel & Acceleration window of $0.35$ s\\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-For a teaching calculation at $v_c=0.10$~m/s, the acceleration and braking limits give a hypothetical one-cycle range of
+For DWB at $v_c=0.10$~m/s, applying the acceleration, braking and speed limits over the $0.35$~s sampling window gives
 \begin{align}
- v_{\mathrm{low}} &= 0.10-0.45(0.05)=0.0775~\mathrm{m/s},\\
- v_{\mathrm{high}} &= 0.10+0.25(0.05)=0.1125~\mathrm{m/s}.
+ v_{\mathrm{low}} &= \max(0,0.10-0.45\cdot0.35)=0~\mathrm{m/s},\\
+ v_{\mathrm{high}} &= \min(0.25,0.10+0.25\cdot0.35)=0.1875~\mathrm{m/s}.
 \end{align}
-The referenced Standard generator instead uses the $1.4$~s horizon to determine the sampled target range, which clips to $[0,0.25]$~m/s in this example. This is a calculation from the declared settings, not a measured command trace.
+The interval $[0,0.1875]$~m/s bounds the forward samples before trajectory filtering and scoring. The controller selects a command from the valid candidates at each update~\cite{lpc840}.
 
 \begin{table}[H]
 \centering\small
@@ -176,10 +175,10 @@ Setting & Value & Interpretation\\
 \midrule
 \texttt{BaseObstacle} & $0.02$ & Reference-point obstacle cost\\
 \texttt{ObstacleFootprint} & $0.01$ & Polygon collision checking\\
-\texttt{PathAlign} & $32$ & Reference-path alignment\\
+\texttt{PathAlign} & $64$ & Reference-path alignment\\
 \texttt{GoalAlign} & $14$ & Goal alignment\\
-\texttt{PathDist} & $40$ & Distance to reference path\\
-\texttt{GoalDist} & $28$ & Distance to goal\\
+\texttt{PathDist} & $32$ & Distance to reference path\\
+\texttt{GoalDist} & $12$ & Distance to goal\\
 \texttt{RotateToGoal} & $32$ & Final rotation critic scale\\
 RotateToGoal slowing factor & $5$ & Controls slowdown near goal\\
 RotateToGoal lookahead time & $-1$ & Declared critic setting\\
@@ -188,7 +187,7 @@ Oscillation angular reset & $0.8$ rad & Directional-memory reset threshold\\
 \end{tabularx}
 \end{table}
 
-The Oscillation critic scale is not overridden. Its angular reset threshold is intended to retain turn direction through small yaw reversals; the shared progress checker independently requires sufficient translation or rotation. The effects of the new threshold require a matched V2 benchmark~\cite{khang_source}.
+DWB assigns scales of $64$, $32$ and $12$ to \texttt{PathAlign}, \texttt{PathDist} and \texttt{GoalDist}, respectively. Their contributions depend on both the scale and the raw critic score. The benchmark disables short-circuit trajectory scoring and enables evaluation publication. The experiment evaluates the complete profile, so it cannot isolate the effect of any one weight~\cite{lpc840}.
 
 \subsubsection{MPPI and Receding-Horizon Control}
 \label{khang:joint-mppi}
