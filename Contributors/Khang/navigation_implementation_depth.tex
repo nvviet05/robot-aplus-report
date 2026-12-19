@@ -118,7 +118,7 @@ The recorded planner study compares matched starts and goals on 28 retained stat
 
 \subsubsection{Local Controllers, Downstream Commands and Recovery}
 \label{sec:nav-controller-implementation-deep}
-Table~\ref{tab:nav-current-control-profiles} describes the three profiles in the \texttt{lpc840} directory. The general launch uses DWB V2 by default. The experiment loads each controller separately and supplies the same stored path through \texttt{FollowPath}~\cite{lpc840}.
+Table~\ref{tab:nav-current-control-profiles} describes the three profiles in the \texttt{lpc840} directory. The experiment loads each controller separately and supplies the same stored path through \texttt{FollowPath}~\cite{lpc840}.
 
 \begin{table}[H]
 \centering\small
@@ -127,7 +127,7 @@ Table~\ref{tab:nav-current-control-profiles} describes the three profiles in the
 \renewcommand{\arraystretch}{1.14}
 \begin{tabularx}{\linewidth}{@{}p{.25\linewidth}*{3}{>{\raggedright\arraybackslash}X}@{}}
 \toprule
-Parameter & DWB V3C-E & RPP V2 & MPPI\\
+Parameter & DWB & RPP V2 & MPPI\\
 \midrule
 Linear velocity & $0$ to $0.25$ m/s & Desired $0.25$ m/s & $\pm0.25$ m/s\\
 Prediction horizon & $1.4$ s & --- & $2.8$ s\\
@@ -145,7 +145,7 @@ Temperature & --- & --- & $0.3$\\
 \bottomrule
 \end{tabularx}
 \end{table}
-A dash marks a quantity outside the comparison or unspecified in the plugin file. RPP requests a nominal speed and uses a $0.60$~m lookahead. DWB V3C-E uses the generator and weights in Tables~\ref{tab:dwb-ros-motion} and~\ref{tab:dwb-ros-critics}. MPPI permits reverse motion and samples with linear and angular standard deviations of $0.15$~m/s and $0.35$~rad/s. Its model limits of $1.5$~m/s$^2$ and $2.5$~rad/s$^2$ precede downstream rate limiting.
+A dash marks a quantity outside the comparison or unspecified in the plugin file. RPP requests a nominal speed and uses a $0.60$~m lookahead. DWB uses the generator and weights in Tables~\ref{tab:dwb-ros-motion} and~\ref{tab:dwb-ros-critics}. MPPI permits reverse motion and samples with linear and angular standard deviations of $0.15$~m/s and $0.35$~rad/s. Its model limits of $1.5$~m/s$^2$ and $2.5$~rad/s$^2$ precede downstream rate limiting.
 
 The command chain proceeds from controller request through smoothing and monitoring into the drive system. The smoother applies declared acceleration and velocity bounds; Collision Monitor checks scan-based stop and approach regions. Either can alter the nominal controller command. Evaluation therefore needs controller-request, smoothed/final-command and measured pose/contact traces. Publishing a bounded \texttt{Twist} is not a physical speed validation. A recovery action can clear a costmap layer, wait or request a new route under the Behavior Tree, but a controller-only stored-path trial intentionally disables those higher-level task interventions to isolate local tracking.
 
@@ -170,4 +170,4 @@ Goal proximity & Decelerate, align and satisfy goal checker & Estimated pose and
 The planner study measures path construction. The 840 controller trials measure execution of stored paths. Comparing the resulting A* and MPPI system with PPO and SAC still requires common goals, motion limits, stopping criteria and a shared command chain.
 
 \paragraph{Scope of the visual evidence.}
-The supplied Gazebo, RViz and TF captures illustrate scene geometry, range sensing, frame connectivity, localization and the navigation interface. They are not substituted for the benchmark archive. The exact world identifiers, launch arguments and controller configuration hashes associated with these captures have not been supplied; therefore the figures are not used as proof of a particular V2 performance result. The Dijkstra/A* archive remains the quantitative planner evidence, while the controller measurements come from the separate trial ledger~\cite{lpc840}.
+The supplied Gazebo, RViz and TF captures illustrate scene geometry, range sensing, frame connectivity, localization and the navigation interface. They are not substituted for the benchmark archive. The exact world identifiers, launch arguments and controller configuration hashes associated with these captures have not been supplied; therefore the figures are not used as proof of a particular controller performance result. The Dijkstra/A* archive remains the quantitative planner evidence, while the controller measurements come from the separate trial ledger~\cite{lpc840}.
