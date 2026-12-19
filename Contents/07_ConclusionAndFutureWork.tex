@@ -15,7 +15,7 @@ Both policies timed out on every static task whose reference route exceeded the 
 We selected NavFn A* with MPPI for further testing. A* reduced search effort with equal valid-path counts. MPPI reached the strict pose target on 264 of 280 paths and had the lowest mean tracking error on common successes. RPP completed all 280 paths with lower CPU demand. The two MPPI stalls warrant tests with new seeds before comparing complete navigation systems.
 
 \subsection{Limits on Deployment}
-The early detector stopped the robot after command loss under the tested conditions (Section~\ref{sec:bridge-tests}). It cannot prevent a valid command from taking the robot into the path of an obstacle. Neither policy reached the original 80\% success target in either Gazebo study. We cannot recommend autonomous physical deployment.
+The early detector stopped the robot after command loss under the tested conditions (Section~\ref{sec:bridge-tests}). It cannot prevent a valid command from taking the robot into the path of an obstacle. Both policies fell short of the original 80\% reference on the static subset. Frequent collisions in the moving scenes pose a separate risk. We cannot recommend autonomous physical deployment.
 
 We tested one policy per method in Gazebo, selected the static subset retrospectively and reused layouts. The controller study included tuning routes. A prospective comparison needs fresh tasks, common vehicle dynamics and the same arrival rule.
 

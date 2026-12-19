@@ -54,11 +54,11 @@ Narrow & $+15.33\ [6.67,24.00]$ & $-4.67\ [-14.67,6.00]$ & $+10.67\ [0.67,20.67]
 \end{tabular}
 \end{table}
 
-An early collision shortens the measured path. To compare successful motion, we restricted attention to the 280 scene--seed pairs in which both policies reached the goal. The median paired difference (SAC minus PPO) was $-0.082$~m in path length and $+0.4$~s in elapsed time. The unconditional mean in Table~\ref{tab:path-time-spl} favors PPO for path length. Restricting the comparison to joint successes and using paired medians reverses the ordering.
+Early collisions shorten paths. PPO had the shorter overall mean (Table~\ref{tab:path-time-spl}). On the 280 scene--seed pairs where both policies succeeded, the median paired differences (SAC minus PPO) were $-0.082$~m and $+0.4$~s. SAC thus took a slightly shorter path but more time on these pairs.
 
 \FloatBarrier
 \subsubsection{Learning and Validation}
-The six training runs recorded 13,899 complete episodes. Average return rose and then fluctuated across seeds (Figures~\ref{fig:ppo-learning} and~\ref{fig:sac-learning}). The final 100-episode means ranged from 33.78 to 37.40 for PPO and from 34.90 to 42.67 for SAC. These curves show learning progress, with insufficient evidence for convergence.
+Across 13,899 completed episodes, mean return rose and then fluctuated (Figures~\ref{fig:ppo-learning} and~\ref{fig:sac-learning}). Over the last 100 episodes per seed, mean returns ranged from 33.78 to 37.40 for PPO and 34.90 to 42.67 for SAC. These curves do not establish convergence.
 
 \begin{figure}[htbp]\centering
 \includegraphics[width=\linewidth]{Images/Results/ppo_training_curves.pdf}
@@ -77,7 +77,7 @@ The six training runs recorded 13,899 complete episodes. Average return rose and
 \label{fig:validation-learning}
 \end{figure}
 
-At 200,000 transitions PPO reached 67.8\% and SAC 83.3\% on the validation set (Figure~\ref{fig:validation-learning}). The callback preceded the final update. Final tests used other scenes and the saved weights at 200,704 transitions for PPO and 200,000 for SAC.
+At 200,000 transitions, before the last update, validation success averaged 67.8\% for PPO and 83.3\% for SAC (Figure~\ref{fig:validation-learning}). Tests used separate scenes and final weights at 200,704 and 200,000 transitions, respectively.
 \FloatBarrier
 
 \subsection{Short-Budget Hyperparameter Study}

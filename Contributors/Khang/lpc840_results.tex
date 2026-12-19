@@ -85,9 +85,11 @@ Figure~\ref{fig:tracking-route-example} shows two routes with the same route num
 \label{fig:tracking-route-example}
 \end{figure}
 
-The controller with the most precise arrivals also had the largest mean localization error. Across all routes, AMCL position RMSE averaged 2.51~cm for MPPI, 2.27~cm for DWB and 2.25~cm for RPP. Localization error covers the trajectory, while arrival error measures the final settled pose.
+Across all routes, AMCL position RMSE averaged 2.51~cm for MPPI, 2.27~cm for DWB and 2.25~cm for RPP. MPPI achieved the most precise arrivals despite the largest localization error over the trajectory.
+
+At each sampled pose we measured the gap from the unpadded robot footprint to the nearest obstacle box. Across 280 runs per controller, the mean of the minimum gaps ranged from 46.18 to 46.38~cm. One indoor DWB run came within 13.05~cm. The means conceal how closely a robot can pass an obstacle~\cite{khang_lpc}.
 
 \paragraph{Selection for further testing.}
-We selected NavFn A* with MPPI for its combination of low search effort, accurate placement and short tracking time. The choice carries a computational cost and two observed stalls. Before a point-goal comparison, we would repeat the two stalled routes with new seeds and check timing on the intended processor. RPP remains attractive when computation is limited.
+We selected NavFn A* with MPPI for low search effort, precise placement and short tracking time. Before a point-goal comparison, we would repeat both MPPI stalls with new seeds and check timing on the target processor. RPP remains attractive when computation is limited.
 
 All 84 development route identifiers recur, including the 67 in the partial tuning comparison. One trial per controller and route cannot establish repeatability or performance on unseen layouts. The 25 excluded attempts affected 19 controller--route pairs. Scored trials include 22 shutdown warnings. Checking contact and settling directly requires the original telemetry~\cite{khang_source,khang_lpc}.
